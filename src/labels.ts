@@ -1,5 +1,9 @@
 export const copy = {
   ar: {
+    language: "اللغة", ar: "العربية", en: "English", theme: "المظهر", light: "فاتح", dark: "داكن",
+    palette: "الألوان", teal: "فيروزي", plum: "برقوقي",
+    icons: "الأيقونات", outline: "خطّي", duotone: "ثنائي اللون",
+    display: "اللغة والمظهر", system: "الجهاز", apply: "حفظ التفضيلات",
     today: "اليوم", board: "لوحتي", add: "إضافة", calendar: "التقويم", harvest: "الحصاد",
     nav: "التنقّل الرئيسي", hero: "كلّ حلم يبدأ بخطوة", goal: "الهدف", step: "الخطوة الأولى",
     goalHint: "مثلاً، قراءة ستة كتب", stepHint: "مثلاً، قراءة عشر صفحات",
@@ -13,6 +17,10 @@ export const copy = {
     newGoal: "إضافة هدف", privacy: "تُحفظ خطتك على هذا الجهاز فقط.",
   },
   en: {
+    language: "Language", ar: "العربية", en: "English", theme: "Appearance", light: "Light", dark: "Dark",
+    palette: "Colours", teal: "Teal", plum: "Plum",
+    icons: "Icons", outline: "Outline", duotone: "Two-tone",
+    display: "Language and appearance", system: "Device", apply: "Save preferences",
     today: "Today", board: "My board", add: "Add", calendar: "Calendar", harvest: "Highlights",
     nav: "Main navigation", hero: "Every dream starts with a step", goal: "Goal", step: "First step",
     goalHint: "Read six books", stepHint: "Read ten pages",

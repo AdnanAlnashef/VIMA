@@ -3,10 +3,11 @@ import { flushSync } from "react-dom";
 import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
 import { loadSteps, localDay, type Scheduled } from "./steps";
-import { copy, dayLabel, deviceLanguage, timeLabel, type Language } from "./labels";
+import { copy, dayLabel, timeLabel, type Language } from "./labels";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { useKeyboardVisible } from "./useKeyboardVisible";
+import { Display, useDisplay } from "./Display";
 import "./style.css";
 
 const destinations = ["today", "board", "add", "calendar", "harvest"] as const;
@@ -20,7 +21,8 @@ function When({ step, lang }: { step: Scheduled; lang: Language }) {
 
 function App() {
   const keyboardVisible = useKeyboardVisible();
-  const lang = deviceLanguage();
+  const display = useDisplay();
+  const { lang } = display;
   const text = copy[lang];
   const [active, setActive] = useState<Destination>("today");
   const [steps, setSteps] = useState<Scheduled[]>();
@@ -47,10 +49,6 @@ function App() {
     };
   }, []);
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  }, [lang]);
 
   const first = active === "today" && steps?.length === 0;
   const showForm = first || editing;
@@ -85,6 +83,7 @@ function App() {
     <header>
       <Wordmark />
       <time dateTime={today}>{dayLabel(today, lang, true)}</time>
+      <Display display={display} />
     </header>
     <main>
       <div className="cover">
