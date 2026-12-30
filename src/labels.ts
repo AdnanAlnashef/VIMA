@@ -1,5 +1,14 @@
 export const copy = {
   ar: {
+    myYear: "عامي في VIMA", chooseYear: "فترة متابعة الأهداف",
+    annual: "١٢ شهرًا من اليوم", december: "حتى نهاية السنة الحالية",
+    startDate: "تاريخ البداية", endDate: "تاريخ النهاية", custom: "فترة مخصّصة",
+    reversed: "لا يمكن أن تسبق النهاية تاريخ البداية. يمكن تعديل أيّ من التاريخين.",
+    saveYear: "حفظ الفترة", yearSaved: "حُفظت الفترة", kept: "الفترة المحفوظة", proposed: "معاينة الفترة",
+    loadingSteps: "جارٍ التحقّق من مواعيد الخطوات…",
+    entering: "خطوات تدخل في الفترة", leaving: "خطوات تخرج من الفترة",
+    inside: "خطوات ضمن الفترة", outside: "خطوات خارج الفترة",
+    untouched: "تبقى مواعيد الأهداف كما هي حتى لو تجاوزت نهاية الفترة.",
     suggested: "تطبيق المظهر المقترح",
     support: "تخصيص الخطاب", saveSupport: "حفظ التخصيص", preview: "بعد حفظ خطوة",
     tone: "نبرة الدعم", balanced: "متوازنة", warm: "دافئة", firm: "حازمة",
@@ -22,6 +31,15 @@ export const copy = {
     newGoal: "إضافة هدف", privacy: "تُحفظ خطتك على هذا الجهاز فقط.",
   },
   en: {
+    myYear: "My VIMA year", chooseYear: "Goal tracking period",
+    annual: "12 months from today", december: "Until the end of this year",
+    startDate: "Start date", endDate: "End date", custom: "Custom dates",
+    reversed: "The end date can’t be earlier than the start. Adjust either date.",
+    saveYear: "Save period", yearSaved: "Period saved", kept: "Saved period", proposed: "Period preview",
+    loadingSteps: "Checking scheduled steps…",
+    entering: "Steps entering this period", leaving: "Steps leaving this period",
+    inside: "Steps in this period", outside: "Steps outside this period",
+    untouched: "Goal dates stay the same, even beyond this period.",
     suggested: "Use suggested style",
     support: "Personalise support", saveSupport: "Save choices", preview: "After saving a step",
     tone: "Support tone", balanced: "Balanced", warm: "Warm", firm: "Firm",
@@ -48,7 +66,7 @@ export const copy = {
 export type Language = keyof typeof copy;
 export const deviceLanguage = (): Language => navigator.language.startsWith("en") ? "en" : "ar";
 
-const locales = { ar: "ar-EG", en: "en-GB" };
+export const locales = { ar: "ar-EG", en: "en-GB" };
 
 export function dayLabel(date: string, lang: Language, weekday = false) {
   return new Date(date + "T12:00").toLocaleDateString(locales[lang], {

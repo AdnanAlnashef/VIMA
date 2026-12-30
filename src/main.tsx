@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
 import { loadSteps, localDay, type Scheduled } from "./steps";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
+import { PlanningYear } from "./PlanningYear";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { useKeyboardVisible } from "./useKeyboardVisible";
@@ -83,7 +84,7 @@ function App() {
   return <>
     <header>
       <Wordmark />
-      <time dateTime={today}>{dayLabel(today, lang, true)}</time>
+      <PlanningYear today={today} lang={lang} steps={steps} retry={unavailable ? refresh : undefined} />
       <div className="tools">
         <button className="tune" aria-haspopup="dialog" aria-label={text.support} title={text.support}
           onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
