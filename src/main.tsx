@@ -7,6 +7,7 @@ import { copy, dayLabel, timeLabel, type Language } from "./labels";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { useKeyboardVisible } from "./useKeyboardVisible";
+import { FirstChoice, SupportDialog, savedMessage, type Address } from "./Support";
 import { Display, useDisplay } from "./Display";
 import "./style.css";
 
@@ -22,6 +23,7 @@ function When({ step, lang }: { step: Scheduled; lang: Language }) {
 function App() {
   const keyboardVisible = useKeyboardVisible();
   const display = useDisplay();
+  const [support, openSupport] = useState<Address>();
   const { lang } = display;
   const text = copy[lang];
   const [active, setActive] = useState<Destination>("today");
@@ -48,7 +50,6 @@ function App() {
       window.removeEventListener("focus", updateDay);
     };
   }, []);
-
 
   const first = active === "today" && steps?.length === 0;
   const showForm = first || editing;
@@ -83,8 +84,13 @@ function App() {
     <header>
       <Wordmark />
       <time dateTime={today}>{dayLabel(today, lang, true)}</time>
-      <Display display={display} />
+      <div className="tools">
+        <button className="tune" aria-haspopup="dialog" aria-label={text.support} title={text.support}
+          onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
+        <Display display={display} />
+      </div>
     </header>
+    {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
     <main>
       <div className="cover">
         <h1>{first ? text.hero : editing ? text.title : text[active]}</h1>
@@ -94,11 +100,12 @@ function App() {
           <button className="primary" onClick={refresh}>{text.retry}</button>
         </div>}
         {steps && <div hidden={!showForm}>
+          {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
           <Editor lang={lang} onSave={onSave} cancel={editing ? () => setEditing(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
-          {saved && <p className="saved" role="status"><Icon name="check" />{text.saved}</p>}
+          {saved && <p className="saved" role="status"><Icon name="check" />{savedMessage(lang, display.values)}</p>}
           {visible.length === 0 ? <div className="empty">
             <Icon name={active} /><p>{empty[active]}</p>
             {active !== "harvest" && <button className="primary" onClick={add}>

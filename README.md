@@ -27,3 +27,4 @@ npm run build
 
 - [01 · حفظ أول خطوة ومراجعة الواجهات](docs/implementation/01-first-step.md)
 - [02 · اللغة والمظهر وتفضيلات العرض](docs/implementation/02-display.md)
+- [03 · اختيار صيغة الخطاب ونبرة الدعم](docs/implementation/03-support.md)

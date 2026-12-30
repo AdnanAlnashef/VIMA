@@ -3,7 +3,11 @@ import { copy, deviceLanguage } from "./labels";
 import { Icon } from "./icons";
 
 const key = "vima.display";
+export const addresses = ["male", "female", "neutral"] as const;
+export const tones = ["balanced", "warm", "firm"] as const;
 const choices = {
+  tone: tones,
+  address: ["unset", ...addresses],
   language: ["system", "ar", "en"],
   theme: ["system", "light", "dark"],
   palette: ["teal", "plum"],
@@ -12,7 +16,7 @@ const choices = {
 type Preferences = { [K in keyof typeof choices]: typeof choices[K][number] };
 
 function readPreferences(): Preferences {
-  const defaults: Preferences = { language: "system", theme: "system", palette: "teal", icons: "outline" };
+  const defaults: Preferences = { tone: "balanced", address: "unset", language: "system", theme: "system", palette: "teal", icons: "outline" };
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
     for (const field of Object.keys(choices) as (keyof Preferences)[]) {
@@ -48,10 +52,19 @@ export function useDisplay() {
     dark.addEventListener("change", applyTheme);
     return () => dark.removeEventListener("change", applyTheme);
   }, [lang, values]);
-  return { values, update, lang };
+  function persist(next: Preferences) {
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      update(next);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return { values, update, lang, persist };
 }
 
-function Swatch({ palette }: { palette: Preferences["palette"] }) {
+export function Swatch({ palette }: { palette: Preferences["palette"] }) {
   return <svg viewBox="0 0 64 34" className={"swatch " + palette} aria-hidden="true">
     <rect width="64" height="34" rx="8" fill="var(--sky)" />
     <circle cx="23" cy="12" r="6" fill="#ffe5ab" />
@@ -61,9 +74,9 @@ function Swatch({ palette }: { palette: Preferences["palette"] }) {
   </svg>;
 }
 
-type DisplayState = ReturnType<typeof useDisplay>;
+export type DisplayState = ReturnType<typeof useDisplay>;
 
-function Options<K extends keyof Preferences>({ field, display, icon }: {
+function Options<K extends Exclude<keyof Preferences, "address" | "tone">>({ field, display, icon }: {
   field: K;
   display: DisplayState;
   icon?: (option: (typeof choices)[K][number]) => ReactNode;
@@ -94,12 +107,8 @@ export function Display({ display }: { display: DisplayState }) {
   const text = copy[lang];
 
   function save() {
-    try {
-      localStorage.setItem(key, JSON.stringify(values));
-      dialog.current?.close();
-    } catch {
-      setFailed(true);
-    }
+    if (display.persist(values)) dialog.current?.close();
+    else setFailed(true);
   }
 
   return <>
