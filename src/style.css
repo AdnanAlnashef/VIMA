@@ -287,3 +287,33 @@ button.tune:hover,button.tune:focus-visible { background: var(--wash) }
   font-size: .88rem; font-weight: 560; background: var(--wash); color: var(--accent);
   border-radius: 14px; padding: 8px; overflow-wrap: anywhere;
 }
+.cover:has(.demo-link) {
+  flex-direction: column; justify-content: space-between; align-items: flex-start;
+  padding-top: 13px; gap: 20px;
+}
+.demo-link {
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; min-height: 48px;
+  margin-inline-start: -8px; border-radius: 30px; background: #102932eb; color: white;
+  font-size: .83rem; font-weight: 550; border: 1px solid #ffffff54;
+}
+.demo-link:focus-visible { outline-color: white }
+.demo { max-width: 94vw; max-height: 92dvh; padding: 14px 20px 10px; text-align: start; overscroll-behavior: contain }
+.demo-head,.demo-head span,.reading p { display: flex; align-items: center; gap: 8px }
+.demo-head { color: var(--accent); justify-content: space-between; font-size: .84rem; font-weight: 600 }
+.demo-head button { min-width: 48px; min-height: 48px; border-radius: 50%; display: grid; place-items: center }
+.demo-head button:hover { background: var(--wash) }
+.demo h2 { font-size: 1.4rem; margin: 8px 0 4px }
+#sample-notice { color: var(--muted); font-size: .86rem }
+.reading { margin-top: 16px; background: var(--wash); border-radius: 18px; padding: 16px }
+.reading-count { font-weight: 600; color: var(--accent) }
+.track { height: 9px; margin-top: 12px; border-radius: 9px; overflow: hidden; background: var(--paper) }
+.track > div { background: var(--accent); height: 100%; border-radius: inherit }
+.reading p { margin-top: 5px; font-size: .91rem }
+.reading .icon { color: var(--accent) }
+[dir=rtl] .undo { transform: scaleX(-1) }
+.book-art { aspect-ratio: 360 / 128; margin-top: 6px; border-radius: 17px; background: url("./reading.svg?no-inline") center / cover }
+[data-palette=plum] .book-art { background-image: linear-gradient(#ef95852a,#68234355), url("./reading.svg?no-inline") }
+.pace label { flex-basis: 4.5rem; padding-inline: 4px; font-size: .83rem }
+.pace:disabled label:not(:has(:checked)) { color: var(--muted) }
+.pace:disabled input { cursor: default }
+@media (max-height: 640px) { .book-art { max-height: 88px; background-position: center 70% } }

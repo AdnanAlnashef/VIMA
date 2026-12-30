@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
 import { loadSteps, localDay, type Scheduled } from "./steps";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
+import { GoalDemo } from "./GoalDemo";
 import { PlanningYear } from "./PlanningYear";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
@@ -94,6 +95,7 @@ function App() {
     {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
     <main>
       <div className="cover">
+        {showForm && <GoalDemo lang={lang} />}
         <h1>{first ? text.hero : editing ? text.title : text[active]}</h1>
       </div>
       <div className="content">
