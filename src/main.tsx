@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
 import { loadSteps, localDay, type Scheduled } from "./steps";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
+import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
 import { PlanningYear } from "./PlanningYear";
 import { Editor } from "./Editor";
@@ -32,9 +33,11 @@ function App() {
   const [steps, setSteps] = useState<Scheduled[]>();
   const [unavailable, setUnavailable] = useState(false);
   const [today, setToday] = useState(localDay);
-  const [editing, setEditing] = useState(false);
+  const [creatingStep, setCreatingStep] = useState(false);
   const [detail, setDetail] = useState<Scheduled>();
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<false | "new" | "changed">(false);
+  const [editingStep, setEditingStep] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -54,18 +57,18 @@ function App() {
   }, []);
 
   const first = active === "today" && steps?.length === 0;
-  const showForm = first || editing;
+  const showForm = first || creatingStep;
   function navigate(section: Destination) {
     setActive(section);
     setSaved(false);
-    setEditing(false);
+    setCreatingStep(false);
     window.scrollTo(0, 0);
   }
 
   function add() {
     setSaved(false);
     // Focus inside the original tap, never after typing has moved to another field.
-    flushSync(() => setEditing(!first));
+    flushSync(() => setCreatingStep(!first));
     document.getElementById("goal")?.focus();
   }
 
@@ -74,7 +77,7 @@ function App() {
     const date = localDay();
     setToday(date);
     navigate(step.date === date ? "today" : "board");
-    setSaved(true);
+    setSaved("new");
   }
 
   const board = active === "board";
@@ -96,7 +99,7 @@ function App() {
     <main>
       <div className="cover">
         {showForm && <GoalDemo lang={lang} />}
-        <h1>{first ? text.hero : editing ? text.title : text[active]}</h1>
+        <h1 ref={heading} tabIndex={-1}>{first ? text.hero : creatingStep ? text.title : text[active]}</h1>
       </div>
       <div className="content">
         {unavailable && <div role="alert">{text.unavailable}
@@ -104,11 +107,11 @@ function App() {
         </div>}
         {steps && <div hidden={!showForm}>
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
-          <Editor lang={lang} onSave={onSave} cancel={editing ? () => setEditing(false) : undefined}/>
+          <Editor lang={lang} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
-          {saved && <p className="saved" role="status"><Icon name="check" />{savedMessage(lang, display.values)}</p>}
+          {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {visible.length === 0 ? <div className="empty">
             <Icon name={active} /><p>{empty[active]}</p>
             {active !== "harvest" && <button className="primary" onClick={add}>
@@ -134,20 +137,34 @@ function App() {
           </div>}
         </>}
       </div>
+      {import.meta.env.PROD && steps && <Offline lang={lang} />}
     </main>
     <dialog ref={modal} aria-labelledby="details-title" onClose={() => {
+      setEditingStep(false);
       setDetail(undefined);
-      trigger.current?.focus({ preventScroll: true });
+      if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
+      else heading.current?.focus();
     }}>
-      {detail && <>
+      {detail && (editingStep ? <>
+        <h2 id="details-title">{text.edit}</h2>
+        <Editor lang={lang} initial={detail} cancel={() => setEditingStep(false)} onSave={updated => {
+          // Close only after the list reflects the new date, so focus never returns to a removed row.
+          flushSync(() => setSteps(items => items?.map(item => item.id === updated.id ? updated : item)));
+          modal.current?.close();
+          setSaved("changed");
+        }} />
+      </> : <>
         <h2 id="details-title">{text.details}</h2>
         <dl>
           <dt>{text.goal}</dt><dd dir="auto">{detail.goal}</dd>
           <dt>{text.step}</dt><dd dir="auto">{detail.action}</dd>
           <dt>{text.date}</dt><dd><When step={detail} lang={lang} /></dd>
         </dl>
-        <button className="primary" onClick={() => modal.current?.close()}>{text.close}</button>
-      </>}
+        <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
+          <Icon name="edit"/>{text.edit}
+        </button>
+        <button className="cancel" onClick={() => modal.current?.close()}>{text.close}</button>
+      </>)}
     </dialog>
     <nav hidden={keyboardVisible} aria-label={text.nav}>
       {destinations.map(name => <button key={name} disabled={name === "add" && !steps}

@@ -40,7 +40,8 @@ export function loadSteps(): Promise<Scheduled[]> {
   return transact("readonly", store => store.getAll());
 }
 
-export async function schedule(value: Step): Promise<Scheduled> {
-  const id = await transact("readwrite", store => store.add(value));
+export async function schedule(value: Step, existingId?: number): Promise<Scheduled> {
+  const id = await transact("readwrite", store => existingId === undefined
+    ? store.add(value) : store.put({ ...value, id: existingId }));
   return { ...value, id: Number(id) };
 }

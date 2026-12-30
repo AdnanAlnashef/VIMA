@@ -13,5 +13,9 @@ export default defineConfig({
     { name: "android", use: { ...devices["Pixel 7"], browserName: "chromium" } },
     { name: "iphone", use: { ...devices["iPhone 13"], browserName: "webkit" } },
   ],
-  webServer: { command: "npm run dev -- --port 4173 --strictPort", url: baseURL },
+  webServer: [
+    { command: "npm run dev -- --port 4173 --strictPort", url: baseURL },
+    { command: "npm run build && npx --no-install vite preview --host localhost --port 4186 --strictPort --base /VIMA/",
+      url: "http://localhost:4186/VIMA/" },
+  ],
 });

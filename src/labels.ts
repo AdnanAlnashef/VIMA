@@ -1,5 +1,6 @@
 export const copy = {
   ar: {
+    edit: "تعديل الخطوة", saveEdit: "حفظ التعديل", changed: "حُفظ التعديل",
     myYear: "عامي في VIMA", chooseYear: "فترة متابعة الأهداف",
     annual: "١٢ شهرًا من اليوم", december: "حتى نهاية السنة الحالية",
     startDate: "تاريخ البداية", endDate: "تاريخ النهاية", custom: "فترة مخصّصة",
@@ -31,6 +32,7 @@ export const copy = {
     newGoal: "إضافة هدف", privacy: "تُحفظ خطتك على هذا الجهاز فقط.",
   },
   en: {
+    edit: "Edit step", saveEdit: "Save changes", changed: "Changes saved",
     myYear: "My VIMA year", chooseYear: "Goal tracking period",
     annual: "12 months from today", december: "Until the end of this year",
     startDate: "Start date", endDate: "End date", custom: "Custom dates",

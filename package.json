@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "apk": "npm run build && node android/build.mjs",
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
-    "build": "npm run check && vite build --base=./",
+    "build": "npm run check && vite build --base=./ && node scripts/offline.mjs",
     "test": "playwright test"
   },
   "dependencies": {

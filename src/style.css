@@ -317,3 +317,19 @@ button.tune:hover,button.tune:focus-visible { background: var(--wash) }
 .pace:disabled label:not(:has(:checked)) { color: var(--muted) }
 .pace:disabled input { cursor: default }
 @media (max-height: 640px) { .book-art { max-height: 88px; background-position: center 70% } }
+.availability { display: flex; justify-content: center; gap: 7px; color: var(--accent); align-items: center;
+  font-size: .85rem; min-height: 48px; margin-block: 10px; font-weight: 530; }
+.offline .icon { width: 20px; height: 20px }
+.offline-error { background: var(--paper); border: 1px solid var(--line); padding: 14px; border-radius: 18px }
+.offline-error [role=alert] { margin: 0; font-size: .92rem }
+.offline-error button { background: var(--wash); color: var(--accent); min-height: 48px; margin-top: 10px;
+  padding-inline: 16px; border-radius: 14px; font-size: .92rem; font-weight: 570 }
+.offline summary { cursor: pointer; list-style: none; width: fit-content; margin-inline: auto; padding: 2px 14px; border-radius: 20px }
+.offline summary::-webkit-details-marker { display: none }
+.offline summary:focus-visible, .offline a:focus-visible { outline: 3px solid var(--accent) }
+.offline .down { width: 16px }
+.offline [open] .down { transform: rotate(180deg) }
+.offline-info { background: var(--wash); color: var(--ink); padding: 16px 18px 8px; border-radius: 18px; font-size: .88rem }
+.offline-info a { display: inline-flex; gap: 7px; align-items: center; min-height: 48px; color: var(--accent); font-weight: 580 }
+.offline-info [role=alert] { color: var(--ink); font-weight: 600 }
+[dir=rtl] .external { transform: scaleX(-1) }

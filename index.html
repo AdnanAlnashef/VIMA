@@ -3,10 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="./vima-180.png" />
+    <meta name="theme-color" content="#0c3039" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>VIMA</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-failure" hidden style="max-width:28rem;margin:20vh auto;padding:24px;text-align:center;background:var(--paper,Canvas);color:var(--ink,CanvasText);border-radius:24px">
+        <strong dir="ltr" style="letter-spacing:.14em;color:var(--accent,currentColor)">VIMA</strong>
+        <p role="alert" style="margin:18px 0;font-size:1rem"></p>
+        <button style="min-height:48px;padding:8px 18px;background:var(--accent,#006c60);color:var(--on,white);border-radius:16px;border:0"></button>
+      </div>
+    </div>
+    <script>
+      // Even if the main module fails, the document can offer a local retry.
+      const notice = document.getElementById("boot-failure");
+      const showError = () => {
+        if (!notice.isConnected) return;
+        let settings;
+        try { settings = JSON.parse(localStorage.getItem("vima.display")); } catch {}
+        const english = settings?.language === "en" ||
+          (settings?.language !== "ar" && navigator.language.startsWith("en"));
+        const dark = settings?.theme === "dark" ||
+          (settings?.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        const root = document.documentElement;
+        root.lang = english ? "en" : "ar";
+        root.dir = english ? "ltr" : "rtl";
+        root.dataset.theme = dark ? "dark" : "light";
+        root.dataset.palette = settings?.palette === "plum" ? "plum" : "teal";
+        root.style.colorScheme = root.dataset.theme;
+        notice.querySelector("p").textContent = english ? "App download incomplete." : "لم يكتمل تحميل التطبيق.";
+        const retry = notice.querySelector("button");
+        retry.textContent = english ? "Try again" : "إعادة المحاولة";
+        retry.onclick = () => location.reload();
+        notice.hidden = false;
+      };
+      window.addEventListener("load", () => setTimeout(showError, 1500));
+      setTimeout(showError, 15000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

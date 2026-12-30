@@ -11,13 +11,15 @@ function defaultStep(): Step {
 
 type Props = {
   lang: Language;
+  initial?: Scheduled;
   onSave: (step: Scheduled) => void;
   cancel?: () => void;
 };
 
-export function Editor({ lang, onSave, cancel }: Props) {
+export function Editor({ lang, initial, onSave, cancel }: Props) {
   const text = copy[lang];
-  const [draft, setDraft] = useState<Step>();
+  const [draft, setDraft] = useState<Step | undefined>(initial);
+  const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
   const [error, setError] = useState<keyof Step | "storage">();
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,7 @@ export function Editor({ lang, onSave, cancel }: Props) {
     return {
       name, value: values[name], required: true,
       "aria-invalid": name === error,
-      "aria-describedby": name === error ? "entry-error" : undefined,
+      "aria-describedby": name === error ? field("entry-error") : undefined,
       onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
         setDraft({ ...values, [name]: event.target.value });
         if (error === name || error === "storage") setError(undefined);
@@ -48,7 +50,7 @@ export function Editor({ lang, onSave, cancel }: Props) {
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, goal: values.goal.trim(), action: values.action.trim() });
+      const result = await schedule({ ...values, goal: values.goal.trim(), action: values.action.trim() }, initial?.id);
       setDraft(undefined);
       setError(undefined);
       onSave(result);
@@ -61,40 +63,40 @@ export function Editor({ lang, onSave, cancel }: Props) {
   }
 
   const warning = (key: keyof Step) => error === key &&
-    <span role="alert" id="entry-error">{text.required}</span>;
+    <span role="alert" id={field("entry-error")}>{text.required}</span>;
 
   return <form noValidate onSubmit={submit}>
     <fieldset disabled={busy}>
-      <label htmlFor="goal">{text.goal}</label>
+      <label htmlFor={field("goal")}>{text.goal}</label>
       <div className="field"><Icon name="goal" />
-        <input id="goal" dir="auto" placeholder={text.goalHint} {...input("goal")} />
+        <input autoFocus={!!initial} id={field("goal")} dir="auto" placeholder={text.goalHint} {...input("goal")} />
       </div>
       {warning("goal")}
-      <label htmlFor="action">{text.step}</label>
+      <label htmlFor={field("action")}>{text.step}</label>
       <div className="field"><Icon name="step" />
-        <input id="action" dir="auto" placeholder={text.stepHint} {...input("action")} />
+        <input id={field("action")} dir="auto" placeholder={text.stepHint} {...input("action")} />
       </div>
       {warning("action")}
       <div className="when">
         <div>
-          <label htmlFor="date">{text.date}</label>
+          <label htmlFor={field("date")}>{text.date}</label>
           <div className="field"><Icon name="calendar" />
             <span aria-hidden="true">{values.date ? dayLabel(values.date, lang) : "—"}</span>
-            <input id="date" type="date" {...input("date")} />
+            <input id={field("date")} type="date" {...input("date")} />
           </div>
           {warning("date")}
         </div>
         <div>
-          <label htmlFor="time">{text.time}</label>
+          <label htmlFor={field("time")}>{text.time}</label>
           <div className="field"><Icon name="clock" />
             <span aria-hidden="true">{values.time ? timeLabel(values.time, lang) : "—"}</span>
-            <input id="time" type="time" {...input("time")} />
+            <input id={field("time")} type="time" {...input("time")} />
           </div>
           {warning("time")}
         </div>
       </div>
       {error === "storage" && <p role="alert">{text.failed}</p>}
-      <button className="primary"><Icon name="check" />{busy ? text.saving : text.save}</button>
+      <button className="primary"><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
       {cancel && <button className="cancel" type="button" onClick={() => {
         setDraft(undefined);
         setError(undefined);
