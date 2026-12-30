@@ -1,0 +1,32 @@
+const paths = {
+  today: "M3 16h18 M6 20h12 M6 16a6 6 0 0 1 12 0 M12 3v3 M3.5 7.5l2 2 M20.5 7.5l-2 2",
+  board: "M5 3h4q1 0 1 1v8q0 1-1 1H4q-1 0-1-1V5q0-2 2-2Z M15 3h4q2 0 2 2v2q0 1-1 1h-5q-1 0-1-1V4q0-1 1-1Z M4 17h5q1 0 1 1v2q0 1-1 1H5q-2 0-2-2v-1q0-1 1-1Z M15 12h5q1 0 1 1v6q0 2-2 2h-4q-1 0-1-1v-7q0-1 1-1Z",
+  add: "M12 4v16 M4 12h16",
+  calendar: "M7 3v4 M17 3v4 M3.5 10h17 M6.5 5h11Q21 5 21 9v8q0 4-4 4H7q-4 0-4-4V9q0-4 3.5-4Z M8 14h.2 M12 14h.2 M16 14h.2 M8 17.5h.2 M12 17.5h.2",
+  harvest: "M12 21v-6 M12 17Q3 17 3 8q9 0 9 9Z M12 19q8 0 9-9-9 0-9 9Z M12 3q5 4 0 9-5-5 0-9Z",
+  goal: "M5 21V4 M5 5C10 0 13 9 20 4l-2 5 2 4c-7 5-10-4-15 1",
+  step: "M7 18H5a2 2 0 0 1 0-4h5a3 3 0 0 0 0-6H8 M5 8h.1 M14 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M17 12V3l4 2-4 2",
+  clock: "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0 M12 6.5V12l3.5 2",
+  check: "m5 12 4.5 4.5L19 7",
+  arrow: "m9 6 6 6-6 6",
+};
+
+export type SymbolName = keyof typeof paths;
+
+export function Icon({ name }: { name: SymbolName }) {
+  return (
+    <svg aria-hidden="true" className={"icon " + name} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
+export function Wordmark() {
+  return <div dir="ltr" className="brand">
+    <svg aria-hidden="true" viewBox="0 0 40 36" fill="currentColor">
+      <path d="M1 4h10q2 0 3 2l9 18-4 9q-.7 2-2 0Z" />
+      <path d="M19 11 24 2q1-2 4-2h10L25 22Z" fill="var(--sea)" />
+    </svg>VIMA
+  </div>;
+}
