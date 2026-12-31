@@ -38,7 +38,7 @@ export function nextSession(row:Scheduled,today:string){
   const start=weekOf(today<row.date?row.date:today);
   let week=start;
   while(true){
-    const next=sessions(row,week).find(s=>s.date>=today && !s.completedAt);
+    const next=sessions(row,week).find(s=>s.date>=today && !s.completedAt && !s.skippedAt);
     if(next || !row.weekly.days.length) return next ?? row;
     week=datesFrom(week,7);
   }
@@ -75,5 +75,23 @@ export function stepActionId(row:Scheduled){
 }
 
 export function hasRecords(row?:Scheduled){
-  return !!(row?.completedAt || row?.memory || Object.keys(row?.records ?? {}).length);
+  return !!(row?.completedAt || row?.skippedAt || row?.memory || Object.keys(row?.records ?? {}).length);
+}
+
+// Include unanswered weeks and retained dates from earlier schedules exactly once.
+export function dueSteps(rows:Scheduled[],now:string){
+  const today=now.slice(0,10);
+  const due:Scheduled[]=[];
+  for(const row of rows){
+    if(!row.weekly){
+      if(row.date+"T"+row.time<=now) due.push(row);
+      continue;
+    }
+    const weeks=new Set(Object.keys(row.records??{}).filter(d=>d<=today).map(weekOf));
+    for(let week=weekOf(row.date);week<=today;week=datesFrom(week,7)) weeks.add(week);
+    for(const week of weeks){
+      for(const slot of sessions(row,week)) if(slot.date+"T"+slot.time<=now) due.push(slot);
+    }
+  }
+  return due.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
 }

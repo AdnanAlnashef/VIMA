@@ -77,7 +77,7 @@ export function DreamGroup({name, goals, now, lang, children}:{
 }) {
   const t = words[lang];
   // Manual board order never changes which appointment comes next.
-  const pending = goals.filter(goal=>!goal.completedAt).sort((a,b)=>
+  const pending = goals.filter(goal=>!goal.completedAt && !goal.skippedAt).sort((a,b)=>
     (a.date+a.time).localeCompare(b.date+b.time) || a.id-b.id);
   const upcoming = pending.find(goal=>goal.date+"T"+goal.time >= now);
   const next = upcoming ?? pending.at(-1);

@@ -81,3 +81,4 @@ export function timeLabel(time: string, lang: Language) {
     hour: "numeric", minute: "2-digit", hour12: true,
   });
 }
+export const skippedLabel={ar:"لم تُنفّذ",en:"Not done"};

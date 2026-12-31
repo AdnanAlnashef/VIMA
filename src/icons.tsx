@@ -1,5 +1,7 @@
 const paths = {
   stages:"M3 19v-4h5v-5h5V5h8v14H3Z M7 4h.1 M3 9h.1",
+  skipped:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12h8",
+  checklist:"M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3 M9 3h6v4H9Z M8 12l1.5 1.5L12 11 M14 13h2 M8 17h8",
   interval:"M4 5v14 M20 5v14 M4 12h5 M15 12h5 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   minimum:"M4 20h16 M12 16V4 M6 10l6-6 6 6",
   maximum:"M4 4h16 M12 8v12 M6 14l6 6 6-6",

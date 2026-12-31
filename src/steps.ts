@@ -20,9 +20,10 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type SessionRecord={time:string;duration:number;completedAt?:string;memory?:Memory};
+type SessionRecord={skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & {
+  skippedAt?:string;
   achievedAt?:string;
   inactive?:Measurements;
   records?:Record<string,SessionRecord>;
@@ -84,15 +85,16 @@ export class MemoryConflict extends Error {
   constructor(readonly latest?:Scheduled) { super("Memory changed"); }
 }
 
-// Keep one goal in storage. Only confirmed sessions or retained memories need records.
+// Retain the original slot if undo would otherwise drop or move it after a schedule edit.
 function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
   return updateStep(step.id,row=>{
     if(!row.weekly && !step.weekly) return patch(row);
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
     if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw Error("Schedule changed");
-    const {completedAt,memory}=patch(session);
+    const {completedAt,skippedAt,memory}=patch(session);
     const records={...row.records};
-    if(completedAt || memory) records[step.date]={time:session.time,duration:session.duration,completedAt,memory};
+    const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
+    if(completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={time:session.time,duration:session.duration,completedAt,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -126,10 +128,18 @@ export function saveAmount(step:Scheduled, amount:string){
 }
 
 export function setCompletion(step: Scheduled, done: boolean) {
-  const now = new Date().toISOString();
-  return updateSession(step, current => {
-    if (!!current.isPrivate !== !!step.isPrivate) throw Error("Visibility changed");
-    return {...current, completedAt: done ? current.completedAt ?? now : undefined};
+  return reviewStep(step,done?"done":"pending");
+}
+
+export type Decision="done"|"skipped"|"pending";
+export class ReviewConflict extends Error {}
+export function reviewStep(step:Scheduled,decision:Decision){
+  const now=new Date().toISOString();
+  return updateSession(step,current=>{
+    if(!!current.isPrivate!==!!step.isPrivate || current.date!==step.date || current.time!==step.time ||
+      current.completedAt!==step.completedAt || current.skippedAt!==step.skippedAt) throw new ReviewConflict();
+    return {...current,completedAt:decision==="done"?current.completedAt??now:undefined,
+      skippedAt:decision==="skipped"?current.skippedAt??now:undefined};
   });
 }
 
@@ -269,7 +279,7 @@ export async function schedule(value:Step, initial?:Scheduled) {
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
       const data = {...value, inactive, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
-        isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
+        isPrivate, pinned, memory:previous?.memory, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
         saved = previous;

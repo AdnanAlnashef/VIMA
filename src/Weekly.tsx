@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { skippedLabel } from "./labels";
 import { Icon } from "./icons";
 import { dayLabel,locales,timeLabel,type Language } from "./labels";
 import type { Scheduled } from "./steps";
@@ -90,9 +91,9 @@ export function WeekStrip({rows,week,lang,move}:{rows:Scheduled[];week:string;la
         {move && list.length>0 && <ul className="week-rail">
           {list.map(session=>{
             const day=new Date(session.date+"T12:00").toLocaleDateString(locales[lang],{weekday:"short"});
-            const label=lang==="ar"?session.completedAt?"مكتملة":"بانتظار التأكيد":session.completedAt?"Completed":"Awaiting confirmation";
+            const label=session.skippedAt?(skippedLabel[lang]):lang==="ar"?session.completedAt?"مكتملة":"بانتظار التأكيد":session.completedAt?"Completed":"Awaiting confirmation";
             return <li key={session.date} className={session.completedAt?"checked":undefined}>
-              <Icon name={session.completedAt?"check":"clock"}/>{day}
+              <Icon name={session.completedAt?"check":session.skippedAt?"skipped":"clock"}/>{day}
               <span className="sr-complete">{label}</span>
             </li>;
           })}

@@ -1,5 +1,6 @@
 import { useState, type RefObject } from "react";
 import { copy, type Language } from "./labels";
+import { skippedLabel } from "./labels";
 import { Icon } from "./icons";
 import { DreamPhoto } from "./PhotoPicker";
 import { pinDream, sameDream, type Scheduled } from "./steps";
@@ -41,17 +42,18 @@ export function PinControl({step,lang,update}:{step:Scheduled;lang:Language;upda
 
 // Keep the cards in chronological order so confirming a step never swaps touch targets.
 export function todayPlan(rows:Scheduled[], now:string, lang:Language) {
-  const pending = rows.filter(row=>!row.completedAt);
+  const pending = rows.filter(row=>!row.completedAt && !row.skippedAt);
   const past = (row:Scheduled)=>row.date+"T"+row.time<now;
   const upcoming = pending.find(row=>!past(row));
   const priority = upcoming ?? pending.at(-1);
   function label(row:Scheduled) {
     const t = words[lang];
+    if(row.skippedAt) return skippedLabel[lang];
     if (row.completedAt) return t.done;
     if (past(row)) return row===priority ? t.priority : t.review;
     return row===upcoming ? t.next : t.later;
   }
-  return {priority,review:!!priority && !upcoming,empty:!rows.length,label};
+  return {priority,review:!!priority && !upcoming,empty:!rows.length,skipped:rows.some(row=>row.skippedAt),label};
 }
 
 type Props = {
@@ -63,7 +65,7 @@ export function TodayCover({lang,plan,pin,steps,heading,openBoard}:Props) {
   const t = words[lang];
   const dream = plan.priority && (pin ?? plan.priority);
   const art = dream && (dream.photo ? dream : steps.find(s=>s.photo && sameDream(s,dream)));
-  const title = dream ? dream.dream ?? dream.goal : plan.empty ? t.rest : t.clear;
+  const title = dream ? dream.dream ?? dream.goal : plan.empty ? t.rest : plan.skipped ? (lang==="ar"?"راجعت خطوات اليوم":"All steps reviewed today") : t.clear;
   return <section className={"day-cover"+(!dream?" quiet":"")} aria-label={t.cover}>
     {art?.photo && <DreamPhoto key={art.id} image={art.photo} lang={lang}/>}
     <div className="day-top">

@@ -1,5 +1,6 @@
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { MemoryEntry } from "./Memory";
+import { skippedLabel } from "./labels";
 import { Icon } from "./icons";
 import type { Language } from "./labels";
 import { stepActionId,stepKey,history } from "./weeks";
@@ -78,7 +79,8 @@ export function Completion({step,lang,state,onChange}: {
     <div className={done ? "step-actions finished" : "step-actions"}>
       <span className="step-state">
         {done && <Icon name={first ? "milestone" : "confirmed"}/>}
-        {first ? t.first : done ? t.done : t.pending}
+        {!done && <Icon name={step.skippedAt?"skipped":"orbit"}/>}
+        {first ? t.first : done ? t.done : step.skippedAt ? (skippedLabel[lang]) : t.pending}
       </span>
       <button type="button" aria-describedby={label} aria-disabled={state.busy !== undefined}
         onClick={event=>{

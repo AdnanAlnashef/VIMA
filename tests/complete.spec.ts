@@ -138,16 +138,20 @@ test("a late failure follows the step to Calendar and the next attempt announces
   await page.goto(home);
   await create(page);
   await page.evaluate(()=>{
-    const open = indexedDB.open;
-    indexedDB.open = function(){
-      indexedDB.open = open;
+    // Intercept the app database on the factory, even if WebKit replaces the instance wrapper.
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function(name,version){
+      if(name!=="vima") return open.call(this,name,version);
+      IDBFactory.prototype.open = open;
       const request = new EventTarget() as IDBOpenDBRequest;
       window.addEventListener("fail-write",()=>request.onerror?.(new Event("error")),{once:true});
       return request;
     };
   });
   await button(page,"أنجزت").tap();
+  await expect(button(page,"أنجزت")).toHaveAttribute("aria-disabled","true");
   await button(page,"التقويم").tap();
+  await expect(button(page,"أنجزت")).toHaveAttribute("aria-disabled","true");
   await page.evaluate(()=>window.dispatchEvent(new Event("fail-write")));
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText("٠ من ١",{exact:true})).toBeVisible();

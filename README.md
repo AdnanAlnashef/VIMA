@@ -85,3 +85,4 @@ npm run build
 - [16 · تكرار أسبوعي واستثناءات الأيام](docs/implementation/16-session.md)
 - [17 · إنجاز واحد أو كمية أو مراحل أو تكرار](docs/implementation/17-measure.md)
 - [18 · حد أدنى أو أقصى أو نطاق](docs/implementation/18-threshold.md)
+- [19 · مراجعة الخطوات غير المؤكدة](docs/implementation/19-unknown.md)
