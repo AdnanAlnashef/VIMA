@@ -19,15 +19,33 @@ const words={
     hidden:"Open this step here to see details and confirm it.",back:"Hide details",empty:"No reminders due now.",
     changed:"The step changed. Review reminders again.",failed:"Could not save. Try again.",restored:"Undone"}
 };
-type Props={rows:Scheduled[];now:string;lang:Language;saved:(row:Scheduled)=>void;refresh:()=>void};
+type Props={requested?:{slot:Scheduled;token:string};rows:Scheduled[];now:string;lang:Language;saved:(row:Scheduled)=>void;refresh:()=>void};
 type Action="done"|"later"|"dismiss";
 type Result={action:Action;slot:Scheduled;previous?:AlertState};
 
-export function Reminders({rows,now,lang,saved,refresh}:Props){
+export function Reminders({requested,rows,now,lang,saved,refresh}:Props){
   const [open,setOpen]=useState(false);
+  const [selection,select]=useState<Props["requested"]>();
+  useEffect(()=>{
+    if(!requested)return;
+    select(requested);
+    setOpen(true);
+  },[requested]);
   const [,tick]=useState(0);
   const epoch=Date.now();
   const items=reminderList(rows,now,epoch);
+  const chosen=selection?.slot;
+  const source=chosen && rows.find(row=>row.id===chosen.id);
+  const selected=source && chosen && occurrence(source,chosen.date);
+  let target="";
+  if(selected && chosen && selected.date===chosen.date && selected.time===chosen.time &&
+     !selected.completedAt && !selected.skippedAt && !!selected.isPrivate===!!chosen.isPrivate){
+    const index=items.findIndex(({slot})=>stepKey(slot)===stepKey(selected));
+    if(index>=0)items.unshift(...items.splice(index,1));
+    else if(selected.reminders?.[selected.date]?.revision===chosen.reminders?.[chosen.date]?.revision)
+      items.unshift({slot:selected,at:selected.date+"T"+selected.time});
+    if(!selected.isPrivate)target=stepKey(selected)+"-"+selected.time;
+  }
   const wake=rows.reduce((next,row)=>Object.values(row.reminders??{}).reduce((min,state)=>
     state.wake && state.wake>epoch?Math.min(state.wake,min):min,next),Infinity);
   useEffect(()=>{
@@ -44,15 +62,15 @@ export function Reminders({rows,now,lang,saved,refresh}:Props){
         <Icon name="bell"/>{t.title} · {items.length.toLocaleString(locales[lang])}<Icon name="arrow"/>
       </button>}
     </div>
-    {open && <ReminderSheet items={items} lang={lang} saved={saved} refresh={refresh} close={()=>setOpen(false)}/>}
+    {open && <ReminderSheet key={selection?.token} target={target} items={items} lang={lang} saved={saved} refresh={refresh} close={()=>{setOpen(false);select(undefined);}}/>}
   </>;
 }
 
-function ReminderSheet({items,lang,saved,refresh,close}:Pick<Props,"lang"|"saved"|"refresh"> & {
-  items:ReturnType<typeof reminderList>;close:()=>void
+function ReminderSheet({target,items,lang,saved,refresh,close}:Pick<Props,"lang"|"saved"|"refresh"> & {
+  target:string;items:ReturnType<typeof reminderList>;close:()=>void
 }){
   const dialog=useRef<HTMLDialogElement>(null);
-  const [expanded,expand]=useState("");
+  const [expanded,expand]=useState(target);
   const [result,setResult]=useState<Result>();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<"changed"|"failed">();

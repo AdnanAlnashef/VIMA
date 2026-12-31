@@ -1,3 +1,4 @@
+import {useAndroidAlerts} from "./AndroidAlerts";
 import {Reminders} from "./Reminders";
 import {Supporting,LinkedGoals} from "./Supporting";
 import {ActivityBreak} from "./ActivityBreak";
@@ -66,6 +67,7 @@ function App() {
   const trigger = useRef<HTMLButtonElement>(null);
 
   const pin = steps?.find(row=>row.pinned);
+  const android=useAndroidAlerts(allSteps,lang,today,setAllSteps);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
 
   function clearView() {
@@ -212,7 +214,7 @@ function App() {
           onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
         <Display display={display} />
       </div>
-      {!!allSteps?.length && <Reminders rows={allSteps} now={now} lang={lang} refresh={refresh} saved={row=>{
+      {!!allSteps?.length && <Reminders requested={android.requested} rows={allSteps} now={now} lang={lang} refresh={refresh} saved={row=>{
         completion.saved(row);setSaved(false);channel.current?.postMessage("reminder");
       }}/>}
     </header>
@@ -237,6 +239,7 @@ function App() {
           {board && <PrivateShelf now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
+          {active==="calendar" && android.panel}
           {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
           {active==="calendar" && <TemporaryPlan lang={lang} now={now} saved={(rows,first)=>{
             setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");

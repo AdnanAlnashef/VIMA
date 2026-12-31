@@ -146,8 +146,8 @@ export function setCompletion(step: Scheduled, done: boolean) {
 
 export type Decision="done"|"skipped"|"pending";
 export class ReviewConflict extends Error {}
-export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fromReminder=false){
-  const now=new Date().toISOString();
+export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fromReminder=false,when=Date.now()){
+  const now=new Date(when).toISOString();
   return updateSession(step,current=>{
     if(fromReminder && !sameReminder(current,step)) throw new ReviewConflict();
     if(!!current.isPrivate!==!!step.isPrivate || current.date!==step.date || current.time!==step.time ||
@@ -505,7 +505,7 @@ export function toggleLinkedGoal(parent:Scheduled,goal:LinkedGoal){
   });
 }
 
-export function changeReminder(shown:Scheduled,mode:"later"|"dismiss"|"undo",previous?:AlertState){
+export function changeReminder(shown:Scheduled,mode:"later"|"dismiss"|"undo",previous?:AlertState,event?:{when:number;token:string}){
   return updateStep(shown.id,row=>{
     const slot=occurrence(row,shown.date);
     if(!slot || !sameReminder(slot,shown) || slot.completedAt || slot.skippedAt) throw new ReviewConflict();
@@ -514,9 +514,9 @@ export function changeReminder(shown:Scheduled,mode:"later"|"dismiss"|"undo",pre
       if(previous) reminders[shown.date]=previous;
       else delete reminders[shown.date];
     }else{
-      const wake=mode==="later"?Date.now()+15*60_000:undefined;
+      const wake=mode==="later"?(event?.when??Date.now())+15*60_000:undefined;
       const until=wake?localMinuteOf(new Date(wake).toISOString()):undefined;
-      reminders[shown.date]={time:shown.time,until,wake,revision:crypto.randomUUID()};
+      reminders[shown.date]={time:shown.time,until,wake,revision:event?.token??crypto.randomUUID()};
     }
     return {...row,reminders};
   });

@@ -45,7 +45,89 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(root);
+        current = new java.lang.ref.WeakReference<>(this);
+        browser.addJavascriptInterface(new Alerts(),"VimaAlerts");
+        if("open".equals(getIntent().getAction())) PlanAlerts.handle(this,getIntent());
         browser.loadUrl(ORIGIN + "index.html");
+    }
+
+    private static java.lang.ref.WeakReference<MainActivity> current = new java.lang.ref.WeakReference<>(null);
+
+    static void signalAlerts() {
+        MainActivity activity=current.get();
+        if(activity!=null) activity.runOnUiThread(() -> {
+            if(!activity.isDestroyed()) activity.browser.evaluateJavascript("window.dispatchEvent(new Event('vima-alerts'))",null);
+        });
+    }
+
+    private final class Alerts {
+        @android.webkit.JavascriptInterface public String status(){return PlanAlerts.status(MainActivity.this);}
+        @android.webkit.JavascriptInterface public String events(){return PlanAlerts.prefs(MainActivity.this).getString("events","[]");}
+        @android.webkit.JavascriptInterface public void ack(String token){PlanAlerts.ack(MainActivity.this,token);}
+        @android.webkit.JavascriptInterface public boolean sync(String payload){return PlanAlerts.sync(MainActivity.this,payload);}
+        @android.webkit.JavascriptInterface public void enable(boolean ar){
+            runOnUiThread(() -> {
+                PlanAlerts.channel(MainActivity.this,ar);
+                PlanAlerts.prefs(MainActivity.this).edit().putBoolean("enabled",true).apply();
+                if(android.os.Build.VERSION.SDK_INT>=33 && !"on".equals(status()))
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},27);
+                else signalAlerts();
+            });
+        }
+        @android.webkit.JavascriptInterface public void disable(){
+            PlanAlerts.prefs(MainActivity.this).edit().putBoolean("enabled",false).apply();
+            PlanAlerts.clear(MainActivity.this);
+            signalAlerts();
+        }
+        private Intent startupIntent(){
+            return new Intent("com.cyin.himgr.applicationmanager.view.activities.AUTO_START_ACTIVITY")
+                    .setPackage("com.transsion.phonemaster");
+        }
+        @android.webkit.JavascriptInterface public boolean hasStartupSettings(){
+            return startupIntent().resolveActivity(getPackageManager())!=null;
+        }
+        @android.webkit.JavascriptInterface public void startup(){
+            runOnUiThread(() -> {
+                try {
+                    startActivity(startupIntent());
+                } catch(ActivityNotFoundException | SecurityException unavailable){
+                    startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:"+getPackageName())));
+                }
+            });
+        }
+        @android.webkit.JavascriptInterface public boolean exact(){return PlanAlerts.exact(MainActivity.this);}
+        @android.webkit.JavascriptInterface public void timing(){
+            if(android.os.Build.VERSION.SDK_INT<31 || exact()) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            android.net.Uri.parse("package:"+getPackageName())));
+                } catch(ActivityNotFoundException unavailable){signalAlerts();}
+            });
+        }
+        @android.webkit.JavascriptInterface public void settings(){
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                } catch(ActivityNotFoundException unavailable){signalAlerts();}
+            });
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==27) signalAlerts();
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if("blocked".equals(PlanAlerts.status(this))) PlanAlerts.clear(this);
+        signalAlerts();
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        if("open".equals(intent.getAction())) PlanAlerts.handle(this,intent);
     }
 
     private final class LocalPlan extends WebViewClient {
@@ -100,6 +182,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if(current.get()==this) current.clear();
         photos.dispose();
         browser.destroy();
         super.onDestroy();

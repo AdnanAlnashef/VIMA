@@ -93,3 +93,4 @@ npm run build
 - [24 · توقّف مخطّط واستئناف تلقائي](docs/implementation/24-pause.md)
 - [25 · هدف مساند لعائق قابل للقياس](docs/implementation/25-support.md)
 - [26 · تذكير داخلي وتأجيل مستقل عن الموعد](docs/implementation/26-remind.md)
+- [27 · إشعارات أندرويد بعد إغلاق التطبيق](docs/implementation/27-android.md)

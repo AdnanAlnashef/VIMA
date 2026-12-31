@@ -20,7 +20,7 @@ const resources = join(out, "resources.zip");
 android("aapt2", "compile", "--dir", "res", "-o", resources);
 android("aapt2", "link", "-I", platform, "--manifest", "AndroidManifest.xml",
   "-o", unsigned, resources);
-run("javac", "--release", "11", "-classpath", platform, "-d", out, "MainActivity.java", "PhotoChooser.java", "CaptureProvider.java");
+run("javac", "--release", "11", "-classpath", platform, "-d", out, "-encoding", "UTF-8", "PlanAlerts.java", "AlertAction.java", "MainActivity.java", "PhotoChooser.java", "CaptureProvider.java");
 const classes = readdirSync(out, { recursive: true }).filter(x => x.endsWith(".class")).map(x => join(out, x));
 run("java", "-cp", join(tools, "lib/d8.jar"), "com.android.tools.r8.D8",
   "--lib", platform, "--min-api", "26", "--output", out, ...classes);
