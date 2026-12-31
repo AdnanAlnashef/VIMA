@@ -1,0 +1,18 @@
+.university-form label { display:block; min-width:0; margin-top:12px; font-size:.94rem }
+.university-form input:not([type=radio]) { display:block; width:100%; min-height:48px; margin-top:6px; padding:8px; border:1px solid var(--line); border-radius:12px; color:inherit; background:var(--bg); font:inherit; font-size:1rem }
+.university-form input:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+.university-slot { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr)); gap:0 10px }
+.university-form .primary { color:var(--on); font-size:1rem; margin-top:16px }
+.university [role=status] { color:var(--accent); line-height:1.55 }
+
+.university-kind { margin-top:14px }
+.university-kind legend { font-weight:560; font-size:.94rem }
+.university-kind label { display:flex; align-items:center; gap:8px; padding:8px; margin:4px 0 0; min-height:48px; border:1px solid var(--line); border-radius:12px; cursor:pointer }
+.university-kind label:has(:checked) { color:var(--accent); background:var(--wash); border-color:currentColor }
+.university-kind input { width:20px; height:20px; flex:none; min-height:0; accent-color:var(--accent) }
+.university-form { overflow-wrap:anywhere }
+section.university { container-type:inline-size }
+@container (max-width:16rem) {
+  .university .availability-toggle { padding-inline:6px; gap:4px }
+  .university .availability-toggle .icon.university { display:none }
+}
