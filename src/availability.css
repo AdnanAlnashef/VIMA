@@ -1,0 +1,35 @@
+.time-allocation { border-radius:18px; border:1px solid var(--line); background:var(--paper); margin-block:12px; overflow-wrap:anywhere; min-width:0 }
+.time-allocation button,.period-row,.free-list strong { display:flex; align-items:center; gap:8px; min-height:48px; color:var(--accent); font-size:.9rem; font-weight:550; text-align:start }
+.time-allocation button { width:100%; justify-content:center; padding:8px; border-radius:12px }
+.time-allocation .availability-toggle { justify-content:flex-start; padding-inline:14px; font-size:1rem }
+.availability-toggle .down { margin-inline-start:auto }
+.availability-toggle[aria-expanded=true] .down { transform:rotate(180deg) }
+.planner { padding:0 12px 12px }
+.planner small { display:block; font-size:.84rem; color:var(--muted) }
+.planner label { margin-top:10px }
+.planner .when { margin-top:0 }
+.planner .field { width:100%; min-width:0 }
+.free-list { background:var(--wash); padding:4px 12px 12px; border-radius:14px; margin-block:12px; font-size:.88rem }
+.free-list strong { font-size:1rem }
+.period-row { padding-block:6px; border-top:1px solid var(--line); font-size:.84rem }
+.period-row button { width:48px; flex:none; margin-inline-start:auto }
+.period-types { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+.period-types button { flex:1 1 7rem; border:1px solid var(--line) }
+.planner button[aria-pressed=true],.planner .primary { background:var(--accent); color:var(--on) }
+.planner .period-add { background:var(--bg); margin-top:8px }
+.planner fieldset { min-width:0 }
+.planner .when + button { margin-top:10px }
+.gap-row { display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; align-items:center; border-top:1px solid var(--line); padding-block:8px }
+.gap-row button { width:auto; color:var(--on); background:var(--accent); font-size:.84rem }
+.gap-row button .icon { width:18px }
+.planner .field input[inputmode=numeric] { width:100% }
+.picked-time { display:flex; align-items:center; gap:9px; color:var(--accent); margin:10px 0; padding:10px; border-inline-start:3px solid var(--accent); background:var(--bg); border-radius:12px }
+.planner .when > .field { flex-direction:row }
+.planner .when > div { min-width:0 }
+.period-types .check { width:16px }
+.period-types button { flex-wrap:wrap }
+.allocation-overview { margin-bottom:9px }
+.allocation-overview > div { background:var(--muted); height:8px; overflow:hidden; border-radius:8px; margin-bottom:6px }
+.allocation-overview span { display:block; height:100%; background:var(--accent); border-inline-end:2px solid var(--paper); box-sizing:border-box }
+.planner > small + small,.planner .field + small { margin-top:6px }
+.planner .when .field { gap:6px; padding-inline:8px }
