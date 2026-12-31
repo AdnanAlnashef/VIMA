@@ -40,14 +40,15 @@ async function optimise(file: File): Promise<ArrayBuffer> {
   }
 }
 
-export function DreamPhoto({ image, lang, preview }: { image: ArrayBuffer; lang: Language; preview?: boolean }) {
+export function DreamPhoto({ image, lang, preview, framed }: { image: ArrayBuffer; lang: Language; preview?: boolean; framed?: boolean }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     const src = URL.createObjectURL(new Blob([image], {type:"image/jpeg"}));
     setUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [image]);
-  return <img className="dream-photo" src={url} alt={preview ? photos[lang].preview : photos[lang].title} />;
+  const photo = <img className="dream-photo" src={url} alt={preview ? photos[lang].preview : photos[lang].title} />;
+  return framed ? <span className="photo-mat" style={{backgroundImage:url ? "url("+url+")" : undefined}}>{photo}</span> : photo;
 }
 
 type Props = {

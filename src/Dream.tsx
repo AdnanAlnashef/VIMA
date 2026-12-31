@@ -71,31 +71,22 @@ export function GoalProgress({step,lang}:{step:Scheduled;lang:Language}) {
   </div>;
 }
 
-// Input is already ordered by scheduled day and time. Keep the first occurrence of each group.
-export function DreamList({steps, lang, now, children}:{
-  steps:Scheduled[]; lang:Language; now:string; children:(step:Scheduled)=>ReactNode;
+export function DreamGroup({name, goals, now, lang, children}:{
+  name:string; goals:Scheduled[]; now:string; lang:Language; children:ReactNode;
 }) {
-  const groups = new Map<string | number,Scheduled[]>();
-  for (const step of steps) {
-    const key = step.dream ?? step.id;
-    const group = groups.get(key);
-    if (group) group.push(step);
-    else groups.set(key,[step]);
-  }
   const t = words[lang];
-  return Array.from(groups, ([key, goals])=>{
-    if (typeof key === "number") return children(goals[0]);
-    const pending = goals.filter(goal=>!goal.completedAt);
-    const upcoming = pending.find(goal=>goal.date+"T"+goal.time >= now);
-    const next = upcoming ?? pending.at(-1);
-    const label = upcoming ? t.next : t.overdue;
-    return <section className="dream-group" key={"dream-"+key} aria-label={key}>
-      <h2><Icon name="dream"/><bdi>{key}</bdi></h2>
-      <div className="dream-next" role="group" aria-label={next ? label : t.empty}>
-        {next ? <><span>{label}</span><strong dir="auto">{next.action}</strong>
-          <When step={next} lang={lang}/></> : t.empty}
-      </div>
-      {goals.map(goal=>children(goal))}
-    </section>;
-  });
+  // Manual board order never changes which appointment comes next.
+  const pending = goals.filter(goal=>!goal.completedAt).sort((a,b)=>
+    (a.date+a.time).localeCompare(b.date+b.time) || a.id-b.id);
+  const upcoming = pending.find(goal=>goal.date+"T"+goal.time >= now);
+  const next = upcoming ?? pending.at(-1);
+  const label = upcoming ? t.next : t.overdue;
+  return <section className="dream-group" aria-label={name}>
+    <h2><Icon name="dream"/><bdi>{name}</bdi></h2>
+    <div className="dream-next" role="group" aria-label={next ? label : t.empty}>
+      {next ? <><span>{label}</span><strong dir="auto">{next.action}</strong>
+        <When step={next} lang={lang}/></> : t.empty}
+    </div>
+    {children}
+  </section>;
 }

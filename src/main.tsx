@@ -8,7 +8,8 @@ import { copy, dayLabel } from "./labels";
 import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
 import { PlanningYear } from "./PlanningYear";
-import { DreamList, GoalProgress, When } from "./Dream";
+import { Board } from "./Board";
+import { GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
@@ -99,7 +100,7 @@ function App() {
           setDetail(step);
           modal.current?.showModal();
         }}>
-          {board && step.photo && <DreamPhoto image={step.photo} lang={lang} />}
+          {board && step.photo && <DreamPhoto image={step.photo} lang={lang} framed />}
           <Icon name={board ? "goal" : "clock"} />
           <span id={"step-action-" + step.id}>
             <bdi>{board ? step.action : step.goal}</bdi>
@@ -128,7 +129,7 @@ function App() {
       </div>
     </header>
     {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
-    <main>
+    <main className={board && !showForm && visible.length ? "vision" : undefined}>
       <div className="cover">
         {showForm && <GoalDemo lang={lang} />}
         <h1 ref={heading} tabIndex={-1}>{first ? text.hero : creatingStep ? text.title : text[active]}</h1>
@@ -144,14 +145,14 @@ function App() {
         </div>}
         {steps && !showForm && <>
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
-          {visible.length > 0 && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
+          {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
           {visible.length === 0 ? <div className="empty">
             <Icon name={active} /><p>{empty[active]}</p>
             {active !== "harvest" && <button className="primary" onClick={add}>
               <Icon name="add" />{text.newGoal}</button>}
           </div> : <div className="entries">
-            {board ? <DreamList now={now} steps={visible} lang={lang}>{card}</DreamList> :
+            {board ? <Board now={now} steps={visible} lang={lang}>{card}</Board> :
               visible.map((step, index) => <div key={step.id}>
                 {active === "calendar" && visible[index - 1]?.date !== step.date &&
                   <h2>{dayLabel(step.date, lang, true)}</h2>}
