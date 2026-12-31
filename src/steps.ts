@@ -1,3 +1,4 @@
+import {studyPlan,type StudyPreview} from "./study";
 import {occurrence,sameReminder,type AlertState} from "./reminderTimes";
 import {compareTime,AlreadyLinked,EvidenceChanged,type LinkedGoal} from "./timeEvidence";
 import {applyBreak,type BreakPreview} from "./pause";
@@ -12,6 +13,7 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
 export interface Step {
+  studyFor?:number;
   university?:UniversityKind;
   temporary?:{first:string;last:string};
   duration?:number;
@@ -439,7 +441,7 @@ export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:strin
 }
 
 // Apply only the displayed diff. One abort rolls back every insertion and exception.
-export async function approvePlan(preview:Preview){
+export async function approvePlan(preview:Preview|StudyPreview){
   let changed=false;
   const rows=await transact("readwrite",store=>{
     const read=store.getAll();
@@ -447,13 +449,16 @@ export async function approvePlan(preview:Preview){
       try{
         const rows:Scheduled[]=read.result;
         const instant=new Date().toISOString();
-        const current=propose(preview.draft,rows,readPeriods(),localMinuteOf(instant));
-        if(typeof current==="string" || JSON.stringify(current)!==JSON.stringify(preview)){
+        const current="estimate" in preview
+          ? studyPlan(preview.estimate,rows,readPeriods(),localMinuteOf(instant))
+          : propose(preview.draft,rows,readPeriods(),localMinuteOf(instant));
+        if(!current || typeof current==="string" || JSON.stringify(current)!==JSON.stringify(preview)){
           changed=true;
           return;
         }
         const updated=new Set<number>();
-        for(const {date,changes} of current.days){
+        const days="estimate" in current?current.days:current.days.map(day=>({...day,slots:[newSession(current.draft,day.date)]}));
+        for(const {date,changes,slots} of days){
           for(const change of changes){
             const index=rows.findIndex(r=>r.id===change.id);
             const row=rows[index];
@@ -465,9 +470,11 @@ export async function approvePlan(preview:Preview){
             }else rows[index]={...row,skippedAt:instant,planned:instant};
             updated.add(index);
           }
-          const data={...newSession(current.draft,date),startedOn:localDay()};
-          const add=store.add(data);
-          add.onsuccess=()=>rows.push({...data,id:Number(add.result)});
+          for(const slot of slots){
+            const data={...slot,startedOn:localDay()};
+            const add=store.add(data);
+            add.onsuccess=()=>rows.push({...data,id:Number(add.result)});
+          }
         }
         for(const index of updated) store.put(rows[index]);
       }catch{store.transaction.abort();}

@@ -1,3 +1,4 @@
+import {StudyPlan} from "./StudyPlan";
 import {University,universityLabels} from "./University";
 import {CalendarExport} from "./CalendarExport";
 import {AlarmChoice} from "./AlarmChoice";
@@ -255,6 +256,9 @@ function App() {
           {active==="calendar" && android.panel}
           {active==="calendar" && android.quiet}
           {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
+          {active==="calendar" && <StudyPlan rows={steps} lang={lang} now={now} saved={(rows,first)=>{
+            setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");
+          }}/>}
           {active==="calendar" && <TemporaryPlan lang={lang} now={now} saved={(rows,first)=>{
             setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");
           }}/>}

@@ -98,3 +98,4 @@ npm run build
 - [29 · ساعات الهدوء وتجميع التنبيهات](docs/implementation/29-quiet.md)
 - [30 · اختيار مواعيد آيفون للتقويم](docs/implementation/30-iphone.md)
 - [31 · موعد امتحان أو تسليم مشروع](docs/implementation/31-university.md)
+- [32 · توزيع التحضير وإظهار النقص](docs/implementation/32-study.md)

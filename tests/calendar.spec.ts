@@ -216,7 +216,7 @@ test("typing a booked hour cannot bypass shared availability",async({page})=>{
   await period(page,"10:00","12:00");
   await page.locator(".free-list button").tap();
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.locator(".saved[role=status]")).toBeVisible();
   await button(page,"إضافة").tap();
   await goal(page,"القراءة");
   await page.locator("#time").fill("10:30");
@@ -225,7 +225,7 @@ test("typing a booked hour cannot bypass shared availability",async({page})=>{
   await expect(page.locator("#goal")).toHaveValue("القراءة");
   await page.locator(".free-list button").tap();
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.locator(".saved[role=status]")).toBeVisible();
 });
 
 test("a stale edit cannot shorten a booking changed in another window",async({page,context})=>{
