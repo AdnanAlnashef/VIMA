@@ -1,3 +1,5 @@
+import {alternative,signature} from "./clashes";
+import {readPeriods} from "./freeTime";
 import { stillFree, TimeTaken } from "./freeTime";
 import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
 
@@ -339,7 +341,10 @@ export function onTime(step:Scheduled){
 
 export class OccupiedDate extends Error {}
 export function moveAppointment(step:Scheduled,target:string){
-  return updateStep(step.id,row=>{
+  return updateStep(step.id,row=>relocate(row,step,target));
+}
+
+function relocate(row:Scheduled,step:Scheduled,target:string){
     const current=row.weekly?sessions(row,weekOf(step.date)).find(s=>s.date===step.date):row;
     const now=localMinuteOf(new Date().toISOString());
     const from=step.date+"T"+step.time;
@@ -358,5 +363,33 @@ export function moveAppointment(step:Scheduled,target:string){
     if(date===origin) delete moved[origin];
     else moved[origin]=date;
     return {...row,records,moved};
-  });
+}
+// Validate both displayed occurrences and the opening in the same write transaction.
+export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string){
+  return transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const now=localMinuteOf(new Date().toISOString());
+      for(const shown of pair){
+        const row=rows.find(r=>r.id===shown.id);
+        const current=row && sessions(row,weekOf(shown.date)).find(s=>s.date===shown.date);
+        if(!current || signature(current)!==signature(shown) || current.date+"T"+current.time<=now)
+          return store.transaction.abort();
+      }
+      const index=rows.findIndex(r=>r.id===step.id);
+      const row=rows[index];
+      if(target){
+        if(alternative(step,rows,readPeriods(),now)!==target) return store.transaction.abort();
+        rows[index]=relocate(row,step,target);
+      }else{
+        const skippedAt=new Date().toISOString();
+        rows[index]=row.weekly?{...row,records:{...row.records,[step.date]:{
+          ...row.records?.[step.date],time:step.time,duration:step.duration!,skippedAt
+        }}}:{...row,skippedAt};
+      }
+      store.put(rows[index]);
+    };
+    return read;
+  }) as Promise<Scheduled[]>;
 }

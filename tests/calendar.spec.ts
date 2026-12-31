@@ -254,3 +254,18 @@ test("a stale edit cannot shorten a booking changed in another window",async({pa
   await button(page,"حفظ التعديل").tap();
   await expect(page.getByRole("alert")).toContainText("نافذة أخرى");
 });
+
+test("duplicate free time on Saturday is rejected",async({page})=>{
+  await open(page);
+  await button(page,"التقويم").tap();
+  await button(page,"توزيع الوقت").tap();
+  await field(page,"يوم التخطيط").fill("2031-06-07");
+  await period(page,"10:00","12:00");
+  await period(page,"10:00","12:00");
+  await expect(page.locator(".period-row")).toHaveCount(1);
+  await expect(page.getByRole("alert")).toContainText("مسجّلة");
+  await field(page,"من الساعة").fill("12:00");
+  await field(page,"إلى الساعة").fill("14:00");
+  await button(page,"حفظ الفترة").tap();
+  await expect(page.locator(".period-row")).toHaveCount(2);
+});

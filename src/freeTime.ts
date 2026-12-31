@@ -34,7 +34,7 @@ export function gaps(periods:Period[],occupied:Span[]=[]){
 }
 
 export const defaultMinutes=60;
-export function reservations(rows:Scheduled[],day:string,exclude?:number,repeatFrom?:string){
+export function reservations(rows:Scheduled[],day:string,exclude?:number,repeatFrom?:string,omit?:Scheduled){
   if(repeatFrom) return weeklyBlocks(rows,day,repeatFrom,exclude);
   const blocks:Span[]=[];
   for(const row of rows){
@@ -42,7 +42,7 @@ export function reservations(rows:Scheduled[],day:string,exclude?:number,repeatF
     for(const offset of [-1,0]){
       const date=datesFrom(day,offset);
       const slot=sessions(row,weekOf(date)).find(s=>s.date===date);
-      if(!slot || slot.skippedAt) continue;
+      if(!slot || slot.skippedAt || (omit?.id===row.id && omit.date===date)) continue;
       const start=minute(slot.time)+offset*1440;
       const end=start+(slot.duration??defaultMinutes);
       if(end>0) blocks.push({start:Math.max(0,start),end:Math.min(1440,end)});

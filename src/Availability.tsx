@@ -50,11 +50,19 @@ function Planner({date,lang,appointments,exclude,duration,weekly:pattern,chosen,
     window.addEventListener("storage",refresh);
     return ()=>window.removeEventListener("storage",refresh);
   },[]);
+  function duplicate(list:Period[],candidate={busy,start:minute(from),end:minute(to),date:day,weekly}){
+    const {busy,start,end,date,weekly}=candidate;
+    return list.some(p=>p.busy===busy && p.start===start && p.end===end &&
+      (applies(p,date) || (weekly && applies({...p,date,weekly},p.date))));
+  }
   function store(remove?:string,restore?:Period){
     try{
       const latest=readPeriods();
+      if(restore && duplicate(latest,restore)){setRows(latest);setUndo(undefined);return;}
+      if(!remove && !restore && duplicate(latest)){setRows(latest);setError(false);return;}
       const next=restore?[...latest.filter(p=>p.id!==restore.id),restore]:remove?latest.filter(p=>p.id!==remove):[...latest,{id:crypto.randomUUID(),date:day,busy,weekly,start:minute(from),end:minute(to)}];
       localStorage.setItem(periodsKey,JSON.stringify(next));
+      window.dispatchEvent(new Event("periods"));
       setUndo(latest.find(p=>p.id===remove));
       setRows(next);setEditing(false);setError(false);
     }catch{setError(true);}
@@ -122,6 +130,7 @@ function Planner({date,lang,appointments,exclude,duration,weekly:pattern,chosen,
           <input id={id+i} type="time" value={time} onChange={e=>(i?setTo:setFrom)(e.target.value)}/>
         </div>
       </div>)}</div>
+      {!invalid && duplicate(rows) && <span role="alert">{ar?"هذه الفترة مسجّلة بالفعل. غيّر الوقت أو التكرار.":"Period already saved. Change the time or recurrence."}</span>}
       {invalid && <span role="alert">{ar?"اختر نهاية بعد البداية في اليوم نفسه.":"End later on the same day."}</span>}
       <button type="button" aria-pressed={weekly} onClick={()=>setWeekly(!weekly)}><Icon name="repeat"/>{ar?"تكرار كل أسبوع":"Repeat every week"}{weekly && <Icon name="check"/>}</button>
       <button type="button" className="primary" disabled={invalid} onClick={()=>store()}><Icon name="check"/>{ar?"حفظ الفترة":"Save period"}</button>

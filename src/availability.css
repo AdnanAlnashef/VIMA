@@ -33,3 +33,7 @@
 .allocation-overview span { display:block; height:100%; background:var(--accent); border-inline-end:2px solid var(--paper); box-sizing:border-box }
 .planner > small + small,.planner .field + small { margin-top:6px }
 .planner .when .field { gap:6px; padding-inline:8px }
+.clash { padding-top:12px }
+.clash h2 { font-size:1rem; margin:0 0 10px }
+.clash .primary { margin-top:12px }
+.clash .period-row > div { min-width:0 }
