@@ -84,3 +84,4 @@ npm run build
 - [15 · هدف مخصّص وقياس كمي](docs/implementation/15-custom.md)
 - [16 · تكرار أسبوعي واستثناءات الأيام](docs/implementation/16-session.md)
 - [17 · إنجاز واحد أو كمية أو مراحل أو تكرار](docs/implementation/17-measure.md)
+- [18 · حد أدنى أو أقصى أو نطاق](docs/implementation/18-threshold.md)

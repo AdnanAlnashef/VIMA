@@ -1,6 +1,6 @@
 import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
 
-export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string};
+export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string; rule?:"minimum"|"maximum"|"interval"; upper?:string};
 
 export type Stage={id:string;name:string;doneAt?:string};
 export interface Step {
@@ -114,7 +114,7 @@ export class MeasureChanged extends Error {
 
 function sameMeasure(a?:Measure,b?:Measure){
   return a?.name===b?.name && a?.unit===b?.unit && a?.amount===b?.amount &&
-    a?.target===b?.target && a?.targetName===b?.targetName;
+    a?.upper===b?.upper && a?.rule===b?.rule && a?.target===b?.target && a?.targetName===b?.targetName;
 }
 
 export function saveAmount(step:Scheduled, amount:string){

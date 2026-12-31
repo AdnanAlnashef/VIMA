@@ -49,7 +49,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
     if(values.weekly) cache.weekly=values.weekly;
     if(values.stages) cache.stages=values.stages;
     setDraft({...values,
-      measure:mode==="quantity"?cache.measure ?? {name:"",unit:"",amount:"0"}:undefined,
+      measure:mode==="quantity"?cache.measure ?? {name:"",unit:"",amount:""}:undefined,
       weekly:mode==="weekly"?cache.weekly ?? {days:[],minutes:"20",exceptions:{}}:undefined,
       stages:mode==="stages"?cache.stages ?? [blankStage(),blankStage()]:undefined
     });

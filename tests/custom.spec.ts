@@ -1,17 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Page } from "@playwright/test";
-
-const button=(page:Page,name:string)=>page.getByRole("button",{name,exact:true});
-const field=(page:Page,name:string)=>page.getByLabel(name,{exact:true});
-async function start(page:Page, ar=true){
-  await page.goto("http://localhost:4186/VIMA/");
-  await page.getByText(ar?"جاهز دون اتصال":"Ready offline",{exact:true}).waitFor();
-  await page.locator("#goal").fill(ar?"صناعة الخزف":"My pottery");
-  await page.locator("#action").fill(ar?"تحضير الطين":"Prepare clay");
-  await button(page,ar?"كمية":"Quantity").tap({timeout:3000});
-  await field(page,ar?"اسم القياس":"Measure name").fill(ar?"الأكواب":"Cups");
-  await field(page,ar?"الوحدة":"Unit").fill(ar?"قطعة":"pieces");
-}
+import { test, expect } from "@playwright/test";
+import {button,field,start} from "./quantitySetup";
 
 test("a named measure shows two pieces offline without confirming the step",async({page,context})=>{
   await start(page);
@@ -80,6 +69,7 @@ test("choose a target and rename its field and unit without changing the amount"
 
 test("record a new total directly and correct it without accumulating twice",async({page})=>{
   await start(page);
+  await field(page,"الكمية المنجزة").fill("٠");
   await button(page,"حفظ الخطوة").tap();
   await button(page,"تحديث الكمية").tap({timeout:3000});
   await field(page,"المجموع الجديد").fill("٢");
@@ -166,16 +156,17 @@ for(const changeAmount of [false,true]){
       await expect(page.getByRole("region",{name:"أثر تغيير القياس"})).toHaveCount(0);
       await button(page,"حفظ التعديل").tap();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();
+      await expect(page.locator(".quantity").getByText("٢ قطعة",{exact:true})).toBeVisible();
     }else{
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();
+      await expect(page.locator(".quantity").getByText("٢ قطعة",{exact:true})).toBeVisible();
     }
   });
 }
 
 test("failed total update retains the number and retries only once",async({page})=>{
   await start(page);
+  await field(page,"الكمية المنجزة").fill("٠");
   await button(page,"حفظ الخطوة").tap();
   await button(page,"تحديث الكمية").tap();
   await field(page,"المجموع الجديد").fill("٢");
@@ -225,6 +216,7 @@ test("choosing fields at double size keeps a custom unit and validates empty lab
   await page.evaluate(()=>document.documentElement.style.fontSize="200%");
   await field(page,"اسم القياس").fill("  ");
   await field(page,"الوحدة").fill("متر مربع");
+  await field(page,"الكمية المنجزة").fill("٠");
   await button(page,"إضافة مستهدف").tap();
   await field(page,"الكمية المستهدفة").fill("12");
   await button(page,"حفظ الخطوة").tap();

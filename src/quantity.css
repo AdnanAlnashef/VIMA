@@ -24,3 +24,16 @@
 .quantity form { border-top:1px solid var(--line); margin-top:6px; padding-top:10px }
 .quantity form small { display:block; margin-top:7px }
 .quantity .primary { margin-block:10px 0 }
+
+.limits { margin-block:16px 8px; min-width:0 }
+.limits legend { font-weight:580; font-size:.94rem; margin-bottom:8px }
+.limits > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,5.2rem),1fr)); gap:6px }
+.limits button { flex-direction:column; justify-content:center; text-align:center; font-size:.83rem; gap:5px; background:var(--paper); padding:10px 3px; border:1px solid var(--line); min-width:0 }
+.limits button[aria-pressed=true] { background:var(--accent); color:var(--on); border-color:var(--accent) }
+.quantity b { color:var(--accent); font-size:.92rem; font-weight:600 }
+.limits button { position:relative }
+.limits button .icon.check { position:absolute; inset-inline-end:5px; top:5px; width:15px; height:15px }
+.limit-preview,.quantity b { display:flex; gap:9px; align-items:center }
+.limit-preview { background:var(--wash); color:var(--accent); margin-top:12px; padding:12px; border-radius:14px; font-size:.9rem }
+.limit-preview strong { display:block; font-size:1rem; margin-top:3px; font-weight:600 }
+.limit-preview .icon,.quantity b .icon { flex:none }

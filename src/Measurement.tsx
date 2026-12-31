@@ -2,6 +2,7 @@ import { useId,useState } from "react";
 import { copy,dayLabel,locales,type Language } from "./labels";
 import { Icon } from "./icons";
 import { localDay,OutcomeConflict,setOutcome,setStage,type Scheduled,type Stage,type Step } from "./steps";
+import { MeasureSummary } from "./Quantity";
 import "./measurement.css";
 
 const modes=["single","quantity","stages","weekly"] as const;
@@ -143,8 +144,8 @@ export function Impact({lang,initial,draft}:{lang:Language;initial:Scheduled;dra
     {switched && <p>{ar?`من ${t[before]} إلى ${t[after]}`:`From ${t[before]} to ${t[after]}`}</p>}
     {initial.stages && <p>{ar?"قبل التعديل":"Before"} · {stageCount(initial.stages,lang)}</p>}
     {draft.stages && <p>{ar?"بعد الحفظ":"After saving"} · {stageCount(draft.stages,lang)}</p>}
-    {initial.measure && <p><bdi>{initial.measure.name}</bdi> · <bdi>{initial.measure.amount} {initial.measure.unit}</bdi></p>}
-    {after==="quantity" && draft.measure && <p>{ar?"بعد الحفظ":"After saving"} · <bdi>{draft.measure.amount} {draft.measure.unit}</bdi></p>}
+    {initial.measure && <p>{ar?"قبل التعديل":"Before"} · <MeasureSummary m={initial.measure} lang={lang}/></p>}
+    {after==="quantity" && draft.measure && <p>{ar?"بعد الحفظ":"After saving"} · <MeasureSummary m={draft.measure} lang={lang}/></p>}
     {(before==="single" || after==="single") && initial.achievedAt && <p>{ar?"تحقّق الهدف":"Goal achieved"} · {dayLabel(localDay(new Date(initial.achievedAt)),lang)}</p>}
     <p>{switched?
       ar?"ستعود آخر نتيجة محفوظة عند الرجوع لطريقتها. لا تتحوّل النتائج بين الطرق.":"Switching back restores the last saved result. Results are not converted between methods.":
@@ -152,6 +153,7 @@ export function Impact({lang,initial,draft}:{lang:Language;initial:Scheduled;dra
         ar?"تُحفظ تواريخ المراحل المكتملة عند تعديل أسمائها. المراحل الجديدة مفتوحة.":"Renaming keeps completion dates. New stages start open.":
       before==="weekly"?
         ar?"تبقى الجلسات المسجّلة وتواريخها. ستتبع المواعيد المفتوحة الجدول المعدّل.":"Recorded sessions keep their dates. Open sessions follow the revised schedule.":
+        initial.measure?.amount===draft.measure?.amount?(ar?"تغيير المستهدف لا يغيّر الكمية.":"Changing the target keeps the quantity."):
         ar?"يستبدل المجموع الجديد السابق دون تحويل بين الوحدات.":"The new total replaces the previous one without unit conversion."}</p>
     <p>{ar?"يبقى سجل الخطوة وذكرياتها محفوظًا.":"Step history and memories are kept."}</p>
   </section>;
