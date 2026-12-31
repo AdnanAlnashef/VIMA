@@ -1,3 +1,4 @@
+import {applyBreak,type BreakPreview} from "./pause";
 import {propose,newSession,type Preview} from "./temporary";
 import {alternative,signature} from "./clashes";
 import {readPeriods} from "./freeTime";
@@ -26,7 +27,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type TimingData={planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type TimingData={activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
 type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
@@ -102,7 +103,7 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     const {completedAt,recordedAt,localTimes,skippedAt,memory}=patch(session);
     const records={...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
-    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
+    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -312,7 +313,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
       const data = {...value, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
-        isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
+        isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
         saved = previous;
@@ -433,5 +434,24 @@ export async function approvePlan(preview:Preview){
     return read;
   });
   if(changed) throw new ReviewConflict();
+  return rows as Scheduled[];
+}
+
+export async function saveBreak(preview:BreakPreview,paused:string[]){
+  let failure:unknown;
+  const rows=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      try{
+        const rows:Scheduled[]=read.result;
+        const instant=new Date().toISOString();
+        const updated=applyBreak(rows,preview,paused,localMinuteOf(instant),instant);
+        rows[rows.findIndex(r=>r.id===updated.id)]=updated;
+        store.put(updated);
+      }catch(e){failure=e;}
+    };
+    return read;
+  });
+  if(failure) throw failure;
   return rows as Scheduled[];
 }

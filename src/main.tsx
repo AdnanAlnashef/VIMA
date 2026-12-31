@@ -1,3 +1,4 @@
+import {ActivityBreak} from "./ActivityBreak";
 import {TemporaryPlan} from "./TemporaryPlan";
 import {Clashes} from "./ClashPanel";
 import { createRoot } from "react-dom/client";
@@ -227,6 +228,9 @@ function App() {
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
           {active==="calendar" && <TemporaryPlan lang={lang} now={now} saved={(rows,first)=>{
+            setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");
+          }}/>}
+          {active==="calendar" && <ActivityBreak rows={steps} lang={lang} now={now} saved={(rows,first)=>{
             setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");
           }}/>}
           {active==="calendar" && <Clashes week={hasWeekly?week:undefined} visible={visible} rows={allSteps??[]} lang={lang} now={now}
