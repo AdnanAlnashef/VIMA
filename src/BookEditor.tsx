@@ -1,3 +1,4 @@
+import {editionPercent} from "./Editions";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {localDay,OutcomeConflict,schedule,WeeklyConflict,type Scheduled,type Step} from "./steps";
 import {Availability} from "./Availability";
@@ -38,10 +39,11 @@ function library():string[]{
 type Reading=NonNullable<Step["reading"]>;
 export function BookProgress({lang,reading,details}:{lang:Language;reading:Reading;details?:boolean}){
   const t=words[lang],num=(n:number)=>n.toLocaleString(locales[lang]);
+  const current=reading.editions?.find(e=>e.title===reading.titles[0]);
   return <small className="book-progress">
+    {!details && current && <span>{lang==="ar"?"تقدّم الكتاب":"Book progress"} · {editionPercent(current,lang)}</span>}
     {t.done} · {num(0)} {t.of} {num(reading.target)}
-    {details && <><br/>{t.open} · {num(reading.target-reading.titles.length)}
-      {reading.titles.map(title=><span key={title}><bdi>{title}</bdi></span>)}</>}
+    {details && <><br/>{t.open} · {num(reading.target-reading.titles.length)}</>}
   </small>;
 }
 
@@ -110,7 +112,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
     }))return warn("late");
     lock(true);
     try{
-      const result=await schedule({goal:t.title,action:titles[0]??t.session,reading:{target,titles},date:first,time,
+      const result=await schedule({goal:t.title,action:titles[0]??t.session,reading:{...initial?.reading,target,titles},date:first,time,
         weekly:pattern,isPrivate:initial?.isPrivate},initial,chosen);
       onSave(result.step,result.rows);
     }catch(e){

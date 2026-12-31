@@ -1,3 +1,4 @@
+import {Editions} from "./Editions";
 import {AlarmChoice} from "./AlarmChoice";
 import { useEffect, useRef, useState } from "react";
 import { changeVisibility, type Scheduled } from "./steps";
@@ -79,7 +80,7 @@ export function VisibilityAction({lang, steps, changed, hide}:Props & {hide:bool
   </div>;
 }
 
-export function PrivateShelf({now,lang,steps,changed,update}:Props & {now:string} & Update) {
+export function PrivateShelf({now,lang,steps,changed,update,editionSaved}:Props & {now:string;editionSaved:(row:Scheduled)=>void} & Update) {
   const [open,setOpen] = useState(false);
   const [editing,setEditing] = useState<Scheduled>();
   const [masked,setMasked] = useState(false);
@@ -151,7 +152,7 @@ export function PrivateShelf({now,lang,steps,changed,update}:Props & {now:string
           <Editor appointments={steps} initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
             onSave={(_,rows)=>{update(rows);setEditing(undefined);}}/>
         </div>
-      </> : group ? <div hidden={masked}><PrivateDream now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
+      </> : group ? <div hidden={masked}><PrivateDream editionSaved={editionSaved} now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
         <>
           <p className="privacy-note">{t.access}</p>
           {!groups.size && <p>{t.empty}</p>}
@@ -164,7 +165,7 @@ export function PrivateShelf({now,lang,steps,changed,update}:Props & {now:string
   </>;
 }
 
-function PrivateDream({now,steps,lang,changed,update,edit,all}:Props & {now:string} & Update & {
+function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Props & {now:string;editionSaved:(row:Scheduled)=>void} & Update & {
   edit:(step:Scheduled)=>void; all:Scheduled[];
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -176,6 +177,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all}:Props & {now:stri
   return <>
     <h3 dir="auto">{steps[0].dream ?? words[lang].generic}</h3>
     <div className="sr-complete" aria-live="polite">{completion.notice}</div>
+    {steps.filter(s=>s.reading).map(s=><Editions key={s.id} step={s} lang={lang} saved={editionSaved}/>)}
     <Review rows={steps} now={now} lang={lang} saved={completion.saved}/>
     {weekly && <WeekStrip rows={steps} week={week} lang={lang}
       move={delta=>setWeek(delta?datesFrom(week,delta):weekOf(localDay()))}/>}

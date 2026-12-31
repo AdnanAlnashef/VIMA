@@ -13,8 +13,9 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 
 export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
+export type Edition={title:string;pages:number;baseline:number;position:number};
 export interface Step {
-  reading?:{target:number;titles:string[]};
+  reading?:{target:number;titles:string[];editions?:Edition[]};
   studyFor?:number;
   university?:UniversityKind;
   temporary?:{first:string;last:string};
@@ -624,4 +625,21 @@ export async function approveRevision(preview:Revision){
   });
   if(stale)throw new ReviewConflict();
   return rows as Scheduled[];
+}
+
+// The baseline is not a reading event. A correction cannot replace later page logs.
+export function saveEdition(step:Scheduled,title:string,pages:number,baseline:number){
+  return updateStep(step.id,current=>{
+    const reading=current.reading;
+    const editions=reading?.editions??[];
+    const before=step.reading?.editions?.find(e=>e.title===title);
+    const latest=editions.find(e=>e.title===title);
+    if(!reading?.titles.includes(title) || !!current.isPrivate!==!!step.isPrivate ||
+       JSON.stringify(before)!==JSON.stringify(latest) || latest?.position!==latest?.baseline)
+      throw new OutcomeConflict();
+    if(!Number.isSafeInteger(pages) || pages<=0 || !Number.isSafeInteger(baseline) || baseline<0 || baseline>pages)
+      throw new RangeError("Invalid book position");
+    const entry:Edition={title,pages,baseline,position:baseline};
+    return {...current,reading:{...reading,editions:[...editions.filter(e=>e.title!==title),entry]}};
+  });
 }

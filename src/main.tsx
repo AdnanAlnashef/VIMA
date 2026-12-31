@@ -1,3 +1,4 @@
+import {Editions} from "./Editions";
 import {BookProgress} from "./BookEditor";
 import {ExamChange} from "./ExamChangePanel";
 import {StudyPlan} from "./StudyPlan";
@@ -106,7 +107,7 @@ function App() {
     window.addEventListener("pageshow",resume);
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel("vima-privacy");
-      channel.current.onmessage = event=>event.data==="reminder"?refresh():invalidate();
+      channel.current.onmessage = event=>event.data==="reminder" || event.data==="edition"?refresh():invalidate();
     }
     const updateClock = () => setNow(localMinute());
     const timer = window.setInterval(updateClock, 1000);
@@ -212,6 +213,10 @@ function App() {
       </div>
     );
   }
+  function editionSaved(row:Scheduled){
+    setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,reading:row.reading}:r));
+    channel.current?.postMessage("edition");
+  }
   function linkedChanged(row:Scheduled){
     setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,supporting:row.supporting}:r));
     setDetail(current=>current?.id===row.id?{...current,supporting:row.supporting}:current);
@@ -249,7 +254,7 @@ function App() {
         </div>}
         {steps && !showForm && <>
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
-          {board && <PrivateShelf now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
+          {board && <PrivateShelf editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && allSteps && <ExamChange rows={allSteps} lang={lang} now={now}
@@ -330,6 +335,7 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
+        {detail.reading && <Editions step={steps?.find(row=>row.id===detail.id)??detail} lang={lang} saved={editionSaved}/>}
         <AlarmChoice slot={detail} now={now} lang={lang} saved={row=>{
           setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,alarms:row.alarms}:r));
           setDetail(current=>current?.id===row.id?{...current,alarms:row.alarms}:current);
