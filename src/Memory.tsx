@@ -76,7 +76,7 @@ function MemorySheet({step,lang,saved,close}:Props & {close:()=>void}) {
       <h2 id="memory-title">{editing ? step.memory?t.edit:t.add : t.view}</h2>
       <button disabled={busy} aria-label={copy[lang].close} onClick={dismiss}><Icon name="dismiss"/></button>
     </div>
-    <div className="memory-date"><Icon name="confirmed"/>{dayLabel(localDay(new Date(step.completedAt!)),lang,true)}</div>
+    <div className="memory-date"><Icon name="confirmed"/>{dayLabel((step.localTimes?.actual.slice(0,10)??localDay(new Date(step.completedAt!))),lang,true)}</div>
     <strong dir="auto">{step.action}</strong>
     {editing ? <fieldset disabled={busy}>
       <label>{t.note}<textarea rows={3} dir="auto" value={note} onChange={event=>setNote(event.target.value)}/></label>

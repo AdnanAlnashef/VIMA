@@ -1,7 +1,7 @@
 import {GoalProgress} from "./Dream";
 import {useMemo,useState} from "react";
 import {skippedLabel,dayLabel,timeLabel,locales,type Language} from "./labels";
-import {reviewStep,ReviewConflict,type Decision,type Scheduled} from "./steps";
+import {onTime,reviewStep,ReviewConflict,type Decision,type Scheduled} from "./steps";
 import {stepKey,dueSteps} from "./weeks";
 import {Icon} from "./icons";
 import "./review.css";
@@ -48,6 +48,9 @@ export function Review({rows,now,lang,saved}:Props){
         <div className="review-counts">{decisions.map(key=>
           <span key={key}><Icon name={icons[key]}/>{t[key]} <b>{num(counts[key])}</b></span>)}</div>
         <strong>{counts.pending?t.waiting:t.rate+" · "+num(Math.round(100*counts.done/due.length))+(lang==="ar"?"٪":"%")}</strong>
+        {counts.done>0 && <small className="punctuality"><Icon name="punctual"/>{lang==="ar"?
+          "الالتزام بالمواعيد · "+num(due.filter(onTime).length)+" من "+num(counts.done):
+          "On time · "+num(due.filter(onTime).length)+" of "+num(counts.done)}</small>}
         {!!counts.pending && <small>{t.hint}</small>}
       </div>
       {open && <>

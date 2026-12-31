@@ -5,6 +5,7 @@ import { Icon } from "./icons";
 import type { Language } from "./labels";
 import { stepActionId,stepKey,history } from "./weeks";
 import { setCompletion, type Scheduled } from "./steps";
+import { Timing } from "./Timing";
 import "./completion.css";
 
 const messages = {
@@ -64,11 +65,19 @@ export function useCompletion(steps: Scheduled[] | undefined, setSteps: Dispatch
   function saved(updated:Scheduled) {
     setSteps(items=>items?.map(item=>item.id===updated.id ? updated : item));
   }
-  return {change, saved, busy, error, milestone, notice, reset};
+  function timed(step:Scheduled,updated:Scheduled){
+    saved(updated);
+    if(step.completedAt) return;
+    reset();setError(undefined);
+    const first=!history(steps??[]).some(item=>item.completedAt);
+    if(first) setMilestone(stepKey(step));
+    setResult({key:first?"first":"done",action:updated.action});
+  }
+  return {change, timed, saved, busy, error, milestone, notice, reset};
 }
 
-export function Completion({step,lang,state,onChange}: {
-  step:Scheduled; lang:Language; state:ReturnType<typeof useCompletion>; onChange:()=>void;
+export function Completion({step,lang,state,onChange,onTimed}: {
+  step:Scheduled; lang:Language; state:ReturnType<typeof useCompletion>; onChange:()=>void; onTimed?:()=>void;
 }) {
   const lastTap = useRef<{x:number;y:number;at:number}>(undefined);
   const done = !!step.completedAt;
@@ -90,6 +99,9 @@ export function Completion({step,lang,state,onChange}: {
     </div>
     {done && <MemoryEntry step={step} lang={lang} first={first} saved={state.saved} lastTap={lastTap.current}/>}
     {step.memory && !done && <p className="memory-hint">{lang==="ar"?"الذكرى محفوظة وتظهر عند إعادة التأكيد.":"Memory retained. Confirm again to view it."}</p>}
+    <Timing key={stepKey(step)} step={step} lang={lang} saved={(row,performed)=>{
+      if(performed){onTimed?.();state.timed(step,row);}else state.saved(row);
+    }}/>
     {state.error === stepKey(step) && <p role="alert">{t.failed}</p>}
   </>;
 }

@@ -7,7 +7,7 @@ import { DreamFields, estimateValue } from "./Dream";
 import { PhotoPicker } from "./PhotoPicker";
 import { Icon } from "./icons";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
-import { localDay, OutcomeConflict, WeeklyConflict, MeasureChanged, schedule, type Measurements, type Scheduled, type Step } from "./steps";
+import { localDay, AppointmentConflict, OutcomeConflict, WeeklyConflict, MeasureChanged, schedule, type Measurements, type Scheduled, type Step } from "./steps";
 
 function defaultStep(): Step {
   const next = new Date();
@@ -32,7 +32,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
   const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
-  const [error, setError] = useState<Field | `stage-${number}` | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
+  const [error, setError] = useState<Field | `stage-${number}` | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [linkedPublic,setLinkedPublic] = useState(false);
@@ -93,7 +93,9 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
       setError(undefined);
       onSave(result.step, result.rows);
     } catch (reason) {
-      if(reason instanceof OutcomeConflict){
+      if(reason instanceof AppointmentConflict){
+        setError("appointment-conflict");
+      }else if(reason instanceof OutcomeConflict){
         setError("outcome-conflict");
       }else if(reason instanceof WeeklyConflict){
         setError("weekly-conflict");
@@ -186,6 +188,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
           setDraft({...values,weekly});
           if(error?.startsWith("week-") || error==="storage") setError(undefined);
         }}/>}
+      {error==="appointment-conflict" && <p role="alert">{lang==="ar"?"حلّ الموعد أو حُسمت الخطوة، أو اخترت وقتًا مضى. احتفظ بالموعد وعدّل وقت التنفيذ من تفاصيل التوقيت.":"Only open future appointments can move to another future time. Use Timing details to correct execution."}</p>}
       {error==="weekly-conflict" && <p id={field("weekly-conflict")} tabIndex={-1} role="alert">
         {lang==="ar"?"تغيّر التكرار أو سُجّل إنجاز في نافذة أخرى. انسخ تعديلاتك وأعد فتح التطبيق لمراجعة الجدول.":"The schedule or a completion changed elsewhere. Copy your edits and reopen the app to review the schedule."}
       </p>}

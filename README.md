@@ -86,3 +86,4 @@ npm run build
 - [17 · إنجاز واحد أو كمية أو مراحل أو تكرار](docs/implementation/17-measure.md)
 - [18 · حد أدنى أو أقصى أو نطاق](docs/implementation/18-threshold.md)
 - [19 · مراجعة الخطوات غير المؤكدة](docs/implementation/19-unknown.md)
+- [20 · فصل وقت التنفيذ عن وقت التسجيل](docs/implementation/20-late.md)

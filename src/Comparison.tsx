@@ -14,7 +14,7 @@ const words = {
 };
 
 function Result({step,lang,photos,latest=false}:{step:Scheduled;lang:Language;photos:boolean;latest?:boolean}) {
-  const date=localDay(new Date(step.completedAt!));
+  const date=(step.localTimes?.actual.slice(0,10)??localDay(new Date(step.completedAt!)));
   const t=words[lang];
   return <>
     <time dateTime={date}>{dayLabel(date,lang)}</time>

@@ -178,7 +178,10 @@ function App() {
         {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
         {step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
         <Quantity step={step} saved={completion.saved} lang={lang}/>
-        <Completion lang={lang} step={step} state={completion} onChange={() => {
+        <Completion lang={lang} step={step} state={completion} onTimed={()=>{
+          setSaved(false);
+          if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
+        }} onChange={() => {
           setSaved(false);
           if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");

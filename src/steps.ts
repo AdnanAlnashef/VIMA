@@ -20,9 +20,11 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type SessionRecord={skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
+type TimingData={originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
-export type Scheduled = Step & {
+export type Scheduled = Step & TimingData & {
+  moved?:Record<string,string>;
   skippedAt?:string;
   achievedAt?:string;
   inactive?:Measurements;
@@ -91,10 +93,10 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     if(!row.weekly && !step.weekly) return patch(row);
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
     if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw Error("Schedule changed");
-    const {completedAt,skippedAt,memory}=patch(session);
+    const {completedAt,recordedAt,localTimes,skippedAt,memory}=patch(session);
     const records={...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
-    if(completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={time:session.time,duration:session.duration,completedAt,skippedAt,memory};
+    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -133,12 +135,18 @@ export function setCompletion(step: Scheduled, done: boolean) {
 
 export type Decision="done"|"skipped"|"pending";
 export class ReviewConflict extends Error {}
-export function reviewStep(step:Scheduled,decision:Decision){
+export function reviewStep(step:Scheduled,decision:Decision,execution?:string){
   const now=new Date().toISOString();
   return updateSession(step,current=>{
     if(!!current.isPrivate!==!!step.isPrivate || current.date!==step.date || current.time!==step.time ||
-      current.completedAt!==step.completedAt || current.skippedAt!==step.skippedAt) throw new ReviewConflict();
-    return {...current,completedAt:decision==="done"?current.completedAt??now:undefined,
+      current.recordedAt!==step.recordedAt || current.completedAt!==step.completedAt || current.skippedAt!==step.skippedAt) throw new ReviewConflict();
+    const recorded=current.recordedAt??current.completedAt??now;
+    const logged=current.localTimes?.logged??localMinuteOf(recorded);
+    const actual=execution?localMinuteOf(execution):current.localTimes?.actual??localMinuteOf(current.completedAt??now);
+    if(actual>logged) throw Error("After registration");
+    return {...current,completedAt:decision==="done"?execution??current.completedAt??now:undefined,
+      localTimes:decision==="done"?{actual,logged}:undefined,
+      recordedAt:decision==="done"?recorded:undefined,
       skippedAt:decision==="skipped"?current.skippedAt??now:undefined};
   });
 }
@@ -216,11 +224,12 @@ export function setStage(step:Scheduled,stage:Stage){
   });
 }
 
+export class AppointmentConflict extends Error {}
 export class WeeklyConflict extends Error {}
 
 export async function schedule(value:Step, initial?:Scheduled) {
   const existingId=initial?.id;
-  let conflict:MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
+  let conflict:AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -230,6 +239,21 @@ export async function schedule(value:Step, initial?:Scheduled) {
       if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
         store.transaction.abort();
         return;
+      }
+      let originalAt=previous?.originalAt;
+      if(previous && !previous.weekly && !value.weekly){
+        const before=previous.date+"T"+previous.time;
+        const after=value.date+"T"+value.time;
+        if(before!==initial?.date+"T"+initial?.time){
+          conflict=new OutcomeConflict();return;
+        }
+        if(before!==after){
+          const now=localMinuteOf(new Date().toISOString());
+          if(previous.completedAt || previous.skippedAt || before<=now || after<=now){
+            conflict=new AppointmentConflict();return;
+          }
+          originalAt??=before;
+        }
       }
       if(previous && (previous.weekly || value.weekly || initial?.weekly) &&
           ((!!previous.weekly!==!!value.weekly && hasRecords(previous)) ||
@@ -278,8 +302,8 @@ export async function schedule(value:Step, initial?:Scheduled) {
         measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
-      const data = {...value, inactive, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
-        isPrivate, pinned, memory:previous?.memory, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
+      const data = {...value, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+        isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
         saved = previous;
@@ -297,4 +321,37 @@ export async function schedule(value:Step, initial?:Scheduled) {
   if(conflict) throw conflict;
   if (!saved) throw Error("Save failed");
   return {step:saved, rows:rows as Scheduled[]};
+}
+
+export function localMinuteOf(instant:string){
+  const date=new Date(instant);
+  return localDay(date)+"T"+date.toTimeString().slice(0,5);
+}
+
+export function onTime(step:Scheduled){
+  return !!step.completedAt && (step.localTimes?.actual??localMinuteOf(step.completedAt))<=step.date+"T"+step.time;
+}
+
+export class OccupiedDate extends Error {}
+export function moveAppointment(step:Scheduled,target:string){
+  return updateStep(step.id,row=>{
+    const current=row.weekly?sessions(row,weekOf(step.date)).find(s=>s.date===step.date):row;
+    const now=localMinuteOf(new Date().toISOString());
+    const from=step.date+"T"+step.time;
+    if(!current || !!row.weekly!==!!step.weekly || !!row.isPrivate!==!!step.isPrivate ||
+      current.date!==step.date || current.time!==step.time || current.originalAt!==step.originalAt ||
+      current.completedAt || current.skippedAt || from<=now || target<=now) throw new ReviewConflict();
+    const [date,time]=target.split("T");
+    const originalAt=current.originalAt??from;
+    if(!row.weekly) return {...row,date,time,originalAt};
+    if(date!==step.date && sessions(row,weekOf(date)).some(s=>s.date===date)) throw new OccupiedDate();
+    const records={...row.records};
+    delete records[step.date];
+    records[date]={time,originalAt,duration:current.duration!,memory:current.memory};
+    const moved={...row.moved};
+    const origin=originalAt.slice(0,10);
+    if(date===origin) delete moved[origin];
+    else moved[origin]=date;
+    return {...row,records,moved};
+  });
 }

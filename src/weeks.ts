@@ -25,7 +25,7 @@ export function sessions(row:Scheduled,week:string):Scheduled[]{
     const date=datesFrom(week,day);
     const record=row.records?.[date];
     if(record) list.push({...row,date,...record});
-    else if(date>=row.date && pattern.days.includes(day)){
+    else if(!row.moved?.[date] && date>=row.date && pattern.days.includes(day)){
       const override=pattern.exceptions[day];
       list.push({...row,date,time:override?.time ?? row.time,duration:minutes(override?.minutes ?? pattern.minutes)});
     }
@@ -35,7 +35,8 @@ export function sessions(row:Scheduled,week:string):Scheduled[]{
 
 export function nextSession(row:Scheduled,today:string){
   if(!row.weekly) return row;
-  const start=weekOf(today<row.date?row.date:today);
+  const first=Object.keys(row.records??{}).reduce((min,date)=>date<min?date:min,row.date);
+  const start=weekOf(today<first?first:today);
   let week=start;
   while(true){
     const next=sessions(row,week).find(s=>s.date>=today && !s.completedAt && !s.skippedAt);
@@ -75,7 +76,7 @@ export function stepActionId(row:Scheduled){
 }
 
 export function hasRecords(row?:Scheduled){
-  return !!(row?.completedAt || row?.skippedAt || row?.memory || Object.keys(row?.records ?? {}).length);
+  return !!(row?.originalAt || row?.completedAt || row?.skippedAt || row?.memory || Object.keys(row?.records ?? {}).length);
 }
 
 // Include unanswered weeks and retained dates from earlier schedules exactly once.
