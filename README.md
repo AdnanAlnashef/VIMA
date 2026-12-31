@@ -81,3 +81,4 @@ npm run build
 - [12 · غلاف اليوم ويوم الراحة](docs/implementation/12-today.md)
 - [13 · ذكرى إنجاز اختيارية وفشل الصورة](docs/implementation/13-memory.md)
 - [14 · ما تخيّلته وما حقّقته](docs/implementation/14-compare.md)
+- [15 · هدف مخصّص وقياس كمي](docs/implementation/15-custom.md)

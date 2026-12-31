@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { changeVisibility, type Scheduled } from "./steps";
 import { copy, locales, type Language } from "./labels";
+import { Quantity } from "./Quantity";
 import { Editor } from "./Editor";
 import { Icon } from "./icons";
 import { DreamPhoto } from "./PhotoPicker";
@@ -172,6 +173,7 @@ function PrivateDream({steps,lang,changed,update,edit,all}:Props & Update & {
         <p dir="auto">{row.action}</p>
         <When step={row} lang={lang}/>
       </div>
+      <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
       <Completion lang={lang} step={row} state={completion} onChange={()=>completion.change(row,false)}/>
       <button className="privacy-control" disabled={completion.busy!==undefined} aria-describedby={"step-action-"+row.id}

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { MeasureFields, measureError, type MeasureError } from "./Quantity";
 import { DreamFields, estimateValue } from "./Dream";
 import { PhotoPicker } from "./PhotoPicker";
 import { Icon } from "./icons";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
-import { localDay, schedule, type Scheduled, type Step } from "./steps";
+import { localDay, MeasureChanged, schedule, type Scheduled, type Step } from "./steps";
 
 function defaultStep(): Step {
   const next = new Date();
@@ -28,12 +29,14 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
   const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
-  const [error, setError] = useState<Field | "storage" | "dream" | "estimate">();
+  const [error, setError] = useState<Field | MeasureError | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [linkedPublic,setLinkedPublic] = useState(false);
   const [resumed,resume] = useState(false);
   useEffect(()=>{ if (!active) resume(false); },[active]);
+  const [baseline,setBaseline]=useState(initial);
+  const [conflict,setConflict]=useState<MeasureChanged>();
   const saving = useRef(false);
 
   function input(name: Field) {
@@ -50,11 +53,11 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current || preparing) return;
+    if (saving.current || preparing || conflict) return;
     const dream = values.dream?.trim().normalize();
     const goalProgress = estimateValue(estimate ?? "");
     const required = ["goal", "action", "date", "time"] as const;
-    const invalid = required.find(name => !values[name].trim()) ??
+    const invalid = measureError(values.measure) ?? required.find(name => !values[name].trim()) ??
       (dream === "" ? "dream" : Number.isNaN(goalProgress) ? "estimate" : undefined);
     if (invalid) {
       setError(invalid);
@@ -64,15 +67,18 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, initial?.id);
+      const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline);
       setDraft(undefined);
       setLinkedPublic(false);
       resume(false);
       setEstimate(undefined);
       setError(undefined);
       onSave(result.step, result.rows);
-    } catch {
-      setError("storage");
+    } catch (reason) {
+      if(reason instanceof MeasureChanged){
+        setConflict(reason);
+        requestAnimationFrame(()=>document.getElementById(field("quantity-conflict"))?.focus());
+      }else setError("storage");
     } finally {
       saving.current = false;
       setBusy(false);
@@ -100,6 +106,18 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
         <input autoFocus={!!initial} id={field("goal")} dir="auto" placeholder={text.goalHint} {...input("goal")} />
       </div>
       {warning("goal")}
+      <MeasureFields lang={lang} value={values.measure} error={error} change={measure=>{
+        setDraft({...values,measure});
+        if(error?.startsWith("measure-") || error==="storage") setError(undefined);
+      }}/>
+      {conflict && <div role="alert" id={field("quantity-conflict")} tabIndex={-1}>
+        {lang==="ar"?"تغيّر القياس في نافذة أخرى. انسخ تعديلك قبل استعادة آخر قياس محفوظ.":"The measure changed elsewhere. Copy your edits before restoring the latest measure."}
+        <button type="button" className="dream-toggle" onClick={()=>{
+          setDraft({...values,measure:conflict.latest});
+          setBaseline({...initial!,measure:conflict.latest});
+          setConflict(undefined);
+        }}>{lang==="ar"?"استعادة القياس المحفوظ":"Restore saved measure"}</button>
+      </div>}
       <DreamFields fixed={initial?.isPrivate} lang={lang} steps={steps} name={values.dream} value={estimate} error={error}
         onName={dream=>{
           setLinkedPublic(!!dream && steps.some(step=>step.dream===dream.trim().normalize()));
@@ -145,7 +163,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
           :"This hides the whole dream and all its goals. Anyone can open it in My board → Private dreams without a passcode."}</p>}
       </>}
       {error === "storage" && <p role="alert">{text.failed}</p>}
-      <button className="primary" disabled={preparing}><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
+      <button className="primary" disabled={preparing || !!conflict}><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
       {cancel && <button className="cancel" type="button" onClick={() => {
         setDraft(undefined);
         setLinkedPublic(false);

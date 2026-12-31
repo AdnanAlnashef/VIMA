@@ -1,4 +1,7 @@
+export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string};
+
 export interface Step {
+  measure?: Measure;
   goal: string;
   action: string;
   date: string;
@@ -80,6 +83,23 @@ export function saveMemory(step:Scheduled, note:string, image?:ArrayBuffer) {
   });
 }
 
+export class MeasureChanged extends Error {
+  constructor(readonly latest?:Measure){super("Measure changed");}
+}
+
+function sameMeasure(a?:Measure,b?:Measure){
+  return a?.name===b?.name && a?.unit===b?.unit && a?.amount===b?.amount &&
+    a?.target===b?.target && a?.targetName===b?.targetName;
+}
+
+export function saveAmount(step:Scheduled, amount:string){
+  return updateStep(step.id,current=>{
+    if(!current.measure || !!current.isPrivate!==!!step.isPrivate ||
+      !sameMeasure(current.measure,step.measure)) throw new MeasureChanged();
+    return {...current,measure:{...current.measure,amount}};
+  });
+}
+
 export function setCompletion(step: Scheduled, done: boolean) {
   const now = new Date().toISOString();
   return updateStep(step.id, current => {
@@ -141,7 +161,9 @@ export async function changeVisibility(selected: Scheduled[], hide: boolean) {
   return request as Scheduled[];
 }
 
-export async function schedule(value: Step, existingId?: number) {
+export async function schedule(value:Step, initial?:Scheduled) {
+  const existingId=initial?.id;
+  let conflict:MeasureChanged|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -151,6 +173,14 @@ export async function schedule(value: Step, existingId?: number) {
       if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
         store.transaction.abort();
         return;
+      }
+      let measure=value.measure;
+      if(previous && !sameMeasure(previous.measure,initial?.measure)){
+        if(!sameMeasure(measure,initial?.measure)){
+          conflict=new MeasureChanged(previous.measure);
+          return;
+        }
+        measure=previous.measure;
       }
       const siblings = value.dream ? steps.filter(row=>row.dream === value.dream && row.id !== existingId) : [];
       const isPrivate = !!value.isPrivate || siblings.some(row=>row.isPrivate);
@@ -169,7 +199,7 @@ export async function schedule(value: Step, existingId?: number) {
       // Legacy photos use creation order. Allocate later additions in transaction order.
       const photoOrder = !value.photo ? undefined : previous?.photo ? previous.photoOrder ?? previous.id :
         steps.reduce((max,row)=>Math.max(max,row.photoOrder ?? row.id),0)+1;
-      const data = {...value, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
@@ -185,6 +215,7 @@ export async function schedule(value: Step, existingId?: number) {
     };
     return read;
   });
+  if(conflict) throw conflict;
   if (!saved) throw Error("Save failed");
   return {step:saved, rows:rows as Scheduled[]};
 }

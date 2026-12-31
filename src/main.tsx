@@ -15,6 +15,7 @@ import { GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
+import { Quantity } from "./Quantity";
 import { Comparison } from "./Comparison";
 import { useKeyboardVisible } from "./useKeyboardVisible";
 import { FirstChoice, SupportDialog, savedMessage, type Address } from "./Support";
@@ -153,6 +154,7 @@ function App() {
           <Icon name="arrow" />
         </button>
         {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
+        <Quantity step={step} saved={completion.saved} lang={lang}/>
         <Completion lang={lang} step={step} state={completion} onChange={() => {
           setSaved(false);
           completion.change(step, active === "harvest");
