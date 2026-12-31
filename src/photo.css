@@ -1,0 +1,21 @@
+.photo-choice { margin-block: 16px }
+.photo-title { font-size: .92rem; font-weight: 560; margin-bottom: 8px }
+.photo-title small { font-size: .77rem; font-weight: 430; color: var(--muted); margin-inline-start: 5px }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 9px }
+.photo-actions button { min-height: 50px; border-radius: 15px; flex: 1 1 7rem; display: flex; align-items: center;
+  justify-content: center; gap: 8px; padding: 8px; color: var(--accent); background: var(--wash); font-size: .9rem; font-weight: 550 }
+.dream-photo { display: block; width: 100%; max-height: 40dvh; object-fit: contain; border-radius: 16px;
+  margin-bottom: 12px; background: var(--bg) }
+.photo-preview { padding: 18px 18px 10px; max-height: 90dvh }
+.photo-preview h2 { margin: 0 0 14px; font-size: 1.22rem }
+.photo-preview p { font-size: .86rem; color: var(--muted) }
+.photo-preview .primary { margin-top: 16px }
+.entries { grid-template-columns: minmax(0,1fr) }
+main:has(.photo-choice) .cover:has(.demo-link) { min-height: clamp(142px,18svh,204px); gap: 10px }
+.entry.pictured { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; padding: 9px 9px 14px }
+.pictured .dream-photo { grid-column: 1 / -1; min-width: 0; aspect-ratio: 2; object-fit: cover; border-radius: 12px; margin: 0 }
+.pictured .goal { color: var(--accent); margin-inline-start: 6px }
+.pictured .arrow { color: var(--muted) }
+.photo-actions .remove-photo { color: var(--danger); flex: 1 1 100%; border: 1px solid var(--line); background: var(--paper) }
+.photo-actions button:active { background: var(--accent); color: var(--on) }
+.photo-choice > .dream-photo { max-height: 28dvh; background: var(--wash) }

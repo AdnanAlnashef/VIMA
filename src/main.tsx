@@ -1,0 +1,196 @@
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { useState, useRef, useEffect } from "react";
+import "@fontsource-variable/readex-pro";
+import { Completion, Tally, useCompletion } from "./Completion";
+import { loadSteps, localDay, type Scheduled } from "./steps";
+import { copy, dayLabel, timeLabel, type Language } from "./labels";
+import { Offline } from "./Offline";
+import { GoalDemo } from "./GoalDemo";
+import { PlanningYear } from "./PlanningYear";
+import { DreamPhoto } from "./PhotoPicker";
+import { Editor } from "./Editor";
+import { Icon, Wordmark } from "./icons";
+import { useKeyboardVisible } from "./useKeyboardVisible";
+import { FirstChoice, SupportDialog, savedMessage, type Address } from "./Support";
+import { Display, useDisplay } from "./Display";
+import "./style.css";
+
+const destinations = ["today", "board", "add", "calendar", "harvest"] as const;
+type Destination = Exclude<typeof destinations[number], "add">;
+
+function When({ step, lang }: { step: Scheduled; lang: Language }) {
+  return <time dateTime={step.date + "T" + step.time}>
+    {dayLabel(step.date, lang)} · {timeLabel(step.time, lang)}
+  </time>;
+}
+
+function App() {
+  const keyboardVisible = useKeyboardVisible();
+  const display = useDisplay();
+  const [support, openSupport] = useState<Address>();
+  const { lang } = display;
+  const text = copy[lang];
+  const [active, setActive] = useState<Destination>("today");
+  const [steps, setSteps] = useState<Scheduled[]>();
+  const [unavailable, setUnavailable] = useState(false);
+  const [today, setToday] = useState(localDay);
+  const [creatingStep, setCreatingStep] = useState(false);
+  const [detail, setDetail] = useState<Scheduled>();
+  const [saved, setSaved] = useState<false | "new" | "changed">(false);
+  const [editingStep, setEditingStep] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const completion = useCompletion(steps, setSteps, heading, lang);
+
+  function refresh() {
+    setUnavailable(false);
+    loadSteps().then(setSteps, () => setUnavailable(true));
+  }
+  useEffect(() => {
+    refresh();
+    const updateDay = () => setToday(localDay());
+    const timer = window.setInterval(updateDay, 15000);
+    window.addEventListener("focus", updateDay);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", updateDay);
+    };
+  }, []);
+
+  const first = active === "today" && steps?.length === 0;
+  const showForm = first || creatingStep;
+  function navigate(section: Destination) {
+    completion.reset();
+    setActive(section);
+    setSaved(false);
+    setCreatingStep(false);
+    window.scrollTo(0, 0);
+  }
+
+  function add() {
+    completion.reset();
+    setSaved(false);
+    // Focus inside the original tap, never after typing has moved to another field.
+    flushSync(() => setCreatingStep(!first));
+    document.getElementById("goal")?.focus();
+  }
+
+  function onSave(step: Scheduled) {
+    setSteps(prev => [...(prev ?? []), step]);
+    const date = localDay();
+    setToday(date);
+    navigate(step.date === date ? "today" : "board");
+    setSaved("new");
+  }
+
+  const board = active === "board";
+  const visible = (steps ?? []).filter(step =>
+    (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
+  visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const empty = { board: text.noPlans, today: text.noToday, calendar: text.noEvents, harvest: text.noHarvest };
+  return <>
+    <header>
+      <Wordmark />
+      <PlanningYear today={today} lang={lang} steps={steps} retry={unavailable ? refresh : undefined} />
+      <div className="tools">
+        <button className="tune" aria-haspopup="dialog" aria-label={text.support} title={text.support}
+          onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
+        <Display display={display} />
+      </div>
+    </header>
+    {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
+    <main>
+      <div className="cover">
+        {showForm && <GoalDemo lang={lang} />}
+        <h1 ref={heading} tabIndex={-1}>{first ? text.hero : creatingStep ? text.title : text[active]}</h1>
+      </div>
+      <div className="content">
+        {unavailable && <div role="alert">{text.unavailable}
+          <button className="primary" onClick={refresh}>{text.retry}</button>
+        </div>}
+        {steps && <div hidden={!showForm}>
+          {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
+          <Editor lang={lang} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
+          <p className="privacy">{text.privacy}</p>
+        </div>}
+        {steps && !showForm && <>
+          {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
+          {visible.length > 0 && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
+          <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
+          {visible.length === 0 ? <div className="empty">
+            <Icon name={active} /><p>{empty[active]}</p>
+            {active !== "harvest" && <button className="primary" onClick={add}>
+              <Icon name="add" />{text.newGoal}</button>}
+          </div> : <div className="entries">
+            {visible.map((step, index) => <div key={step.id}>
+              {active === "calendar" && visible[index - 1]?.date !== step.date &&
+                <h2>{dayLabel(step.date, lang, true)}</h2>}
+              <div className="step-card">
+              <button disabled={completion.busy === step.id} className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
+                trigger.current = e.currentTarget;
+                setDetail(step);
+                modal.current?.showModal();
+              }}>
+                {board && step.photo && <DreamPhoto image={step.photo} lang={lang} />}
+                <Icon name={board ? "goal" : "clock"} />
+                <span id={"step-action-" + step.id}>
+                  <bdi>{board ? step.action : step.goal}</bdi>
+                  <strong dir="auto">{board ? step.goal : step.action}</strong>
+                  <When step={step} lang={lang} />
+                </span>
+                <Icon name="arrow" />
+              </button>
+              <Completion lang={lang} step={step} state={completion} onChange={() => {
+                setSaved(false);
+                completion.change(step, active === "harvest");
+              }}/>
+              </div>
+            </div>)}
+          </div>}
+        </>}
+      </div>
+      {import.meta.env.PROD && steps && <Offline lang={lang} />}
+    </main>
+    <dialog ref={modal} aria-labelledby="details-title" onClose={event => {
+      if (event.target !== event.currentTarget) return;
+      setEditingStep(false);
+      setDetail(undefined);
+      if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
+      else heading.current?.focus();
+    }}>
+      {detail && (editingStep ? <>
+        <h2 id="details-title">{text.edit}</h2>
+        <Editor lang={lang} initial={detail} cancel={() => setEditingStep(false)} onSave={updated => {
+          // Close only after the list reflects the new date, so focus never returns to a removed row.
+          flushSync(() => setSteps(items => items?.map(item => item.id === updated.id ? updated : item)));
+          modal.current?.close();
+          setSaved("changed");
+        }} />
+      </> : <>
+        <h2 id="details-title">{text.details}</h2>
+        {detail.photo && <DreamPhoto image={detail.photo} lang={lang} />}
+        <dl>
+          <dt>{text.goal}</dt><dd dir="auto">{detail.goal}</dd>
+          <dt>{text.step}</dt><dd dir="auto">{detail.action}</dd>
+          <dt>{text.date}</dt><dd><When step={detail} lang={lang} /></dd>
+        </dl>
+        <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
+          <Icon name="edit"/>{text.edit}
+        </button>
+        <button className="cancel" onClick={() => modal.current?.close()}>{text.close}</button>
+      </>)}
+    </dialog>
+    <nav hidden={keyboardVisible} aria-label={text.nav}>
+      {destinations.map(name => <button key={name} disabled={name === "add" && !steps}
+        aria-current={active === name ? "page" : undefined}
+        onClick={() => name === "add" ? add() : navigate(name)}>
+        <span><Icon name={name} /></span>{text[name]}
+      </button>)}
+    </nav>
+  </>;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);
