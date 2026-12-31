@@ -15,6 +15,7 @@ import { GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
+import { Comparison } from "./Comparison";
 import { useKeyboardVisible } from "./useKeyboardVisible";
 import { FirstChoice, SupportDialog, savedMessage, type Address } from "./Support";
 import { Display, useDisplay } from "./Display";
@@ -191,6 +192,7 @@ function App() {
           {board && <PrivateShelf lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
+          {active === "harvest" && visible.length > 0 && <Comparison steps={steps} lang={lang}/>}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
           {visible.length === 0 ? day ? null : <div className="empty">
             <Icon name={active} /><p>{board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>

@@ -117,7 +117,7 @@ test("an interrupted write keeps the draft for one offline retry", async ({ page
   await expect(page.getByRole("status")).toBeVisible();
   await context.setOffline(false);
   await page.reload();
-  await page.getByRole("button", { name: "لوحتي" }).click();
+  await page.getByRole("button", { name: "لوحتي", exact: true }).click();
   await expect(page.getByRole("button", { name: /المشي/ })).toHaveCount(1);
 });
 

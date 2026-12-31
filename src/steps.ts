@@ -12,7 +12,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-export type Scheduled = Step & { memory?:Memory; id: number; completedAt?: string };
+export type Scheduled = Step & { startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
 
 // Use the calendar the person sees, even when the UTC date is different.
 export function localDay(date = new Date()) {
@@ -164,7 +164,13 @@ export async function schedule(value: Step, existingId?: number) {
         }
       }
       const pinned = !isPrivate && (siblings.some(row=>row.pinned) || (previous?.dream===value.dream && !!previous?.pinned));
-      const data = {...value, isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
+      // A replacement keeps the first picture. Explicit removal clears both.
+      const originalPhoto = value.photo && (previous?.originalPhoto ?? previous?.photo ?? value.photo);
+      // Legacy photos use creation order. Allocate later additions in transaction order.
+      const photoOrder = !value.photo ? undefined : previous?.photo ? previous.photoOrder ?? previous.id :
+        steps.reduce((max,row)=>Math.max(max,row.photoOrder ?? row.id),0)+1;
+      const data = {...value, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+        isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
         saved = previous;
