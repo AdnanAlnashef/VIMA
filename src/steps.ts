@@ -11,7 +11,8 @@ export interface Step {
   goalProgress?: number;
 }
 
-export type Scheduled = Step & { id: number; completedAt?: string };
+export type Memory = {note:string; image?:ArrayBuffer; revision:number};
+export type Scheduled = Step & { memory?:Memory; id: number; completedAt?: string };
 
 // Use the calendar the person sees, even when the UTC date is different.
 export function localDay(date = new Date()) {
@@ -49,17 +50,34 @@ export function loadSteps(): Promise<Scheduled[]> {
 // Read and patch in one transaction so another window's newer fields survive.
 async function updateStep(id: number, patch: (current: Scheduled) => Scheduled) {
   let updated: Scheduled | undefined;
+  let conflict:unknown;
   await transact("readwrite", store => {
     const read = store.get(id);
     read.onsuccess = () => {
       if (!read.result) return store.transaction.abort();
-      updated = patch(read.result);
+      try { updated = patch(read.result); }
+      catch (error) { conflict = error; return; }
       store.put(updated);
     };
     return read;
   });
+  if (conflict) throw conflict;
   if (!updated) throw Error("Missing step");
   return updated;
+}
+
+export class MemoryConflict extends Error {
+  constructor(readonly latest?:Scheduled) { super("Memory changed"); }
+}
+
+export function saveMemory(step:Scheduled, note:string, image?:ArrayBuffer) {
+  return updateStep(step.id, current=>{
+    if (!current.completedAt || current.completedAt!==step.completedAt ||
+        !!current.isPrivate!==!!step.isPrivate || current.memory?.revision!==step.memory?.revision) {
+      throw new MemoryConflict(!!current.isPrivate===!!step.isPrivate ? current : undefined);
+    }
+    return {...current,memory:{note,image,revision:(current.memory?.revision ?? 0)+1}};
+  });
 }
 
 export function setCompletion(step: Scheduled, done: boolean) {
@@ -146,7 +164,7 @@ export async function schedule(value: Step, existingId?: number) {
         }
       }
       const pinned = !isPrivate && (siblings.some(row=>row.pinned) || (previous?.dream===value.dream && !!previous?.pinned));
-      const data = {...value, isPrivate, pinned, completedAt:previous?.completedAt};
+      const data = {...value, isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
         saved = previous;

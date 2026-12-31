@@ -40,18 +40,19 @@ async function optimise(file: File): Promise<ArrayBuffer> {
   }
 }
 
-export function DreamPhoto({ image, lang, preview, framed }: { image: ArrayBuffer; lang: Language; preview?: boolean; framed?: boolean }) {
+export function DreamPhoto({ image, lang, framed, alt }: { image: ArrayBuffer; lang: Language; alt?:string; framed?: boolean }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     const src = URL.createObjectURL(new Blob([image], {type:"image/jpeg"}));
     setUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [image]);
-  const photo = <img className="dream-photo" src={url} alt={preview ? photos[lang].preview : photos[lang].title} />;
+  const photo = <img className="dream-photo" src={url} alt={alt ?? photos[lang].title} />;
   return framed ? <span className="photo-mat" style={{backgroundImage:url ? "url("+url+")" : undefined}}>{photo}</span> : photo;
 }
 
 type Props = {
+  memory?:boolean;
   lang: Language;
   value?: ArrayBuffer;
   onChange: (photo?: ArrayBuffer) => void;
@@ -59,13 +60,19 @@ type Props = {
   setPreparing: (busy: boolean) => void;
 };
 
-export function PhotoPicker({ lang, value, onChange, preparing, setPreparing }: Props) {
+export function PhotoPicker({ memory, lang, value, onChange, preparing, setPreparing }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   const inputs = useRef<{camera?: HTMLInputElement | null; gallery?: HTMLInputElement | null}>({});
   const modal = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState<ArrayBuffer>();
   const [problem, setProblem] = useState<"failed" | "denied">();
-  const text = photos[lang];
+  const text = !memory ? photos[lang] : {...photos[lang],...(lang==="ar" ? {
+    title:"صورة الذكرى",preview:"معاينة صورة الذكرى",local:"تُحفظ نسخة محسّنة على جهازك عند حفظ الذكرى.",
+    failed:"تعذّرت قراءة الصورة. اختر غيرها أو احفظ النص وحده.",denied:"تعذّر فتح المصدر. جرّب مصدرًا آخر أو احفظ النص وحده."
+  } : {
+    title:"Memory photo",preview:"Memory photo preview",local:"An optimised copy stays on this device when you save the memory.",
+    failed:"Couldn’t read this photo. Try another or save just the note.",denied:"Couldn’t open this source. Try another or save just the note."
+  })};
 
   useEffect(() => () => setPreparing(false), [setPreparing]);
 
@@ -85,7 +92,7 @@ export function PhotoPicker({ lang, value, onChange, preparing, setPreparing }: 
       const jpeg = await optimise(file);
       if (!modal.current) return;
       setPending(jpeg);
-      modal.current.showModal();
+      if (!modal.current.closest("[hidden]")) modal.current.showModal();
     } catch {
       setProblem("failed");
     } finally {
@@ -95,7 +102,7 @@ export function PhotoPicker({ lang, value, onChange, preparing, setPreparing }: 
 
   return <div className="photo-choice">
     <div className="photo-title">{text.title} <small>{text.optional}</small></div>
-    {value && <DreamPhoto image={value} lang={lang}/>}
+    {value && <DreamPhoto image={value} alt={text.title} lang={lang}/>}
     <div className="photo-actions">
       {(["camera", "gallery"] as const).map(source =>
         <Fragment key={source}>
@@ -123,7 +130,7 @@ export function PhotoPicker({ lang, value, onChange, preparing, setPreparing }: 
       closePreview();
     }}>
       <h2>{text.preview}</h2>
-      {pending && <DreamPhoto image={pending} lang={lang} preview/>}
+      {pending && <DreamPhoto image={pending} alt={text.preview} lang={lang}/>}
       <p>{text.local}</p>
       <button type="button" className="primary" onClick={() => {
         if (pending) onChange(pending);

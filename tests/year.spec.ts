@@ -81,7 +81,7 @@ test("a shorter year previews exclusions and leaves a distant appointment untouc
   await expect(page.getByRole("dialog")).toContainText("تخرج من الفترة ١");
   await save(page);
   await page.reload();
-  await page.getByRole("button", { name: "لوحتي" }).tap();
+  await page.getByRole("button", { name: "لوحتي", exact: true }).tap();
   const entry = page.getByRole("button", { name: /تسليم النموذج/ });
   await expect(entry).toHaveCount(1);
   await expect(entry.locator("time")).toHaveAttribute("datetime", "2028-11-19T11:45");

@@ -1,4 +1,5 @@
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { MemoryEntry } from "./Memory";
 import { Icon } from "./icons";
 import type { Language } from "./labels";
 import { setCompletion, type Scheduled } from "./steps";
@@ -58,12 +59,16 @@ export function useCompletion(steps: Scheduled[] | undefined, setSteps: Dispatch
     }
   }
   const notice = result ? messages[lang][result.key] + " · " + result.action : "";
-  return {change, busy, error, milestone, notice, reset};
+  function saved(updated:Scheduled) {
+    setSteps(items=>items?.map(item=>item.id===updated.id ? updated : item));
+  }
+  return {change, saved, busy, error, milestone, notice, reset};
 }
 
 export function Completion({step,lang,state,onChange}: {
   step:Scheduled; lang:Language; state:ReturnType<typeof useCompletion>; onChange:()=>void;
 }) {
+  const lastTap = useRef<{x:number;y:number;at:number}>(undefined);
   const done = !!step.completedAt;
   const first = done && state.milestone === step.id;
   const t = messages[lang];
@@ -75,8 +80,13 @@ export function Completion({step,lang,state,onChange}: {
         {first ? t.first : done ? t.done : t.pending}
       </span>
       <button type="button" aria-describedby={label} aria-disabled={state.busy !== undefined}
-        onClick={onChange}><Icon name={done ? "undo" : "check"}/>{done ? t.undo : t.confirm}</button>
+        onClick={event=>{
+          if (!done && event.detail) lastTap.current={x:event.clientX,y:event.clientY,at:performance.now()};
+          onChange();
+        }}><Icon name={done ? "undo" : "check"}/>{done ? t.undo : t.confirm}</button>
     </div>
+    {done && <MemoryEntry step={step} lang={lang} first={first} saved={state.saved} lastTap={lastTap.current}/>}
+    {step.memory && !done && <p className="memory-hint">{lang==="ar"?"الذكرى محفوظة وتظهر عند إعادة التأكيد.":"Memory retained. Confirm again to view it."}</p>}
     {state.error === step.id && <p role="alert">{t.failed}</p>}
   </>;
 }

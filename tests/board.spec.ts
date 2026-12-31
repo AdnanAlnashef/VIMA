@@ -195,6 +195,7 @@ test("compact board exposes one completion announcement and avoids accidental un
   await tap();
   await expect(button(page,"تراجع")).toBeVisible();
   await tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(button(page,"تراجع")).toHaveAccessibleDescription(/الشمال/);
   const notice = page.locator('[aria-live="polite"]').filter({hasText:"تخطيط الرحلة"});
   await expect(notice).toHaveCount(1);

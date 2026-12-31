@@ -107,7 +107,12 @@ export function PrivateShelf({lang,steps,changed,update}:Props & Update) {
     const leave = ()=>{
       if (!document.hidden) return;
       // The system camera can background the app during an edit.
-      if (editing) setMasked(true);
+      const memory = dialog.current?.querySelector<HTMLDialogElement>(".memory-sheet");
+      if (editing || memory) {
+        dialog.current?.querySelector<HTMLDialogElement>(".photo-preview[open]")?.close();
+        memory?.close();
+        setMasked(true);
+      }
       else close();
     };
     document.addEventListener("visibilitychange",leave);
@@ -127,13 +132,19 @@ export function PrivateShelf({lang,steps,changed,update}:Props & Update) {
         <h2 tabIndex={-1} ref={title} id="private-title"><Icon name="concealed"/>{t.title}</h2>
         <button aria-label={copy[lang].close} onClick={close}><Icon name="dismiss"/></button>
       </div>
+      {masked && <button className="privacy-control" onClick={()=>{
+        setMasked(false);
+        requestAnimationFrame(()=>{
+          dialog.current?.querySelector<HTMLDialogElement>(".memory-sheet")?.showModal();
+          dialog.current?.querySelector<HTMLDialogElement>(".photo-preview:has(img)")?.showModal();
+        });
+      }}><Icon name="reveal"/>{t.resume}</button>}
       {editing ? <>
-        {masked && <button className="privacy-control" onClick={()=>setMasked(false)}><Icon name="reveal"/>{t.resume}</button>}
         <div hidden={masked}>
           <Editor initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
             onSave={(_,rows)=>{update(rows);setEditing(undefined);}}/>
         </div>
-      </> : group ? <PrivateDream edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/> :
+      </> : group ? <div hidden={masked}><PrivateDream edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
         <>
           <p className="privacy-note">{t.access}</p>
           {!groups.size && <p>{t.empty}</p>}
