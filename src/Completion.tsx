@@ -1,0 +1,82 @@
+import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { Icon } from "./icons";
+import type { Language } from "./labels";
+import { setCompletion, type Scheduled } from "./steps";
+import "./completion.css";
+
+const messages = {
+  ar: { tally:"الخطوات المنجزة", of:"من", confirm:"أنجزت", undo:"تراجع", done:"مكتملة", pending:"بانتظار التأكيد",
+    first:"أولى خطواتك مكتملة", reverted:"أُلغي تأكيد الخطوة", failed:"تعذّر حفظ التغيير. حاول مرة أخرى." },
+  en: { tally:"Steps completed", of:"of", confirm:"Done", undo:"Undo", done:"Completed", pending:"Awaiting confirmation",
+    first:"Your first step is complete", reverted:"Completion undone", failed:"Couldn’t save the change. Try again." },
+};
+
+export function Tally({steps, lang}: {steps:Scheduled[]; lang:Language}) {
+  const count = steps.filter(s => s.completedAt).length;
+  const number = new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en");
+  const t = messages[lang];
+  return <div className="tally"><span>{t.tally}</span>
+    <strong>{number.format(count)} {t.of} {number.format(steps.length)}</strong>
+  </div>;
+}
+
+export function useCompletion(steps: Scheduled[] | undefined, setSteps: Dispatch<SetStateAction<Scheduled[] | undefined>>,
+  heading: RefObject<HTMLHeadingElement | null>, lang: Language) {
+  const lock = useRef(false);
+  const [busy, setBusy] = useState<number>();
+  const [error, setError] = useState<number>();
+  const [milestone, setMilestone] = useState<number>();
+  const [result, setResult] = useState<{key:"first"|"done"|"reverted"; action:string}>();
+  const context = useRef(0);
+
+  function reset() {
+    context.current++;
+    setMilestone(undefined);
+    setResult(undefined);
+  }
+
+  async function change(step: Scheduled, harvest:boolean) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(step.id);
+    reset();
+    const view = context.current;
+    setError(undefined);
+    try {
+      const first = !steps?.some(item => item.completedAt);
+      const updated = await setCompletion(step, !step.completedAt);
+      setSteps(items => items?.map(item => item.id === step.id ? updated : item));
+      if (view !== context.current) return;
+      if (first) setMilestone(step.id);
+      setResult({key:first ? "first" : updated.completedAt ? "done" : "reverted", action:updated.action});
+      if (harvest) heading.current?.focus({preventScroll:true});
+    } catch {
+      setError(step.id);
+    } finally {
+      lock.current = false;
+      setBusy(undefined);
+    }
+  }
+  const notice = result ? messages[lang][result.key] + " · " + result.action : "";
+  return {change, busy, error, milestone, notice, reset};
+}
+
+export function Completion({step,lang,state,onChange}: {
+  step:Scheduled; lang:Language; state:ReturnType<typeof useCompletion>; onChange:()=>void;
+}) {
+  const done = !!step.completedAt;
+  const first = done && state.milestone === step.id;
+  const t = messages[lang];
+  const label = "step-action-" + step.id;
+  return <>
+    <div className={done ? "step-actions finished" : "step-actions"}>
+      <span className="step-state">
+        {done && <Icon name={first ? "milestone" : "confirmed"}/>}
+        {first ? t.first : done ? t.done : t.pending}
+      </span>
+      <button type="button" aria-describedby={label} aria-disabled={state.busy !== undefined}
+        onClick={onChange}><Icon name={done ? "undo" : "check"}/>{done ? t.undo : t.confirm}</button>
+    </div>
+    {state.error === step.id && <p role="alert">{t.failed}</p>}
+  </>;
+}
