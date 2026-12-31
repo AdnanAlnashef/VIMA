@@ -166,10 +166,11 @@ test("confirmation in a second window preserves a newer title",async({page,conte
   await button(page,"تعديل الخطوة").tap();
   await page.getByRole("dialog").getByLabel("الهدف",{exact:true}).fill("مكتبتي الجديدة");
   await button(page,"حفظ التعديل").tap();
-  await expect(page.getByText("مكتبتي الجديدة")).toBeVisible();
+  await expect(page.getByRole("button",{name:/مكتبتي الجديدة/})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"مكتبتي الجديدة"})).toBeVisible();
   await button(other,"أنجزت").tap();
   await expect(button(other,"تراجع")).toBeVisible();
   await page.reload();
   await expect(button(page,"تراجع")).toBeVisible();
-  await expect(page.getByText("مكتبتي الجديدة")).toBeVisible();
+  await expect(page.getByRole("button",{name:/مكتبتي الجديدة/})).toBeVisible();
 });

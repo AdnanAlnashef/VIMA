@@ -7,6 +7,7 @@ export interface Step {
   photo?: ArrayBuffer;
   dream?: string;
   isPrivate?: boolean;
+  pinned?: boolean;
   goalProgress?: number;
 }
 
@@ -77,6 +78,28 @@ export function sameDream(a: Scheduled, b: Scheduled) {
   return a.id === b.id || (!!a.dream && a.dream === b.dream);
 }
 
+// Every member carries the preference so moving one goal cannot move the whole pin.
+export async function pinDream(target:Scheduled, pinned:boolean):Promise<Scheduled[]> {
+  return transact("readwrite", store=>{
+    const read = store.getAll();
+    read.onsuccess = ()=>{
+      const rows:Scheduled[] = read.result;
+      const current = rows.find(row=>row.id===target.id);
+      if (!current || current.isPrivate || current.dream!==target.dream || !!current.pinned===pinned) {
+        store.transaction.abort();
+        return;
+      }
+      for (const row of rows) {
+        const next = pinned && !row.isPrivate && sameDream(row,current);
+        if (!!row.pinned===next) continue;
+        row.pinned = next;
+        store.put(row);
+      }
+    };
+    return read;
+  });
+}
+
 // Membership and visibility are checked inside the same transaction as the write.
 export async function changeVisibility(selected: Scheduled[], hide: boolean) {
   const request = await transact("readwrite", store => {
@@ -91,6 +114,7 @@ export async function changeVisibility(selected: Scheduled[], hide: boolean) {
       }
       for (const step of members) {
         step.isPrivate = hide;
+        if (hide) step.pinned = false;
         store.put(step);
       }
     };
@@ -116,11 +140,13 @@ export async function schedule(value: Step, existingId?: number) {
         for (const row of siblings) {
           if (!row.isPrivate) {
             row.isPrivate = true;
+            row.pinned = false;
             store.put(row);
           }
         }
       }
-      const data = {...value, isPrivate, completedAt:previous?.completedAt};
+      const pinned = !isPrivate && (siblings.some(row=>row.pinned) || (previous?.dream===value.dream && !!previous?.pinned));
+      const data = {...value, isPrivate, pinned, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
         saved = previous;

@@ -9,6 +9,7 @@ import { copy, dayLabel } from "./labels";
 import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
 import { PlanningYear } from "./PlanningYear";
+import { TodayCover, PinControl, todayPlan } from "./Today";
 import { Board } from "./Board";
 import { GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
@@ -49,6 +50,7 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const pin = steps?.find(row=>row.pinned);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
 
   function clearView() {
@@ -129,9 +131,11 @@ function App() {
   const visible = (steps ?? []).filter(step =>
     (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const day = active==="today" && !showForm && !!steps;
+  const plan = todayPlan(visible,now,lang);
   function card(step: Scheduled) {
     return (
-      <div key={step.id} className="step-card">
+      <div key={step.id} className={"step-card"+(day && plan.priority===step?" priority":"")}>
         <button disabled={completion.busy === step.id} className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
           trigger.current = e.currentTarget;
           setDetail(step);
@@ -140,6 +144,7 @@ function App() {
           {board && step.photo && <DreamPhoto image={step.photo} lang={lang} framed />}
           <Icon name={board ? "goal" : "clock"} />
           <span id={"step-action-" + step.id}>
+            {day && <span className="day-status">{plan.label(step)}</span>}
             <bdi>{board ? step.action : step.goal}</bdi>
             <strong dir="auto">{board ? step.goal : step.action}</strong>
             <When step={step} lang={lang} />
@@ -167,10 +172,11 @@ function App() {
     </header>
     {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
     <main className={board && !showForm && visible.length ? "vision" : undefined}>
-      <div className="cover">
+      {day ? <TodayCover plan={plan} pin={pin} steps={steps} heading={heading} lang={lang}
+        openBoard={()=>navigate("board")}/> : <div className="cover">
         {showForm && <GoalDemo lang={lang} />}
         <h1 ref={heading} tabIndex={-1}>{first ? text.hero : creatingStep ? text.title : text[active]}</h1>
-      </div>
+      </div>}
       <div className="content">
         {unavailable && <div role="alert">{text.unavailable}
           <button className="primary" onClick={refresh}>{text.retry}</button>
@@ -186,9 +192,9 @@ function App() {
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
-          {visible.length === 0 ? <div className="empty">
-            <Icon name={active} /><p>{active==="today" ? privacy[lang].idle : board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>
-            {active !== "harvest" && active !== "today" && <button className="primary" onClick={add}>
+          {visible.length === 0 ? day ? null : <div className="empty">
+            <Icon name={active} /><p>{board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>
+            {active !== "harvest" && <button className="primary" onClick={add}>
               <Icon name="add" />{text.newGoal}</button>}
           </div> : <div className="entries">
             {board ? <Board now={now} steps={visible} lang={lang}>{card}</Board> :
@@ -229,6 +235,7 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
+        <PinControl lang={lang} step={steps?.find(row=>row.id===detail.id) ?? detail} update={setAllSteps}/>
         <VisibilityAction lang={lang} steps={steps?.filter(row=>sameDream(row,detail)) ?? []} hide changed={changed}/>
         <button className="cancel" onClick={() => modal.current?.close()}>{text.close}</button>
       </>)}
