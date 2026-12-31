@@ -1,0 +1,26 @@
+.day-cover {
+  isolation:isolate;position:relative;overflow:hidden;border-radius:26px;
+  min-height:clamp(210px,29svh,310px);display:flex;flex-direction:column;justify-content:space-between;
+  background:#114753 url("./daybreak.svg") center / cover;color:#fff;gap:46px;
+}
+.day-cover.quiet {min-height:clamp(255px,42svh,420px)}
+.day-cover > img.dream-photo {position:absolute;inset:0;z-index:-1;width:100%;height:100%;max-height:none;object-fit:cover;margin:0;border:0;border-radius:0}
+.day-top,.day-top h1,.day-top button,.day-caption p {display:flex;align-items:center;gap:9px}
+.day-top {justify-content:space-between;padding:14px 14px 0}
+.day-top h1,.day-top button {background:#092832ed;color:white;border:1px solid #ffffff54;border-radius:30px}
+.day-top h1 {font-size:1rem;padding:7px 15px;font-weight:550}
+.day-top h1 svg,.day-caption svg {color:#99f4d8}
+.day-top button {justify-content:center;width:48px;height:48px;flex:none}
+.day-top button:focus-visible {outline-color:white;outline-offset:1px;box-shadow:0 0 0 6px #06212d}
+.day-caption {padding:48px 20px 19px;background:linear-gradient(transparent,#06212def 44px,#06212d)}
+.day-caption p {font-size:.87rem;font-weight:480;color:#c1faed;margin-bottom:4px}
+.day-caption h2 {font-size:1.42rem;color:white;line-height:1.45;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.day-status {display:block;font-size:.81rem;font-weight:550;color:var(--muted);margin-bottom:3px}
+.priority .day-status {color:var(--accent)}
+.step-card.priority {border-color:var(--accent);box-shadow:0 6px 16px #103c4610}
+.priority .day-status {display:table;background:var(--wash);padding:3px 10px;border-radius:20px;margin-bottom:6px}
+.pin-control {background:var(--paper);border:1px solid var(--line)}
+[data-palette=plum] .day-caption {background:linear-gradient(transparent,#36182df2 44px,#301627)}
+[data-palette=plum] .day-top button,[data-palette=plum] .day-top h1 {background:#301627f5}
+[data-palette=plum] .day-top h1 svg,[data-palette=plum] .day-caption :is(p,svg) {color:#ffd3e4}
+@media(min-width:880px){.day-cover {position:sticky;top:24px;min-height:min(56vh,530px)}}
