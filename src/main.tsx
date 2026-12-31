@@ -3,7 +3,8 @@ import { flushSync } from "react-dom";
 import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
 import { Completion, Tally, useCompletion } from "./Completion";
-import { loadSteps, localDay, type Scheduled } from "./steps";
+import { PrivateShelf, VisibilityAction, privacy } from "./Privacy";
+import { publicSteps, sameDream, loadSteps, localDay, type Scheduled } from "./steps";
 import { copy, dayLabel } from "./labels";
 import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
@@ -33,7 +34,10 @@ function App() {
   const { lang } = display;
   const text = copy[lang];
   const [active, setActive] = useState<Destination>("today");
-  const [steps, setSteps] = useState<Scheduled[]>();
+  const [allSteps, setAllSteps] = useState<Scheduled[]>();
+  const steps = allSteps && publicSteps(allSteps);
+  const [notice, setNotice] = useState<"hidden"|"visible">();
+  const channel = useRef<BroadcastChannel>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [now, setNow] = useState(localMinute);
   const today = now.slice(0,10);
@@ -45,27 +49,50 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
-  const completion = useCompletion(steps, setSteps, heading, lang);
+  const completion = useCompletion(allSteps, setAllSteps, heading, lang);
+
+  function clearView() {
+    modal.current?.close();
+    setDetail(undefined);
+    setSaved(false);
+    setNotice(undefined);
+    completion.reset();
+  }
 
   function refresh() {
     setUnavailable(false);
-    loadSteps().then(setSteps, () => setUnavailable(true));
+    loadSteps().then(setAllSteps, () => setUnavailable(true));
   }
   useEffect(() => {
     refresh();
+    function invalidate() {
+      clearView();
+      // Keep the add editor mounted while removing stale views and suggestions.
+      setAllSteps([]);
+      refresh();
+    }
+    const resume = (e:PageTransitionEvent)=>{if(e.persisted) invalidate();};
+    window.addEventListener("pageshow",resume);
+    if (typeof BroadcastChannel !== "undefined") {
+      channel.current = new BroadcastChannel("vima-privacy");
+      channel.current.onmessage = invalidate;
+    }
     const updateClock = () => setNow(localMinute());
     const timer = window.setInterval(updateClock, 15000);
     window.addEventListener("focus", updateClock);
     return () => {
+      channel.current?.close();
+      window.removeEventListener("pageshow",resume);
       clearInterval(timer);
       window.removeEventListener("focus", updateClock);
     };
   }, []);
 
-  const first = active === "today" && steps?.length === 0;
+  const first = active === "today" && allSteps?.length === 0;
   const showForm = first || creatingStep;
   function navigate(section: Destination) {
     completion.reset();
+    setNotice(undefined);
     setActive(section);
     setSaved(false);
     setCreatingStep(false);
@@ -74,18 +101,28 @@ function App() {
 
   function add() {
     completion.reset();
+    setNotice(undefined);
     setSaved(false);
     // Focus inside the original tap, never after typing has moved to another field.
     flushSync(() => setCreatingStep(!first));
     document.getElementById("goal")?.focus();
   }
 
-  function onSave(step: Scheduled) {
-    setSteps(prev => [...(prev ?? []), step]);
+  function changed(rows:Scheduled[], hide:boolean) {
+    clearView();
+    setAllSteps(rows);
+    setNotice(hide ? "hidden" : "visible");
+    channel.current?.postMessage("refresh");
+    requestAnimationFrame(()=>heading.current?.focus());
+  }
+
+  function onSave(step: Scheduled, rows:Scheduled[]) {
+    setAllSteps(rows);
     const date = localDay();
     setNow(localMinute());
     navigate(step.date === date ? "today" : "board");
-    setSaved("new");
+    if(step.isPrivate) changed(rows,true);
+    else setSaved("new");
   }
 
   const board = active === "board";
@@ -144,12 +181,14 @@ function App() {
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
+          {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
+          {board && <PrivateShelf lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
           {visible.length === 0 ? <div className="empty">
-            <Icon name={active} /><p>{empty[active]}</p>
-            {active !== "harvest" && <button className="primary" onClick={add}>
+            <Icon name={active} /><p>{active==="today" ? privacy[lang].idle : board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>
+            {active !== "harvest" && active !== "today" && <button className="primary" onClick={add}>
               <Icon name="add" />{text.newGoal}</button>}
           </div> : <div className="entries">
             {board ? <Board now={now} steps={visible} lang={lang}>{card}</Board> :
@@ -172,9 +211,10 @@ function App() {
     }}>
       {detail && (editingStep ? <>
         <h2 id="details-title">{text.edit}</h2>
-        <Editor lang={lang} steps={steps ?? []} initial={detail} cancel={() => setEditingStep(false)} onSave={updated => {
+        <Editor lang={lang} steps={steps ?? []} initial={detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
+          if(updated.isPrivate) return changed(rows,true);
           // Close only after the list reflects the new date, so focus never returns to a removed row.
-          flushSync(() => setSteps(items => items?.map(item => item.id === updated.id ? updated : item)));
+          flushSync(() => setAllSteps(rows));
           modal.current?.close();
           setSaved("changed");
         }} />
@@ -189,6 +229,7 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
+        <VisibilityAction lang={lang} steps={steps?.filter(row=>sameDream(row,detail)) ?? []} hide changed={changed}/>
         <button className="cancel" onClick={() => modal.current?.close()}>{text.close}</button>
       </>)}
     </dialog>

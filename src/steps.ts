@@ -6,6 +6,7 @@ export interface Step {
   // JPEG bytes keep the step and its image atomic, even in WebKit stores that reject Blobs.
   photo?: ArrayBuffer;
   dream?: string;
+  isPrivate?: boolean;
   goalProgress?: number;
 }
 
@@ -60,17 +61,80 @@ async function updateStep(id: number, patch: (current: Scheduled) => Scheduled) 
   return updated;
 }
 
-export function setCompletion(id: number, done: boolean) {
+export function setCompletion(step: Scheduled, done: boolean) {
   const now = new Date().toISOString();
-  return updateStep(id, current => ({
-    ...current, completedAt: done ? current.completedAt ?? now : undefined,
-  }));
+  return updateStep(step.id, current => {
+    if (!!current.isPrivate !== !!step.isPrivate) throw Error("Visibility changed");
+    return {...current, completedAt: done ? current.completedAt ?? now : undefined};
+  });
 }
 
-export async function schedule(value: Step, existingId?: number): Promise<Scheduled> {
-  if (existingId !== undefined) {
-    return updateStep(existingId, current => ({ ...value, id: existingId, completedAt: current.completedAt }));
-  }
-  const id = await transact("readwrite", store => store.add(value));
-  return { ...value, id: Number(id) };
+export function publicSteps(steps: Scheduled[]) {
+  return steps.filter(step => !step.isPrivate);
+}
+
+export function sameDream(a: Scheduled, b: Scheduled) {
+  return a.id === b.id || (!!a.dream && a.dream === b.dream);
+}
+
+// Membership and visibility are checked inside the same transaction as the write.
+export async function changeVisibility(selected: Scheduled[], hide: boolean) {
+  const request = await transact("readwrite", store => {
+    const read = store.getAll();
+    read.onsuccess = () => {
+      const current: Scheduled[] = read.result;
+      const members = current.filter(step => sameDream(step, selected[0]));
+      if (members.length !== selected.length || members.some(step =>
+        !!step.isPrivate === hide || !selected.some(old => old.id === step.id && old.dream === step.dream))) {
+        store.transaction.abort();
+        return;
+      }
+      for (const step of members) {
+        step.isPrivate = hide;
+        store.put(step);
+      }
+    };
+    return read;
+  });
+  return request as Scheduled[];
+}
+
+export async function schedule(value: Step, existingId?: number) {
+  let saved: Scheduled | undefined;
+  const rows = await transact("readwrite", store => {
+    const read = store.getAll();
+    read.onsuccess = () => {
+      const steps: Scheduled[] = read.result;
+      const previous = steps.find(row=>row.id === existingId);
+      if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
+        store.transaction.abort();
+        return;
+      }
+      const siblings = value.dream ? steps.filter(row=>row.dream === value.dream && row.id !== existingId) : [];
+      const isPrivate = !!value.isPrivate || siblings.some(row=>row.isPrivate);
+      if (isPrivate) {
+        for (const row of siblings) {
+          if (!row.isPrivate) {
+            row.isPrivate = true;
+            store.put(row);
+          }
+        }
+      }
+      const data = {...value, isPrivate, completedAt:previous?.completedAt};
+      if (previous) {
+        Object.assign(previous, data);
+        saved = previous;
+        store.put(previous);
+      } else {
+        const insert = store.add(data);
+        insert.onsuccess = () => {
+          saved = {...data,id:Number(insert.result)};
+          steps.push(saved);
+        };
+      }
+    };
+    return read;
+  });
+  if (!saved) throw Error("Save failed");
+  return {step:saved, rows:rows as Scheduled[]};
 }

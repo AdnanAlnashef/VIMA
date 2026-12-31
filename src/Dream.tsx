@@ -26,20 +26,21 @@ export function estimateValue(input: string) {
 }
 
 type Fields = {
+  fixed?:boolean;
   lang:Language; steps:Scheduled[]; name?:string; value?:string;
   onName:(name?:string)=>void; onValue:(value:string)=>void;
   error?:string;
 };
 
-export function DreamFields({lang, steps, name, value, onName, onValue, error}:Fields) {
+export function DreamFields({fixed, lang, steps, name, value, onName, onValue, error}:Fields) {
   const id = useId();
   const t = words[lang];
   const options = [...new Set(steps.flatMap(item => item.dream ? [item.dream] : []))];
   const linked = name !== undefined;
   return <div className="dream-fields">
-    <button className="dream-toggle" type="button" aria-expanded={linked}
-      onClick={()=>onName(linked ? undefined : "")}><Icon name="link"/>{linked ? t.unlink : t.link}</button>
-    {linked && <>
+    {!fixed && <button className="dream-toggle" type="button" aria-expanded={linked}
+      onClick={()=>onName(linked ? undefined : "")}><Icon name="link"/>{linked ? t.unlink : t.link}</button>}
+    {!fixed && linked && <>
       <label htmlFor={id}>{t.name}</label>
       {options.length > 0 && <div className="dream-options">{options.map(option =>
         <button type="button" key={option} aria-pressed={name.trim() === option}
@@ -49,7 +50,7 @@ export function DreamFields({lang, steps, name, value, onName, onValue, error}:F
         aria-describedby={error==="dream" ? id+"-error" : undefined}/></div>
       {error==="dream" && <span role="alert" id={id+"-error"}>{t.missing}</span>}
     </>}
-    {(linked || value !== undefined) && <>
+    {(fixed || linked || value !== undefined) && <>
       <label htmlFor={id+"-value"}>{t.progress}</label>
       <div className="field"><input id={id+"-value"} name="estimate" inputMode="numeric" value={value ?? ""}
         aria-invalid={error==="estimate"} aria-describedby={id+"-hint"+(error==="estimate"?" "+id+"-error":"")}

@@ -44,7 +44,7 @@ export function useCompletion(steps: Scheduled[] | undefined, setSteps: Dispatch
     setError(undefined);
     try {
       const first = !steps?.some(item => item.completedAt);
-      const updated = await setCompletion(step.id, !step.completedAt);
+      const updated = await setCompletion(step, !step.completedAt);
       setSteps(items => items?.map(item => item.id === step.id ? updated : item));
       if (view !== context.current) return;
       if (first) setMilestone(step.id);

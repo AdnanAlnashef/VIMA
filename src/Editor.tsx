@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DreamFields, estimateValue } from "./Dream";
 import { PhotoPicker } from "./PhotoPicker";
 import { Icon } from "./icons";
@@ -18,7 +18,7 @@ type Props = {
   initial?: Scheduled;
   steps: Scheduled[];
   active?: boolean;
-  onSave: (step: Scheduled) => void;
+  onSave: (step: Scheduled, rows: Scheduled[]) => void;
   cancel?: () => void;
 };
 
@@ -31,6 +31,9 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
   const [error, setError] = useState<Field | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [linkedPublic,setLinkedPublic] = useState(false);
+  const [resumed,resume] = useState(false);
+  useEffect(()=>{ if (!active) resume(false); },[active]);
   const saving = useRef(false);
 
   function input(name: Field) {
@@ -63,9 +66,11 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
     try {
       const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, initial?.id);
       setDraft(undefined);
+      setLinkedPublic(false);
+      resume(false);
       setEstimate(undefined);
       setError(undefined);
-      onSave(result);
+      onSave(result.step, result.rows);
     } catch {
       setError("storage");
     } finally {
@@ -77,6 +82,17 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
   const warning = (key: Field) => error === key &&
     <span role="alert" id={field("entry-error")}>{text.required}</span>;
 
+  if (!active) return null;
+  const concealed = linkedPublic && !steps.some(step=>step.dream===values.dream?.trim().normalize());
+  if (!initial && draft && !resumed && (concealed || draft.isPrivate)) {
+    return <>
+      <button className="privacy-control" type="button" onClick={()=>{
+        setDraft({...values,isPrivate:true});
+        resume(true);
+      }}><Icon name="concealed"/>{lang==="ar"?"متابعة المسودة الخاصة":"Resume private draft"}</button>
+      <button className="cancel" type="button" onClick={cancel}>{text.cancel}</button>
+    </>;
+  }
   return <form noValidate onSubmit={submit}>
     <fieldset disabled={busy}>
       <label htmlFor={field("goal")}>{text.goal}</label>
@@ -84,8 +100,9 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
         <input autoFocus={!!initial} id={field("goal")} dir="auto" placeholder={text.goalHint} {...input("goal")} />
       </div>
       {warning("goal")}
-      <DreamFields lang={lang} steps={steps} name={values.dream} value={estimate} error={error}
+      <DreamFields fixed={initial?.isPrivate} lang={lang} steps={steps} name={values.dream} value={estimate} error={error}
         onName={dream=>{
+          setLinkedPublic(!!dream && steps.some(step=>step.dream===dream.trim().normalize()));
           setDraft({...values,dream});
           if (error === "dream" || error === "estimate" || error === "storage") setError(undefined);
         }}
@@ -118,10 +135,21 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
           {warning("time")}
         </div>
       </div>
+      {!initial && <>
+        <button className="privacy-control private-switch" type="button" role="switch" disabled={concealed} aria-checked={!!values.isPrivate}
+          onClick={()=>{resume(!values.isPrivate);setDraft({...values,isPrivate:!values.isPrivate});}}>
+          <Icon name="concealed"/>{lang==="ar"?"حفظ كخاص":"Save privately"}<span/>
+        </button>
+        {values.isPrivate && <p className="privacy-note">{lang==="ar"
+          ?"سيُحجب الحلم وكل أهدافه. يمكن فتحه من «لوحتي» ثم «الأحلام الخاصة» دون رمز."
+          :"This hides the whole dream and all its goals. Anyone can open it in My board → Private dreams without a passcode."}</p>}
+      </>}
       {error === "storage" && <p role="alert">{text.failed}</p>}
       <button className="primary" disabled={preparing}><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
       {cancel && <button className="cancel" type="button" onClick={() => {
         setDraft(undefined);
+        setLinkedPublic(false);
+        resume(false);
         setEstimate(undefined);
         setError(undefined);
         cancel();
