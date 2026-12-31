@@ -1,8 +1,5 @@
 .weekly {margin-top:12px}
 .weekly button,.week-strip button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;min-width:48px;font-weight:550;color:var(--accent);border-radius:14px;padding:8px;font-size:.9rem;overflow-wrap:anywhere}
-.weekly-switch {background:var(--wash);width:100%}
-.weekly-switch .down {margin-inline-start:auto}
-.weekly-switch[aria-expanded=true] .down {transform:rotate(180deg)}
 .weekly-body {margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
 .weekly small,.week-strip small {display:block;color:var(--muted);font-size:.82rem;line-height:1.6}
 .weekdays,.slot {display:flex;gap:7px;flex-wrap:wrap;margin-block:12px}
@@ -30,8 +27,6 @@
 .weekly-total {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:var(--wash);color:var(--accent);border-radius:14px;padding:12px;margin-top:12px;font-size:.92rem}
 .weekly [aria-invalid=true] {border-color:var(--danger)}
 .weekly input {min-width:0}
-.weekly-switch:disabled {opacity:1;cursor:default}
-.weekly-switch:disabled .down {visibility:hidden}
 .weekly > small {margin-top:8px}
 .entry time + small {display:block;color:var(--accent);font-weight:550;margin-top:4px}
 .slot {width:100%}

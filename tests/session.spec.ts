@@ -179,7 +179,7 @@ test("an older editor cannot detach a session confirmed elsewhere",async({page,c
   await expect(button(page,"أنجزت")).toHaveCount(3);
   await page.getByRole("button",{name:/جولة الحديقة/}).first().tap();
   await button(page,"تعديل الخطوة").tap();
-  await button(page,"تكرار أسبوعي").tap();
+  await button(page,"إنجاز واحد").tap();
   const other=await context.newPage();
   await clock(other,"2031-06-01");
   await other.goto(page.url());

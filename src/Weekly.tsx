@@ -1,4 +1,4 @@
-import { useId,useRef } from "react";
+import { useId } from "react";
 import { Icon } from "./icons";
 import { dayLabel,locales,timeLabel,type Language } from "./labels";
 import type { Scheduled } from "./steps";
@@ -6,20 +6,19 @@ import { weekError,datesFrom,minutes,sessions,type Weekly } from "./weeks";
 import "./weekly.css";
 
 const words={
-  ar:{repeat:"تكرار أسبوعي",days:"أيام الجلسات",duration:"مدة الجلسة بالدقائق",edit:"تخصيص",reset:"إعادة الوقت والمدة المشتركين",
+  ar:{days:"أيام الجلسات",duration:"مدة الجلسة بالدقائق",edit:"تخصيص",reset:"إعادة الوقت والمدة المشتركين",
     minute:"دقيقة",prev:"الأسبوع السابق",next:"الأسبوع التالي",today:"هذا الأسبوع",hint:"يبدأ التكرار من التاريخ أعلاه. يسري الوقت والمدة على كل يوم تختاره ما لم تخصّصه."},
-  en:{repeat:"Repeat weekly",days:"Session days",duration:"Session minutes",edit:"Customize",reset:"Restore shared time and duration",
+  en:{days:"Session days",duration:"Session minutes",edit:"Customize",reset:"Restore shared time and duration",
     minute:"min",prev:"Previous week",next:"Next week",today:"This week",hint:"Repeats from the date above. Selected days share the time and duration unless customized."}
 };
 function num(n:number,lang:Language){return n.toLocaleString(locales[lang]);}
 export function durationLabel(n:number,lang:Language){return num(n,lang)+" "+words[lang].minute;}
 
-export function WeeklyFields({lang,weekly,time,change,error,locked}:{
-  error?:string;locked:boolean;lang:Language;weekly?:Weekly;time:string;change:(value?:Weekly)=>void;
+export function WeeklyFields({lang,weekly,time,change,error}:{
+  error?:string;lang:Language;weekly?:Weekly;time:string;change:(value?:Weekly)=>void;
 }){
   const t=words[lang];
   const id=useId();
-  const last=useRef<Weekly>({days:[],minutes:"20",exceptions:{}});
   const total=weekly?.days.reduce((sum,d)=>sum+minutes(weekly.exceptions[d]?.minutes ?? weekly.minutes),0);
   const warning=(key:string)=>error===key && <span id={id+"-error"} role="alert">
     {key==="week-days"?(lang==="ar"?"اختر يومًا واحدًا على الأقل.":"Select at least one day."):
@@ -36,11 +35,6 @@ export function WeeklyFields({lang,weekly,time,change,error,locked}:{
     change({...weekly,days,exceptions});
   }
   return <div className="weekly">
-    <button className="weekly-switch" type="button" aria-expanded={!!weekly} disabled={locked}
-      onClick={()=>{if(weekly) last.current=weekly;change(weekly?undefined:last.current);}}>
-      <Icon name="repeat"/>{t.repeat}<Icon name="down"/>
-    </button>
-    {locked && <small>{lang==="ar"?"نوع التكرار ثابت للحفاظ على الإنجازات والذكريات.":"Repeat mode is fixed to keep recorded sessions and memories."}</small>}
     {weekly && <div className="weekly-body">
       <small>{t.hint}</small>
       <div className="weekdays" role="group" aria-label={t.days}>

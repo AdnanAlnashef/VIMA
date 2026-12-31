@@ -10,7 +10,7 @@ test("language changes while editing and persists without translating user data"
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByLabel("الهدف", { exact: true }).fill("مشروع VIMA");
   await page.getByLabel("الخطوة الأولى", { exact: true }).fill("اختيار التصميم");
-  await page.getByLabel("التاريخ", { exact: true }).fill("2028-07-14");
+  await page.getByLabel("تاريخ بدء العمل على الهدف", { exact: true }).fill("2028-07-14");
   await page.getByLabel("الوقت", { exact: true }).fill("15:30");
   await page.addStyleTag({ content: ":root{font-size:200%}" });
   await page.setViewportSize({ width: 320, height: 640 });

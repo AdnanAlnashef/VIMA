@@ -26,7 +26,7 @@ test("personal wording previews the actual saved message and keeps the appointme
   const customise = button(page, "تخصيص الخطاب");
   await page.getByLabel("الهدف", { exact: true }).fill("مشروع");
   await page.getByLabel("الخطوة الأولى", { exact: true }).fill("مراجعة المخطط");
-  await page.getByLabel("التاريخ", { exact: true }).fill("2028-07-14");
+  await page.getByLabel("تاريخ بدء العمل على الهدف", { exact: true }).fill("2028-07-14");
   await page.getByLabel("الوقت", { exact: true }).fill("15:30");
   await button(page, "أنثى").tap();
   const dialog = page.getByRole("dialog");

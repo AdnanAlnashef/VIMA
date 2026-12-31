@@ -17,6 +17,7 @@ import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { WeekStrip,durationLabel } from "./Weekly";
 import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
+import { Outcome } from "./Measurement";
 import { Quantity } from "./Quantity";
 import { Comparison } from "./Comparison";
 import { useKeyboardVisible } from "./useKeyboardVisible";
@@ -174,12 +175,14 @@ function App() {
           <Icon name="arrow" />
         </button>
         {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
+        {step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
         <Quantity step={step} saved={completion.saved} lang={lang}/>
         <Completion lang={lang} step={step} state={completion} onChange={() => {
           setSaved(false);
           if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");
         }}/>
+        {board && !step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
       </div>
     );
   }

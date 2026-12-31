@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { changeVisibility, type Scheduled } from "./steps";
 import { copy, locales, type Language } from "./labels";
+import { Outcome } from "./Measurement";
 import { Quantity } from "./Quantity";
 import { Editor } from "./Editor";
 import { WeekStrip,durationLabel } from "./Weekly";
@@ -183,6 +184,7 @@ function PrivateDream({steps,lang,changed,update,edit,all}:Props & Update & {
         <When step={row} lang={lang}/>
         {row.duration && <small> · {durationLabel(row.duration,lang)}</small>}
       </div>
+      <Outcome step={row} lang={lang} saved={completion.saved}/>
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
       <Completion lang={lang} step={row} state={completion} onChange={()=>completion.change(row,false)}/>

@@ -7,12 +7,12 @@ import "./quantity.css";
 
 const words={
   ar:{update:"تحديث الكمية",save:"حفظ الكمية",newTotal:"المجموع الجديد",saved:"حُفظت الكمية",replace:"يحلّ هذا الرقم محلّ المجموع السابق.",
-    conflict:"تغيّر الهدف في نافذة أخرى. انسخ الرقم وأعد فتح التطبيق قبل التحديث.",custom:"هدف مخصّص",name:"اسم القياس",unit:"الوحدة",amount:"الكمية المنجزة",required:"اكتب اسمًا لهذا الحقل.",
+    conflict:"تغيّر الهدف في نافذة أخرى. انسخ الرقم وأعد فتح التطبيق قبل التحديث.",name:"اسم القياس",unit:"الوحدة",amount:"الكمية المنجزة",required:"اكتب اسمًا لهذا الحقل.",
     invalid:"أدخل صفرًا أو عددًا موجبًا، مثل ٢٫٥.",target:"الكمية المستهدفة",targetName:"اسم المستهدف",
     positive:"أدخل عددًا أكبر من صفر، مثل ١٠.",add:"إضافة مستهدف",remove:"إزالة المستهدف",goal:"المستهدف",
     hint:"سجّل المجموع حتى الآن. تبقى الخطوة مستقلة عن الكمية.",example:"مثل الأكواب",units:["قطعة","صفحة","ساعة"]},
   en:{update:"Update quantity",save:"Save quantity",newTotal:"New total",saved:"Quantity saved",replace:"This replaces the previous total.",
-    conflict:"This goal changed elsewhere. Copy the number and reopen the app before updating.",custom:"Custom goal",name:"Measure name",unit:"Unit",amount:"Completed quantity",required:"Enter a name for this field.",
+    conflict:"This goal changed elsewhere. Copy the number and reopen the app before updating.",name:"Measure name",unit:"Unit",amount:"Completed quantity",required:"Enter a name for this field.",
     invalid:"Enter zero or a positive number, such as 2.5.",target:"Target quantity",targetName:"Target name",
     positive:"Enter a number greater than zero, such as 10.",add:"Add target",remove:"Remove target",goal:"Target",
     hint:"Enter the total so far. Step completion is separate.",example:"e.g. Cups",units:["pieces","pages","hours"]}
@@ -48,7 +48,6 @@ function display(input:string,lang:Language){
 export function MeasureFields({lang,value,change,error}:{lang:Language;error?:string;value?:Measure;change:(m?:Measure)=>void}){
   const t=words[lang];
   const id=useId();
-  const previous=useRef<Measure>({name:"",unit:"",amount:"0"});
   const targeted=value?.target!==undefined;
   function field(key:keyof Measure){
     if(!value) return null;
@@ -66,12 +65,6 @@ export function MeasureFields({lang,value,change,error}:{lang:Language;error?:st
     </div>;
   }
   return <div className="measure">
-    <button type="button" className="measure-toggle" aria-pressed={!!value} onClick={()=>{
-      if(value) previous.current=value;
-      change(value?undefined:previous.current);
-    }}>
-      <Icon name="ruler"/>{t.custom}<Icon name="check"/>
-    </button>
     {value && <div className="measure-body">
       {field("name")}
       {field("unit")}

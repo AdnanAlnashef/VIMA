@@ -2,7 +2,9 @@ import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
 
 export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string};
 
+export type Stage={id:string;name:string;doneAt?:string};
 export interface Step {
+  stages?:Stage[];
   weekly?:Weekly;
   measure?: Measure;
   goal: string;
@@ -19,7 +21,10 @@ export interface Step {
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
 type SessionRecord={time:string;duration:number;completedAt?:string;memory?:Memory};
+export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & {
+  achievedAt?:string;
+  inactive?:Measurements;
   records?:Record<string,SessionRecord>;
   duration?:number; startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
 
@@ -181,11 +186,31 @@ export async function changeVisibility(selected: Scheduled[], hide: boolean) {
   return request as Scheduled[];
 }
 
+export class OutcomeConflict extends Error {}
+
+export function setOutcome(step:Scheduled){
+  return updateStep(step.id,current=>{
+    if(current.measure || current.weekly || current.stages || !!current.isPrivate!==!!step.isPrivate ||
+      current.achievedAt!==step.achievedAt || current.goal!==step.goal) throw new OutcomeConflict();
+    return {...current,achievedAt:step.achievedAt?undefined:new Date().toISOString()};
+  });
+}
+
+export function setStage(step:Scheduled,stage:Stage){
+  const doneAt=stage.doneAt?undefined:new Date().toISOString();
+  return updateStep(step.id,current=>{
+    const latest=current.stages?.find(item=>item.id===stage.id);
+    if(!latest || !!current.isPrivate!==!!step.isPrivate || latest.name!==stage.name || latest.doneAt!==stage.doneAt)
+      throw new OutcomeConflict();
+    return {...current,stages:current.stages!.map(item=>item.id===stage.id?{...item,doneAt}:item)};
+  });
+}
+
 export class WeeklyConflict extends Error {}
 
 export async function schedule(value:Step, initial?:Scheduled) {
   const existingId=initial?.id;
-  let conflict:MeasureChanged|WeeklyConflict|undefined;
+  let conflict:MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -203,8 +228,17 @@ export async function schedule(value:Step, initial?:Scheduled) {
         conflict=new WeeklyConflict();
         return;
       }
+      if(previous && (previous.achievedAt!==initial?.achievedAt ||
+          JSON.stringify(previous.stages)!==JSON.stringify(initial?.stages))){
+        conflict=new OutcomeConflict();
+        return;
+      }
       let measure=value.measure;
       if(previous && !sameMeasure(previous.measure,initial?.measure)){
+        if(!!previous.measure!==!!initial?.measure || !!initial?.measure!==!!measure){
+          conflict=new OutcomeConflict();
+          return;
+        }
         if(!sameMeasure(measure,initial?.measure)){
           conflict=new MeasureChanged(previous.measure);
           return;
@@ -228,7 +262,13 @@ export async function schedule(value:Step, initial?:Scheduled) {
       // Legacy photos use creation order. Allocate later additions in transaction order.
       const photoOrder = !value.photo ? undefined : previous?.photo ? previous.photoOrder ?? previous.id :
         steps.reduce((max,row)=>Math.max(max,row.photoOrder ?? row.id),0)+1;
-      const data = {...value, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      // Only a previously committed measurement can become history, never a discarded draft.
+      const inactive={
+        stages:value.stages?undefined:previous?.stages ?? previous?.inactive?.stages,
+        measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
+        weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
+      };
+      const data = {...value, inactive, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);

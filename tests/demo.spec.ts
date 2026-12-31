@@ -54,7 +54,7 @@ test("choosing a reading pace explains progress without changing real work or a 
   await button(page, "إضافة").tap();
   await goal.fill("مشروع VIMA");
   await action.fill("اختبار الخطة");
-  const date = page.getByLabel("التاريخ", { exact: true });
+  const date = page.getByLabel("تاريخ بدء العمل على الهدف", { exact: true });
   const time = page.getByLabel("الوقت", { exact: true });
   await date.fill("2029-11-20");
   await time.fill("16:45");

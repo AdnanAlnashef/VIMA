@@ -8,7 +8,7 @@ async function start(page:Page, ar=true){
   await page.getByText(ar?"جاهز دون اتصال":"Ready offline",{exact:true}).waitFor();
   await page.locator("#goal").fill(ar?"صناعة الخزف":"My pottery");
   await page.locator("#action").fill(ar?"تحضير الطين":"Prepare clay");
-  await button(page,ar?"هدف مخصّص":"Custom goal").tap({timeout:3000});
+  await button(page,ar?"كمية":"Quantity").tap({timeout:3000});
   await field(page,ar?"اسم القياس":"Measure name").fill(ar?"الأكواب":"Cups");
   await field(page,ar?"الوحدة":"Unit").fill(ar?"قطعة":"pieces");
 }
@@ -160,7 +160,10 @@ for(const changeAmount of [false,true]){
       await expect(page.getByRole("alert")).toContainText("نافذة أخرى");
       await expect(field(page,"الكمية المنجزة")).toHaveValue("4");
       await expect(page.locator("#edit-goal")).toHaveValue("مرسم الخزف");
+      await expect(button(page,"مراحل")).toBeDisabled();
       await button(page,"استعادة القياس المحفوظ").tap();
+      await expect(button(page,"مراحل")).toBeEnabled();
+      await expect(page.getByRole("region",{name:"أثر تغيير القياس"})).toHaveCount(0);
       await button(page,"حفظ التعديل").tap();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();

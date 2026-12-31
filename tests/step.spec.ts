@@ -20,7 +20,7 @@ test("a future step survives reopening and stays off Today until its local date"
   await nav.getByRole("button", { name: "إضافة" }).click();
   await page.getByLabel("الهدف", { exact: true }).fill("تعلّم التصوير");
   await page.getByLabel("الخطوة الأولى", { exact: true }).fill("تصوير الغروب");
-  await page.getByLabel("التاريخ", { exact: true }).fill("2027-01-04");
+  await page.getByLabel("تاريخ بدء العمل على الهدف", { exact: true }).fill("2027-01-04");
   await page.getByLabel("الوقت", { exact: true }).fill("17:30");
   await page.getByRole("button", { name: "حفظ الخطوة" }).click();
   const entry = page.getByRole("button", { name: /تصوير الغروب/ });

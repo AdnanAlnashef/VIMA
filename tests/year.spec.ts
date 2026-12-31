@@ -70,7 +70,7 @@ test("a shorter year previews exclusions and leaves a distant appointment untouc
   const field = (name: string) => page.getByLabel(name, { exact: true });
   await field("الهدف").fill("مشروع التخرّج");
   await field("الخطوة الأولى").fill("تسليم النموذج");
-  await field("التاريخ").fill("2028-11-19");
+  await field("تاريخ بدء العمل على الهدف").fill("2028-11-19");
   await field("الوقت").fill("11:45");
   await page.getByRole("button", { name: "حفظ الخطوة" }).tap();
   await expect(page.getByRole("status")).toBeVisible();

@@ -268,7 +268,7 @@ test("moving today's step out of view returns focus to Today", async ({page}) =>
   await saveDrawing(page);
   await page.getByText("رسم منظر").tap();
   await button(page, "تعديل الخطوة").tap();
-  await page.getByRole("dialog").getByLabel("التاريخ", {exact:true}).fill("2027-06-06");
+  await page.getByRole("dialog").getByLabel("تاريخ بدء العمل على الهدف", {exact:true}).fill("2027-06-06");
   await button(page, "حفظ التعديل").tap();
   await expect(page.getByRole("heading", {name:"اليوم"})).toBeFocused();
   await button(page, "التقويم").tap();
