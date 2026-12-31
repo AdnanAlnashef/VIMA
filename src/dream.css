@@ -1,0 +1,18 @@
+.dream-fields { margin-block:8px }
+.dream-toggle,.dream-options button { min-height:48px; color:var(--accent); font-size:.9rem; font-weight:560; border-radius:14px; padding:6px 12px }
+.dream-toggle { display:flex; align-items:center; gap:9px; background:var(--wash) }
+.dream-fields label { margin-top:12px }
+.dream-options { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px }
+.dream-options button { background:var(--paper); border:1px solid var(--line); max-width:100%; overflow-wrap:anywhere }
+.dream-options button[aria-pressed=true] { background:var(--accent); color:var(--on) }
+.dream-fields small { display:block; font-size:.82rem; margin-top:6px; color:var(--muted) }
+.dream-fields input { min-width:0 }
+.dream-group { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; background:var(--wash); color:var(--accent); border-radius:24px; overflow-wrap:anywhere }
+.dream-group h2 { display:flex; gap:10px; align-items:center; margin:4px 5px 0; font-size:1.15rem }
+.dream-next { display:grid; padding:0 6px; font-size:.84rem }
+.dream-next strong { font-size:1rem; text-align:match-parent }
+.dream-group .step-card { color:var(--ink) }
+.goal-progress { display:flex; gap:6px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin:0 3px 14px; font-size:.84rem; color:var(--muted) }
+.goal-progress strong { color:var(--accent) }
+.goal-progress [role=meter] { flex:1 0 100%; background:var(--wash); height:7px; border-radius:8px }
+.goal-progress [role=meter] div { background:var(--accent); height:100%; border-radius:inherit }
