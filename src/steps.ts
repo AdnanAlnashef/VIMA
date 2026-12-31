@@ -5,6 +5,8 @@ export interface Step {
   time: string;
   // JPEG bytes keep the step and its image atomic, even in WebKit stores that reject Blobs.
   photo?: ArrayBuffer;
+  dream?: string;
+  goalProgress?: number;
 }
 
 export type Scheduled = Step & { id: number; completedAt?: string };

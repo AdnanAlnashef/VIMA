@@ -4,10 +4,11 @@ import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
 import { Completion, Tally, useCompletion } from "./Completion";
 import { loadSteps, localDay, type Scheduled } from "./steps";
-import { copy, dayLabel, timeLabel, type Language } from "./labels";
+import { copy, dayLabel } from "./labels";
 import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
 import { PlanningYear } from "./PlanningYear";
+import { DreamList, GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
@@ -19,10 +20,9 @@ import "./style.css";
 const destinations = ["today", "board", "add", "calendar", "harvest"] as const;
 type Destination = Exclude<typeof destinations[number], "add">;
 
-function When({ step, lang }: { step: Scheduled; lang: Language }) {
-  return <time dateTime={step.date + "T" + step.time}>
-    {dayLabel(step.date, lang)} · {timeLabel(step.time, lang)}
-  </time>;
+function localMinute() {
+  const now = new Date();
+  return localDay(now) + "T" + now.toTimeString().slice(0,5);
 }
 
 function App() {
@@ -34,7 +34,8 @@ function App() {
   const [active, setActive] = useState<Destination>("today");
   const [steps, setSteps] = useState<Scheduled[]>();
   const [unavailable, setUnavailable] = useState(false);
-  const [today, setToday] = useState(localDay);
+  const [now, setNow] = useState(localMinute);
+  const today = now.slice(0,10);
   const [creatingStep, setCreatingStep] = useState(false);
   const [detail, setDetail] = useState<Scheduled>();
   const [saved, setSaved] = useState<false | "new" | "changed">(false);
@@ -51,12 +52,12 @@ function App() {
   }
   useEffect(() => {
     refresh();
-    const updateDay = () => setToday(localDay());
-    const timer = window.setInterval(updateDay, 15000);
-    window.addEventListener("focus", updateDay);
+    const updateClock = () => setNow(localMinute());
+    const timer = window.setInterval(updateClock, 15000);
+    window.addEventListener("focus", updateClock);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("focus", updateDay);
+      window.removeEventListener("focus", updateClock);
     };
   }, []);
 
@@ -81,7 +82,7 @@ function App() {
   function onSave(step: Scheduled) {
     setSteps(prev => [...(prev ?? []), step]);
     const date = localDay();
-    setToday(date);
+    setNow(localMinute());
     navigate(step.date === date ? "today" : "board");
     setSaved("new");
   }
@@ -90,6 +91,31 @@ function App() {
   const visible = (steps ?? []).filter(step =>
     (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  function card(step: Scheduled) {
+    return (
+      <div key={step.id} className="step-card">
+        <button disabled={completion.busy === step.id} className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
+          trigger.current = e.currentTarget;
+          setDetail(step);
+          modal.current?.showModal();
+        }}>
+          {board && step.photo && <DreamPhoto image={step.photo} lang={lang} />}
+          <Icon name={board ? "goal" : "clock"} />
+          <span id={"step-action-" + step.id}>
+            <bdi>{board ? step.action : step.goal}</bdi>
+            <strong dir="auto">{board ? step.goal : step.action}</strong>
+            <When step={step} lang={lang} />
+          </span>
+          <Icon name="arrow" />
+        </button>
+        {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
+        <Completion lang={lang} step={step} state={completion} onChange={() => {
+          setSaved(false);
+          completion.change(step, active === "harvest");
+        }}/>
+      </div>
+    );
+  }
   const empty = { board: text.noPlans, today: text.noToday, calendar: text.noEvents, harvest: text.noHarvest };
   return <>
     <header>
@@ -113,7 +139,7 @@ function App() {
         </div>}
         {steps && <div hidden={!showForm}>
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
-          <Editor lang={lang} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
+          <Editor lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
@@ -125,30 +151,12 @@ function App() {
             {active !== "harvest" && <button className="primary" onClick={add}>
               <Icon name="add" />{text.newGoal}</button>}
           </div> : <div className="entries">
-            {visible.map((step, index) => <div key={step.id}>
-              {active === "calendar" && visible[index - 1]?.date !== step.date &&
-                <h2>{dayLabel(step.date, lang, true)}</h2>}
-              <div className="step-card">
-              <button disabled={completion.busy === step.id} className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
-                trigger.current = e.currentTarget;
-                setDetail(step);
-                modal.current?.showModal();
-              }}>
-                {board && step.photo && <DreamPhoto image={step.photo} lang={lang} />}
-                <Icon name={board ? "goal" : "clock"} />
-                <span id={"step-action-" + step.id}>
-                  <bdi>{board ? step.action : step.goal}</bdi>
-                  <strong dir="auto">{board ? step.goal : step.action}</strong>
-                  <When step={step} lang={lang} />
-                </span>
-                <Icon name="arrow" />
-              </button>
-              <Completion lang={lang} step={step} state={completion} onChange={() => {
-                setSaved(false);
-                completion.change(step, active === "harvest");
-              }}/>
-              </div>
-            </div>)}
+            {board ? <DreamList now={now} steps={visible} lang={lang}>{card}</DreamList> :
+              visible.map((step, index) => <div key={step.id}>
+                {active === "calendar" && visible[index - 1]?.date !== step.date &&
+                  <h2>{dayLabel(step.date, lang, true)}</h2>}
+                {card(step)}
+              </div>)}
           </div>}
         </>}
       </div>
@@ -163,7 +171,7 @@ function App() {
     }}>
       {detail && (editingStep ? <>
         <h2 id="details-title">{text.edit}</h2>
-        <Editor lang={lang} initial={detail} cancel={() => setEditingStep(false)} onSave={updated => {
+        <Editor lang={lang} steps={steps ?? []} initial={detail} cancel={() => setEditingStep(false)} onSave={updated => {
           // Close only after the list reflects the new date, so focus never returns to a removed row.
           flushSync(() => setSteps(items => items?.map(item => item.id === updated.id ? updated : item)));
           modal.current?.close();

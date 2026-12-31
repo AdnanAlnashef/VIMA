@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { DreamFields, estimateValue } from "./Dream";
 import { PhotoPicker } from "./PhotoPicker";
 import { Icon } from "./icons";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
@@ -10,22 +11,24 @@ function defaultStep(): Step {
   return { goal: "", action: "", date: localDay(next), time: String(next.getHours()).padStart(2, "0") + ":00" };
 }
 
-type Field = keyof Omit<Step, "photo">;
+type Field = "goal" | "action" | "date" | "time";
 
 type Props = {
   lang: Language;
   initial?: Scheduled;
+  steps: Scheduled[];
   active?: boolean;
   onSave: (step: Scheduled) => void;
   cancel?: () => void;
 };
 
-export function Editor({ lang, initial, active = true, onSave, cancel }: Props) {
+export function Editor({ lang, steps, initial, active = true, onSave, cancel }: Props) {
   const text = copy[lang];
   const [draft, setDraft] = useState<Step | undefined>(initial);
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
-  const [error, setError] = useState<Field | "storage">();
+  const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
+  const [error, setError] = useState<Field | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -45,18 +48,22 @@ export function Editor({ lang, initial, active = true, onSave, cancel }: Props) 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving.current || preparing) return;
-    for (const name of ["goal", "action", "date", "time"] as const) {
-      if (!values[name].trim()) {
-        setError(name);
-        event.currentTarget.querySelector<HTMLInputElement>("[name=" + name + "]")?.focus();
-        return;
-      }
+    const dream = values.dream?.trim().normalize();
+    const goalProgress = estimateValue(estimate ?? "");
+    const required = ["goal", "action", "date", "time"] as const;
+    const invalid = required.find(name => !values[name].trim()) ??
+      (dream === "" ? "dream" : Number.isNaN(goalProgress) ? "estimate" : undefined);
+    if (invalid) {
+      setError(invalid);
+      event.currentTarget.querySelector<HTMLInputElement>("[name=" + invalid + "]")?.focus();
+      return;
     }
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, goal: values.goal.trim(), action: values.action.trim() }, initial?.id);
+      const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, initial?.id);
       setDraft(undefined);
+      setEstimate(undefined);
       setError(undefined);
       onSave(result);
     } catch {
@@ -77,6 +84,15 @@ export function Editor({ lang, initial, active = true, onSave, cancel }: Props) 
         <input autoFocus={!!initial} id={field("goal")} dir="auto" placeholder={text.goalHint} {...input("goal")} />
       </div>
       {warning("goal")}
+      <DreamFields lang={lang} steps={steps} name={values.dream} value={estimate} error={error}
+        onName={dream=>{
+          setDraft({...values,dream});
+          if (error === "dream" || error === "estimate" || error === "storage") setError(undefined);
+        }}
+        onValue={value=>{
+          setEstimate(value);
+          if (error === "estimate" || error === "storage") setError(undefined);
+        }}/>
       {active && <PhotoPicker lang={lang} value={values.photo} preparing={preparing} setPreparing={setPreparing}
         onChange={photo => { setDraft({ ...values, photo }); if (error === "storage") setError(undefined); }} />}
       <label htmlFor={field("action")}>{text.step}</label>
@@ -106,6 +122,7 @@ export function Editor({ lang, initial, active = true, onSave, cancel }: Props) 
       <button className="primary" disabled={preparing}><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
       {cancel && <button className="cancel" type="button" onClick={() => {
         setDraft(undefined);
+        setEstimate(undefined);
         setError(undefined);
         cancel();
       }}>{text.cancel}</button>}
