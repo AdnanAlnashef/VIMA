@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { useState, useRef, useEffect } from "react";
 import "@fontsource-variable/readex-pro";
+import { Completion, Tally, useCompletion } from "./Completion";
 import { loadSteps, localDay, type Scheduled } from "./steps";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
 import { Offline } from "./Offline";
@@ -42,6 +43,8 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const completion = useCompletion(steps, setSteps, heading, lang);
+
   function refresh() {
     setUnavailable(false);
     loadSteps().then(setSteps, () => setUnavailable(true));
@@ -60,6 +63,7 @@ function App() {
   const first = active === "today" && steps?.length === 0;
   const showForm = first || creatingStep;
   function navigate(section: Destination) {
+    completion.reset();
     setActive(section);
     setSaved(false);
     setCreatingStep(false);
@@ -67,6 +71,7 @@ function App() {
   }
 
   function add() {
+    completion.reset();
     setSaved(false);
     // Focus inside the original tap, never after typing has moved to another field.
     flushSync(() => setCreatingStep(!first));
@@ -83,7 +88,7 @@ function App() {
 
   const board = active === "board";
   const visible = (steps ?? []).filter(step =>
-    active !== "harvest" && (active !== "today" || step.date === today));
+    (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const empty = { board: text.noPlans, today: text.noToday, calendar: text.noEvents, harvest: text.noHarvest };
   return <>
@@ -113,6 +118,8 @@ function App() {
         </div>}
         {steps && !showForm && <>
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
+          {visible.length > 0 && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
+          <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
           {visible.length === 0 ? <div className="empty">
             <Icon name={active} /><p>{empty[active]}</p>
             {active !== "harvest" && <button className="primary" onClick={add}>
@@ -121,20 +128,26 @@ function App() {
             {visible.map((step, index) => <div key={step.id}>
               {active === "calendar" && visible[index - 1]?.date !== step.date &&
                 <h2>{dayLabel(step.date, lang, true)}</h2>}
-              <button className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
+              <div className="step-card">
+              <button disabled={completion.busy === step.id} className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
                 trigger.current = e.currentTarget;
                 setDetail(step);
                 modal.current?.showModal();
               }}>
                 {board && step.photo && <DreamPhoto image={step.photo} lang={lang} />}
                 <Icon name={board ? "goal" : "clock"} />
-                <span>
+                <span id={"step-action-" + step.id}>
                   <bdi>{board ? step.action : step.goal}</bdi>
                   <strong dir="auto">{board ? step.goal : step.action}</strong>
                   <When step={step} lang={lang} />
                 </span>
                 <Icon name="arrow" />
               </button>
+              <Completion lang={lang} step={step} state={completion} onChange={() => {
+                setSaved(false);
+                completion.change(step, active === "harvest");
+              }}/>
+              </div>
             </div>)}
           </div>}
         </>}
