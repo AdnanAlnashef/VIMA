@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView browser;
+    private PhotoChooser photos;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -31,6 +32,8 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         browser.setWebViewClient(new LocalPlan());
+        photos = new PhotoChooser(this);
+        browser.setWebChromeClient(photos);
         FrameLayout root = new FrameLayout(this);
         root.addView(browser);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -91,7 +94,13 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PhotoChooser.REQUEST) photos.finish(resultCode, data);
+    }
+
     @Override protected void onDestroy() {
+        photos.dispose();
         browser.destroy();
         super.onDestroy();
     }

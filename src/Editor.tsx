@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { PhotoPicker } from "./PhotoPicker";
 import { Icon } from "./icons";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
 import { localDay, schedule, type Scheduled, type Step } from "./steps";
@@ -9,23 +10,27 @@ function defaultStep(): Step {
   return { goal: "", action: "", date: localDay(next), time: String(next.getHours()).padStart(2, "0") + ":00" };
 }
 
+type Field = keyof Omit<Step, "photo">;
+
 type Props = {
   lang: Language;
   initial?: Scheduled;
+  active?: boolean;
   onSave: (step: Scheduled) => void;
   cancel?: () => void;
 };
 
-export function Editor({ lang, initial, onSave, cancel }: Props) {
+export function Editor({ lang, initial, active = true, onSave, cancel }: Props) {
   const text = copy[lang];
   const [draft, setDraft] = useState<Step | undefined>(initial);
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
-  const [error, setError] = useState<keyof Step | "storage">();
+  const [error, setError] = useState<Field | "storage">();
+  const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
 
-  function input(name: keyof Step) {
+  function input(name: Field) {
     return {
       name, value: values[name], required: true,
       "aria-invalid": name === error,
@@ -39,7 +44,7 @@ export function Editor({ lang, initial, onSave, cancel }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current) return;
+    if (saving.current || preparing) return;
     for (const name of ["goal", "action", "date", "time"] as const) {
       if (!values[name].trim()) {
         setError(name);
@@ -62,7 +67,7 @@ export function Editor({ lang, initial, onSave, cancel }: Props) {
     }
   }
 
-  const warning = (key: keyof Step) => error === key &&
+  const warning = (key: Field) => error === key &&
     <span role="alert" id={field("entry-error")}>{text.required}</span>;
 
   return <form noValidate onSubmit={submit}>
@@ -72,6 +77,8 @@ export function Editor({ lang, initial, onSave, cancel }: Props) {
         <input autoFocus={!!initial} id={field("goal")} dir="auto" placeholder={text.goalHint} {...input("goal")} />
       </div>
       {warning("goal")}
+      {active && <PhotoPicker lang={lang} value={values.photo} preparing={preparing} setPreparing={setPreparing}
+        onChange={photo => { setDraft({ ...values, photo }); if (error === "storage") setError(undefined); }} />}
       <label htmlFor={field("action")}>{text.step}</label>
       <div className="field"><Icon name="step" />
         <input id={field("action")} dir="auto" placeholder={text.stepHint} {...input("action")} />
@@ -96,7 +103,7 @@ export function Editor({ lang, initial, onSave, cancel }: Props) {
         </div>
       </div>
       {error === "storage" && <p role="alert">{text.failed}</p>}
-      <button className="primary"><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
+      <button className="primary" disabled={preparing}><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
       {cancel && <button className="cancel" type="button" onClick={() => {
         setDraft(undefined);
         setError(undefined);

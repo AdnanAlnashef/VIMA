@@ -7,6 +7,7 @@ import { copy, dayLabel, timeLabel, type Language } from "./labels";
 import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
 import { PlanningYear } from "./PlanningYear";
+import { DreamPhoto } from "./PhotoPicker";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { useKeyboardVisible } from "./useKeyboardVisible";
@@ -107,7 +108,7 @@ function App() {
         </div>}
         {steps && <div hidden={!showForm}>
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
-          <Editor lang={lang} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
+          <Editor lang={lang} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
@@ -120,11 +121,12 @@ function App() {
             {visible.map((step, index) => <div key={step.id}>
               {active === "calendar" && visible[index - 1]?.date !== step.date &&
                 <h2>{dayLabel(step.date, lang, true)}</h2>}
-              <button className="entry" onClick={e => {
+              <button className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
                 trigger.current = e.currentTarget;
                 setDetail(step);
                 modal.current?.showModal();
               }}>
+                {board && step.photo && <DreamPhoto image={step.photo} lang={lang} />}
                 <Icon name={board ? "goal" : "clock"} />
                 <span>
                   <bdi>{board ? step.action : step.goal}</bdi>
@@ -139,7 +141,8 @@ function App() {
       </div>
       {import.meta.env.PROD && steps && <Offline lang={lang} />}
     </main>
-    <dialog ref={modal} aria-labelledby="details-title" onClose={() => {
+    <dialog ref={modal} aria-labelledby="details-title" onClose={event => {
+      if (event.target !== event.currentTarget) return;
       setEditingStep(false);
       setDetail(undefined);
       if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
@@ -155,6 +158,7 @@ function App() {
         }} />
       </> : <>
         <h2 id="details-title">{text.details}</h2>
+        {detail.photo && <DreamPhoto image={detail.photo} lang={lang} />}
         <dl>
           <dt>{text.goal}</dt><dd dir="auto">{detail.goal}</dd>
           <dt>{text.step}</dt><dd dir="auto">{detail.action}</dd>
