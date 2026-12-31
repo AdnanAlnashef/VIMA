@@ -1,0 +1,253 @@
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { useState, useRef, useEffect } from "react";
+import "@fontsource-variable/readex-pro";
+import { Completion, Tally, useCompletion } from "./Completion";
+import { PrivateShelf, VisibilityAction, privacy } from "./Privacy";
+import { publicSteps, sameDream, loadSteps, localDay, type Scheduled } from "./steps";
+import { copy, dayLabel } from "./labels";
+import { Offline } from "./Offline";
+import { GoalDemo } from "./GoalDemo";
+import { PlanningYear } from "./PlanningYear";
+import { TodayCover, PinControl, todayPlan } from "./Today";
+import { Board } from "./Board";
+import { GoalProgress, When } from "./Dream";
+import { DreamPhoto } from "./PhotoPicker";
+import { Editor } from "./Editor";
+import { Icon, Wordmark } from "./icons";
+import { useKeyboardVisible } from "./useKeyboardVisible";
+import { FirstChoice, SupportDialog, savedMessage, type Address } from "./Support";
+import { Display, useDisplay } from "./Display";
+import "./style.css";
+
+const destinations = ["today", "board", "add", "calendar", "harvest"] as const;
+type Destination = Exclude<typeof destinations[number], "add">;
+
+function localMinute() {
+  const now = new Date();
+  return localDay(now) + "T" + now.toTimeString().slice(0,5);
+}
+
+function App() {
+  const keyboardVisible = useKeyboardVisible();
+  const display = useDisplay();
+  const [support, openSupport] = useState<Address>();
+  const { lang } = display;
+  const text = copy[lang];
+  const [active, setActive] = useState<Destination>("today");
+  const [allSteps, setAllSteps] = useState<Scheduled[]>();
+  const steps = allSteps && publicSteps(allSteps);
+  const [notice, setNotice] = useState<"hidden"|"visible">();
+  const channel = useRef<BroadcastChannel>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [now, setNow] = useState(localMinute);
+  const today = now.slice(0,10);
+  const [creatingStep, setCreatingStep] = useState(false);
+  const [detail, setDetail] = useState<Scheduled>();
+  const [saved, setSaved] = useState<false | "new" | "changed">(false);
+  const [editingStep, setEditingStep] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const pin = steps?.find(row=>row.pinned);
+  const completion = useCompletion(allSteps, setAllSteps, heading, lang);
+
+  function clearView() {
+    modal.current?.close();
+    setDetail(undefined);
+    setSaved(false);
+    setNotice(undefined);
+    completion.reset();
+  }
+
+  function refresh() {
+    setUnavailable(false);
+    loadSteps().then(setAllSteps, () => setUnavailable(true));
+  }
+  useEffect(() => {
+    refresh();
+    function invalidate() {
+      clearView();
+      // Keep the add editor mounted while removing stale views and suggestions.
+      setAllSteps([]);
+      refresh();
+    }
+    const resume = (e:PageTransitionEvent)=>{if(e.persisted) invalidate();};
+    window.addEventListener("pageshow",resume);
+    if (typeof BroadcastChannel !== "undefined") {
+      channel.current = new BroadcastChannel("vima-privacy");
+      channel.current.onmessage = invalidate;
+    }
+    const updateClock = () => setNow(localMinute());
+    const timer = window.setInterval(updateClock, 15000);
+    window.addEventListener("focus", updateClock);
+    return () => {
+      channel.current?.close();
+      window.removeEventListener("pageshow",resume);
+      clearInterval(timer);
+      window.removeEventListener("focus", updateClock);
+    };
+  }, []);
+
+  const first = active === "today" && allSteps?.length === 0;
+  const showForm = first || creatingStep;
+  function navigate(section: Destination) {
+    completion.reset();
+    setNotice(undefined);
+    setActive(section);
+    setSaved(false);
+    setCreatingStep(false);
+    window.scrollTo(0, 0);
+  }
+
+  function add() {
+    completion.reset();
+    setNotice(undefined);
+    setSaved(false);
+    // Focus inside the original tap, never after typing has moved to another field.
+    flushSync(() => setCreatingStep(!first));
+    document.getElementById("goal")?.focus();
+  }
+
+  function changed(rows:Scheduled[], hide:boolean) {
+    clearView();
+    setAllSteps(rows);
+    setNotice(hide ? "hidden" : "visible");
+    channel.current?.postMessage("refresh");
+    requestAnimationFrame(()=>heading.current?.focus());
+  }
+
+  function onSave(step: Scheduled, rows:Scheduled[]) {
+    setAllSteps(rows);
+    const date = localDay();
+    setNow(localMinute());
+    navigate(step.date === date ? "today" : "board");
+    if(step.isPrivate) changed(rows,true);
+    else setSaved("new");
+  }
+
+  const board = active === "board";
+  const visible = (steps ?? []).filter(step =>
+    (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
+  visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const day = active==="today" && !showForm && !!steps;
+  const plan = todayPlan(visible,now,lang);
+  function card(step: Scheduled) {
+    return (
+      <div key={step.id} className={"step-card"+(day && plan.priority===step?" priority":"")}>
+        <button disabled={completion.busy === step.id} className={board && step.photo ? "entry pictured" : "entry"} onClick={e => {
+          trigger.current = e.currentTarget;
+          setDetail(step);
+          modal.current?.showModal();
+        }}>
+          {board && step.photo && <DreamPhoto image={step.photo} lang={lang} framed />}
+          <Icon name={board ? "goal" : "clock"} />
+          <span id={"step-action-" + step.id}>
+            {day && <span className="day-status">{plan.label(step)}</span>}
+            <bdi>{board ? step.action : step.goal}</bdi>
+            <strong dir="auto">{board ? step.goal : step.action}</strong>
+            <When step={step} lang={lang} />
+          </span>
+          <Icon name="arrow" />
+        </button>
+        {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
+        <Completion lang={lang} step={step} state={completion} onChange={() => {
+          setSaved(false);
+          completion.change(step, active === "harvest");
+        }}/>
+      </div>
+    );
+  }
+  const empty = { board: text.noPlans, today: text.noToday, calendar: text.noEvents, harvest: text.noHarvest };
+  return <>
+    <header>
+      <Wordmark />
+      <PlanningYear today={today} lang={lang} steps={steps} retry={unavailable ? refresh : undefined} />
+      <div className="tools">
+        <button className="tune" aria-haspopup="dialog" aria-label={text.support} title={text.support}
+          onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
+        <Display display={display} />
+      </div>
+    </header>
+    {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
+    <main className={board && !showForm && visible.length ? "vision" : undefined}>
+      {day ? <TodayCover plan={plan} pin={pin} steps={steps} heading={heading} lang={lang}
+        openBoard={()=>navigate("board")}/> : <div className="cover">
+        {showForm && <GoalDemo lang={lang} />}
+        <h1 ref={heading} tabIndex={-1}>{first ? text.hero : creatingStep ? text.title : text[active]}</h1>
+      </div>}
+      <div className="content">
+        {unavailable && <div role="alert">{text.unavailable}
+          <button className="primary" onClick={refresh}>{text.retry}</button>
+        </div>}
+        {steps && <div hidden={!showForm}>
+          {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
+          <Editor lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
+          <p className="privacy">{text.privacy}</p>
+        </div>}
+        {steps && !showForm && <>
+          {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
+          {board && <PrivateShelf lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
+          {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
+          {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
+          <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
+          {visible.length === 0 ? day ? null : <div className="empty">
+            <Icon name={active} /><p>{board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>
+            {active !== "harvest" && <button className="primary" onClick={add}>
+              <Icon name="add" />{text.newGoal}</button>}
+          </div> : <div className="entries">
+            {board ? <Board now={now} steps={visible} lang={lang}>{card}</Board> :
+              visible.map((step, index) => <div key={step.id}>
+                {active === "calendar" && visible[index - 1]?.date !== step.date &&
+                  <h2>{dayLabel(step.date, lang, true)}</h2>}
+                {card(step)}
+              </div>)}
+          </div>}
+        </>}
+      </div>
+      {import.meta.env.PROD && steps && <Offline lang={lang} />}
+    </main>
+    <dialog ref={modal} aria-labelledby="details-title" onClose={event => {
+      if (event.target !== event.currentTarget) return;
+      setEditingStep(false);
+      setDetail(undefined);
+      if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
+      else heading.current?.focus();
+    }}>
+      {detail && (editingStep ? <>
+        <h2 id="details-title">{text.edit}</h2>
+        <Editor lang={lang} steps={steps ?? []} initial={detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
+          if(updated.isPrivate) return changed(rows,true);
+          // Close only after the list reflects the new date, so focus never returns to a removed row.
+          flushSync(() => setAllSteps(rows));
+          modal.current?.close();
+          setSaved("changed");
+        }} />
+      </> : <>
+        <h2 id="details-title">{text.details}</h2>
+        {detail.photo && <DreamPhoto image={detail.photo} lang={lang} />}
+        <dl>
+          <dt>{text.goal}</dt><dd dir="auto">{detail.goal}</dd>
+          <dt>{text.step}</dt><dd dir="auto">{detail.action}</dd>
+          <dt>{text.date}</dt><dd><When step={detail} lang={lang} /></dd>
+        </dl>
+        <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
+          <Icon name="edit"/>{text.edit}
+        </button>
+        <PinControl lang={lang} step={steps?.find(row=>row.id===detail.id) ?? detail} update={setAllSteps}/>
+        <VisibilityAction lang={lang} steps={steps?.filter(row=>sameDream(row,detail)) ?? []} hide changed={changed}/>
+        <button className="cancel" onClick={() => modal.current?.close()}>{text.close}</button>
+      </>)}
+    </dialog>
+    <nav hidden={keyboardVisible} aria-label={text.nav}>
+      {destinations.map(name => <button key={name} disabled={name === "add" && !steps}
+        aria-current={active === name ? "page" : undefined}
+        onClick={() => name === "add" ? add() : navigate(name)}>
+        <span><Icon name={name} /></span>{text[name]}
+      </button>)}
+    </nav>
+  </>;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);
