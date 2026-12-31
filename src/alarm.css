@@ -2,7 +2,7 @@
 .alarm-choice button { display:flex; align-items:center; gap:8px; width:100%; min-height:48px; color:var(--accent); text-align:start; font-weight:600; padding:6px 0 }
 .alarm-choice [role=status] { font-size:.9rem; line-height:1.55; padding-bottom:6px }
 .alarm-choice p { margin:4px 0 }
-.alarm-choice [role=switch] span { flex:none; margin-inline-start:auto; width:42px; padding:3px; border:2px solid currentColor; border-radius:24px }
-.alarm-choice [role=switch] span::after { content:""; display:block; width:16px; height:16px; background:currentColor; border-radius:50% }
-.alarm-choice [aria-checked=true] span { background:var(--accent); border-color:var(--accent) }
-.alarm-choice [aria-checked=true] span::after { margin-inline-start:auto; background:var(--paper) }
+:is(.alarm-choice,.quiet-hours) [role=switch] span { flex:none; margin-inline-start:auto; width:42px; padding:3px; border:2px solid currentColor; border-radius:24px }
+:is(.alarm-choice,.quiet-hours) [role=switch] span::after { content:""; display:block; width:16px; height:16px; background:currentColor; border-radius:50% }
+:is(.alarm-choice,.quiet-hours) [aria-checked=true] span { background:var(--accent); border-color:var(--accent) }
+:is(.alarm-choice,.quiet-hours) [aria-checked=true] span::after { margin-inline-start:auto; background:var(--paper) }

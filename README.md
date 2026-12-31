@@ -95,3 +95,4 @@ npm run build
 - [26 · تذكير داخلي وتأجيل مستقل عن الموعد](docs/implementation/26-remind.md)
 - [27 · إشعارات أندرويد بعد إغلاق التطبيق](docs/implementation/27-android.md)
 - [28 · منبّه صوتي لموعد مختار](docs/implementation/28-alarm.md)
+- [29 · ساعات الهدوء وتجميع التنبيهات](docs/implementation/29-quiet.md)

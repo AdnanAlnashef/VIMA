@@ -71,6 +71,10 @@ function App() {
   const android=useAndroidAlerts(allSteps,lang,today,setAllSteps);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
 
+  useEffect(()=>{
+    if(android.summary && !document.querySelector("dialog[open]") && !creatingStep)navigate("today");
+  },[android.summary]);
+
   function clearView() {
     modal.current?.close();
     setDetail(undefined);
@@ -241,6 +245,7 @@ function App() {
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && android.panel}
+          {active==="calendar" && android.quiet}
           {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
           {active==="calendar" && <TemporaryPlan lang={lang} now={now} saved={(rows,first)=>{
             setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");

@@ -1,3 +1,4 @@
+import {QuietHours,readOptions,notificationPlan} from "./QuietHours";
 import {useEffect,useRef,useState} from "react";
 import {changeReminder,loadSteps,reviewStep,type Scheduled} from "./steps";
 import {datesFrom,sessions,weekOf} from "./weeks";
@@ -19,7 +20,8 @@ declare global {
 }
 
 function schedule(rows:Scheduled[],today:string){
-  return rows.flatMap(row=>{
+  const counts=new Map<string,number>();
+  const slots=rows.flatMap(row=>{
     const weeks=new Set<string>();
     const start=weekOf(row.date>today?row.date:today);
     for(let i=0;i<(row.weekly?14:1);i++) weeks.add(datesFrom(start,i*7));
@@ -31,17 +33,23 @@ function schedule(rows:Scheduled[],today:string){
     return [...weeks].flatMap(week=>sessions(row,week))
       .flatMap(slot=>{
         const {date,time,isPrivate,goal,action}=slot;
+        if(slot.completedAt || slot.skippedAt)return [];
+        if(date>=today)counts.set(date,(counts.get(date)??0)+1);
         const state=row.reminders?.[date];
         const delayed=state?.time===time;
         const at=delayed?state.wake:Date.parse(date+"T"+time);
-        if(!at || (date<today && (!delayed || (state.until??"")<today)) || slot.completedAt || slot.skippedAt)return [];
+        if(!at || (date<today && (!delayed || (state.until??"")<today)))return [];
         return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body:action})}];
       });
   });
+  return {slots,counts};
 }
 
 export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:string,update:(rows:Scheduled[])=>void){
   const bridge=window.VimaAlerts;
+  const [options,save]=useState(readOptions);
+  const [summary,showSummary]=useState("");
+  const [applied,acknowledge]=useState(options);
   const [mode,setMode]=useState<Mode>("off");
   const [expanded,toggle]=useState(false);
   const [requested,request]=useState<{slot:Scheduled;token:string}>();
@@ -63,10 +71,10 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
     fail(false);
     const events:Action[]=JSON.parse(bridge.events());
     if(!events.length){
-      if(status==="on" && !bridge.sync(JSON.stringify({ar,items:schedule(rows,today).filter(item=>regular || item.alarm)}))){
+      if(status==="on" && !bridge.sync(JSON.stringify({ar,...notificationPlan(options,schedule(rows,today),regular)}))){
         if(bridge.events()!=="[]")refresh(n=>n+1);
         else fail(true);
-      }
+      }else acknowledge(options);
       return;
     }
     running.current=true;
@@ -74,6 +82,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
       let fresh=await loadSteps();
       for(const event of events){
         const [id,date,time]=event.key.split("|");
+        if(id==="summary" && event.type==="open")showSummary(event.token);
         const row=fresh.find(r=>r.id===Number(id));
         const slot=row && occurrence(row,date);
         if(slot && slot.date===date && slot.time===time && !!slot.isPrivate===event.hidden &&
@@ -90,7 +99,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
       refresh(n=>n+1);
     }
     void consume().catch(()=>fail(true)).finally(()=>{running.current=false;});
-  },[bridge,rows,revision,ar,today,update,regular]);
+  },[bridge,rows,revision,ar,today,update,regular,options]);
   const panel=bridge && <div className="time-allocation android-alerts">
     <button className="availability-toggle" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>
       <Icon name="bell"/>{ar?"إشعارات أندرويد":"Android notifications"}<Icon name="down"/>
@@ -114,5 +123,6 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
     </div>}
     {failed && <button onClick={()=>refresh(n=>n+1)}>{ar?"تعذّرت مزامنة الإشعارات. أعد المحاولة":"Notification sync failed. Retry"}</button>}
   </div>;
-  return {panel,requested};
+  const quiet=bridge && <QuietHours lang={lang} options={options} save={save} failed={failed} applied={applied===options} available={mode==="on" && regular}/>;
+  return {panel,requested,quiet,summary};
 }

@@ -104,6 +104,7 @@ public final class PlanAlerts extends BroadcastReceiver {
             JSONArray items=plan.getJSONArray("items");
             JSONObject old=new JSONObject(p.getString("plan","{\"items\":[]}"));
             JSONArray prior=old.getJSONArray("items");
+            java.util.Set<String> changed=new java.util.HashSet<>();
             java.util.Map<String,JSONObject> byKey=new java.util.HashMap<>();
             for(int i=0;i<prior.length();i++){
                 JSONObject item=prior.getJSONObject(i);
@@ -122,13 +123,22 @@ public final class PlanAlerts extends BroadcastReceiver {
                     byKey.remove(item.getString("key"));
                     item.put("token",before.getString("token"));
                     if(before.has("shown")) item.put("shown",true);
+                    if(before.has("batch")){
+                        String tag=before.getString("batch");
+                        item.put("batch",tag);
+                        if(before.optInt("summary")!=item.optInt("summary"))changed.add(tag);
+                    }
                 }else{
                     item.put("token",UUID.randomUUID().toString());
                     // Enabling notifications should not replay old appointments.
                     if(item.getLong("at")<now-60000) item.put("shown",true);
                 }
             }
-            for(JSONObject removed:byKey.values()) nm.cancel(removed.getString("token"),1);
+            for(JSONObject removed:byKey.values()){
+                if(removed.has("batch"))changed.add(removed.getString("batch"));
+                else nm.cancel(removed.getString("token"),1);
+            }
+            refreshDigests(c,plan,changed);
             if(!p.edit().putString("plan",plan.toString()).commit())return false;
             arm(c,plan);
             return true;
@@ -150,11 +160,117 @@ public final class PlanAlerts extends BroadcastReceiver {
         }
         return PendingIntent.getBroadcast(c,0,intent,FLAGS);
     }
-    private static void post(Context c,JSONObject item,boolean ar) throws JSONException {
+    // Check both the requested minute and delivery time: a late wakeup must not
+    // ring inside quiet hours or replay a suppressed reminder after they end.
+    static boolean quiet(JSONObject range,long instant) throws JSONException {
+        if(range==null)return false;
+        int start=range.getInt("start"),end=range.getInt("end");
+        java.time.LocalTime time=java.time.Instant.ofEpochMilli(instant)
+                .atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+        int minute=time.getHour()*60+time.getMinute();
+        return start<end ? minute>=start && minute<end : minute>=start || minute<end;
+    }
+
+    private static void dispatch(Context c,JSONObject plan,long now) throws JSONException {
+        JSONArray items=plan.getJSONArray("items");
+        JSONObject range=plan.optJSONObject("quiet");
+        boolean ar=plan.optBoolean("ar");
+        boolean silent=quiet(range,now);
+        boolean regular=regularEnabled(c);
+        JSONObject summary=null;
+        java.util.List<JSONObject> regularItems=new java.util.ArrayList<>();
+        for(int i=0;i<items.length();i++){
+            JSONObject item=items.getJSONObject(i);
+            long at=item.getLong("at");
+            if(item.has("shown") || at>now)continue;
+            item.put("shown",true);
+            boolean restricted=silent || quiet(range,at);
+            if(item.optBoolean("alarm")){
+                String status=alarmStatus(c,ar);
+                if(!"blocked".equals(status) && (!restricted || "ready".equals(status))){
+                    post(c,item,ar,true);
+                    continue;
+                }
+            }
+            if(restricted || !regular)continue;
+            if(item.has("summary")){
+                java.time.LocalDateTime local=java.time.Instant.ofEpochMilli(now)
+                        .atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
+                if(local.getHour()<12 && item.getString("key").equals("summary|"+local.toLocalDate())
+                        && item.getInt("summary")>0)summary=item;
+            }else{
+                regularItems.add(item);
+            }
+        }
+        // A digest never inherits a title or a single appointment's action buttons.
+        int count=regularItems.size();
+        if(summary!=null || count>1){
+            String batch=UUID.randomUUID().toString();
+            for(JSONObject member:regularItems)member.put("batch",batch);
+            if(summary!=null)summary.put("batch",batch);
+            digest(c,summary!=null?summary:regularItems.get(0),count,ar);
+        }else if(count==1)post(c,regularItems.get(0),ar,false);
+    }
+
+    // The notification tag belongs to the batch. Opening it uses a current member,
+    // so completing the first appointment does not cancel the remaining reminders.
+    private static void refreshDigests(Context c,JSONObject plan,java.util.Set<String> changed)
+            throws JSONException {
+        if(changed.isEmpty())return;
+        NotificationManager nm=c.getSystemService(NotificationManager.class);
+        JSONArray items=plan.getJSONArray("items");
+        for(android.service.notification.StatusBarNotification active:nm.getActiveNotifications()){
+            String tag=active.getTag();
+            if(!changed.contains(tag))continue;
+            JSONObject open=null;
+            int count=0;
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.getJSONObject(i);
+                if(!tag.equals(item.optString("batch")))continue;
+                if(!item.has("summary"))count++;
+                if(open==null || item.has("summary"))open=item;
+            }
+            if(open==null || !regularEnabled(c))nm.cancel(tag,1);
+            else digest(c,open,count,plan.getBoolean("ar"));
+        }
+    }
+
+
+    private static void digest(Context c,JSONObject item,int count,boolean ar) throws JSONException {
+        String token=item.getString("token");
+        boolean morning=item.has("summary");
+        java.text.NumberFormat numbers=java.text.NumberFormat.getIntegerInstance(
+                java.util.Locale.forLanguageTag(ar?"ar":"en"));
+        String title=morning?(ar?"ملخص الصباح":"Morning summary"):(ar?"تذكيرات الآن":"Reminders now");
+        String body=morning?(ar?"مواعيد اليوم المتبقية: ":"Pending today: ")+numbers.format(item.getInt("summary")):"";
+        if(count>0)body+=(morning?" · ":"")+(ar?"تذكيرات الآن: ":"Due reminders: ")+numbers.format(count);
+        Notification notification=new Notification.Builder(c,CHANNEL)
+                .setSmallIcon(c.getResources().getIdentifier("alert","drawable",c.getPackageName()))
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setContentTitle(title).setContentText(body)
+                .setAutoCancel(true).setOnlyAlertOnce(true)
+                .setContentIntent(action(c,token,"open")).build();
+        c.getSystemService(NotificationManager.class).notify(item.getString("batch"),1,notification);
+    }
+
+    private static void removeFromSummary(JSONArray items,JSONObject done) throws JSONException {
+        String date=done.getString("key").split("\\|")[1];
+        for(int i=0;i<items.length();i++){
+            JSONObject item=items.getJSONObject(i);
+            if(("summary|"+date).equals(item.getString("key")) && !item.has("shown")){
+                item.put("summary",Math.max(0,item.getInt("summary")-1));
+                return;
+            }
+        }
+    }
+
+
+    private static void post(Context c,JSONObject item,boolean ar,boolean alarm) throws JSONException {
         String token=item.getString("token");
         boolean hidden=item.getBoolean("hidden");
         PendingIntent open=action(c,token,"open");
-        boolean alarm=item.optBoolean("alarm") && !"blocked".equals(alarmStatus(c,ar));
+
         if(!alarm && !regularEnabled(c))return;
         Notification.Builder b=new Notification.Builder(c,alarm?ALARMS:CHANNEL)
                 .setSmallIcon(c.getResources().getIdentifier("alert","drawable",c.getPackageName()))
@@ -180,21 +296,18 @@ public final class PlanAlerts extends BroadcastReceiver {
             JSONArray items=plan.getJSONArray("items");
             JSONArray events=new JSONArray(p.getString("events","[]"));
             long now=System.currentTimeMillis();
-            for(int i=0;i<items.length();i++){
+            if(FIRE.equals(name))dispatch(c,plan,now);
+            else for(int i=0;i<items.length();i++){
                 JSONObject item=items.getJSONObject(i);
                 String token=item.getString("token");
-                if(FIRE.equals(name)){
-                    if(!item.has("shown") && item.getLong("at")<=now){
-                        post(c,item,plan.getBoolean("ar"));
-                        item.put("shown",true);
-                    }
-                }else if(intent.getData()!=null && token.equals(intent.getData().getLastPathSegment()) && item.has("shown")){
+                if(intent.getData()!=null && token.equals(intent.getData().getLastPathSegment()) && item.has("shown")){
                     if(!("open".equals(name)||"later".equals(name)||"dismiss".equals(name)||
                          ("done".equals(name)&&!item.getBoolean("hidden"))))return null;
                     JSONObject event=new JSONObject().put("key",item.getString("key")).put("type",name)
                             .put("when",now).put("hidden",item.getBoolean("hidden")).put("token",token);
+                    if("done".equals(name))removeFromSummary(items,item);
                     events.put(event);
-                    consumed=token;
+                    consumed=item.optString("batch",token);
                     boolean ar=plan.getBoolean("ar");
                     if("later".equals(name)) feedback=ar?"سنذكّرك بعد ١٥ دقيقة":"Snoozed for 15 minutes";
                     if("done".equals(name)) feedback=ar?"تم تسجيل الإنجاز":"Completion recorded";
