@@ -1,3 +1,4 @@
+import {BookDates} from "./BookDatesPanel";
 import {Editions} from "./Editions";
 import {AlarmChoice} from "./AlarmChoice";
 import { useEffect, useRef, useState } from "react";
@@ -177,6 +178,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
   return <>
     <h3 dir="auto">{steps[0].dream ?? words[lang].generic}</h3>
     <div className="sr-complete" aria-live="polite">{completion.notice}</div>
+    {steps.filter(s=>s.reading).map(s=><BookDates key={"dates"+s.id} step={s} lang={lang} saved={editionSaved}/>)}
     {steps.filter(s=>s.reading).map(s=><Editions key={s.id} step={s} lang={lang} saved={editionSaved}/>)}
     <Review rows={steps} now={now} lang={lang} saved={completion.saved}/>
     {weekly && <WeekStrip rows={steps} week={week} lang={lang}

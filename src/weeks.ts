@@ -30,6 +30,17 @@ export function sessions(row:Scheduled,week:string):Scheduled[]{
       list.push({...row,date,time:override?.time ?? row.time,duration:minutes(override?.minutes ?? pattern.minutes)});
     }
   }
+  const plan=row.reading?.plan;
+  if(row.reading){
+    for(const slot of list){
+      const recorded=row.records?.[slot.date]?.bookAction;
+      if(recorded){slot.action=recorded;continue;}
+      if(!plan || slot.date+"T"+slot.time<=plan.from)continue;
+      const index=plan.dates.findIndex(d=>d>=slot.date);
+      const book=index<0?plan.dates.length-1:index;
+      slot.action=row.reading.titles[book]??plan.placeholder+" "+(book+1);
+    }
+  }
   return list;
 }
 

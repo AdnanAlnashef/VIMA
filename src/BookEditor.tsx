@@ -37,9 +37,9 @@ function library():string[]{
   return saved;
 }
 type Reading=NonNullable<Step["reading"]>;
-export function BookProgress({lang,reading,details}:{lang:Language;reading:Reading;details?:boolean}){
+export function BookProgress({lang,reading,details,title}:{lang:Language;reading:Reading;details?:boolean;title?:string}){
   const t=words[lang],num=(n:number)=>n.toLocaleString(locales[lang]);
-  const current=reading.editions?.find(e=>e.title===reading.titles[0]);
+  const current=reading.editions?.find(e=>e.title===(title??reading.titles[0]));
   return <small className="book-progress">
     {!details && current && <span>{lang==="ar"?"تقدّم الكتاب":"Book progress"} · {editionPercent(current,lang)}</span>}
     {t.done} · {num(0)} {t.of} {num(reading.target)}
@@ -98,6 +98,9 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
       <bdi>{title}</bdi>
     </label>);
   }
+  const plan=initial?.reading?.plan;
+  const resetPlan=plan && (plan.dates.length!==target || first>plan.dates[0] ||
+    (pattern.until??"")<plan.end || initial.reading!.titles.some((title,i)=>titles[i]!==title));
   async function submit(event:FormEvent){
     event.preventDefault();
     if(busy)return;
@@ -112,7 +115,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
     }))return warn("late");
     lock(true);
     try{
-      const result=await schedule({goal:t.title,action:titles[0]??t.session,reading:{...initial?.reading,target,titles},date:first,time,
+      const result=await schedule({goal:t.title,action:titles[0]??t.session,reading:{...initial?.reading,target,titles,plan:resetPlan?undefined:plan},date:first,time,
         weekly:pattern,isPrivate:initial?.isPrivate},initial,chosen);
       onSave(result.step,result.rows);
     }catch(e){
@@ -156,6 +159,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
             exceptions:{...pattern.exceptions,[day]:{time,minutes:String(size)}}});warn("");
         }}/>}
       {error && !problem && <p role="alert" tabIndex={-1} ref={alert}>{error==="failed"?text.failed:t[error as keyof typeof t]}</p>}
+      {resetPlan && <p role="alert">{lang==="ar"?"سيُلغي الحفظ مواعيد الكتب غير المتوافقة. يمكنك اقتراح مواعيد جديدة بعد الحفظ.":"Saving clears incompatible book deadlines. You can propose new ones after saving."}</p>}
       <button type="submit" className="primary"><Icon name="check"/>{initial?text.saveEdit:t.save}</button>
       <button className="cancel" type="button" onClick={cancel}>{initial?text.cancel:t.back}</button>
     </fieldset>

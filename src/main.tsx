@@ -1,3 +1,4 @@
+import {BookDates} from "./BookDatesPanel";
 import {Editions} from "./Editions";
 import {BookProgress} from "./BookEditor";
 import {ExamChange} from "./ExamChangePanel";
@@ -192,7 +193,7 @@ function App() {
             <bdi>{board ? step.action : step.goal}</bdi>
             <strong dir="auto">{board ? step.goal : step.action}</strong>
             <When step={step} lang={lang} />
-            {step.reading && <BookProgress reading={step.reading} lang={lang}/>}
+            {step.reading && <BookProgress reading={step.reading} title={step.action} lang={lang}/>}
             {step.duration && step.university!=="submission" && <small>{durationLabel(step.duration,lang)}</small>}
           </span>
           <Icon name="arrow" />
@@ -215,6 +216,7 @@ function App() {
   }
   function editionSaved(row:Scheduled){
     setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,reading:row.reading}:r));
+    setDetail(current=>current?.id===row.id?sessions(row,weekOf(current.date)).find(s=>s.date===current.date)??current:current);
     channel.current?.postMessage("edition");
   }
   function linkedChanged(row:Scheduled){
@@ -335,6 +337,7 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
+        {detail.reading && <BookDates step={steps?.find(row=>row.id===detail.id)??detail} lang={lang} saved={editionSaved}/>}
         {detail.reading && <Editions step={steps?.find(row=>row.id===detail.id)??detail} lang={lang} saved={editionSaved}/>}
         <AlarmChoice slot={detail} now={now} lang={lang} saved={row=>{
           setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,alarms:row.alarms}:r));

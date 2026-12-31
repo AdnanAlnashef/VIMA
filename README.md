@@ -102,3 +102,4 @@ npm run build
 - [33 · تغيير الموعد الجامعي واسترجاع الأنشطة](docs/implementation/33-exam-change.md)
 - [34 · قالب قراءة ومكتبة عناوين محلية](docs/implementation/34-books.md)
 - [35 · تحديد الطبعة وموضع البداية](docs/implementation/35-edition.md)
+- [36 · مواعيد الكتب وتقدير وتيرة القراءة](docs/implementation/36-book-dates.md)

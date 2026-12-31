@@ -1,3 +1,4 @@
+import {readingWindow,validDates,type BookPlan} from "./bookDates";
 import {effectKey,revise,type Revision,type StudyEffect} from "./examChange";
 import {studyPlan,type StudyPreview} from "./study";
 import {occurrence,sameReminder,type AlertState} from "./reminderTimes";
@@ -15,7 +16,7 @@ export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
 export type Edition={title:string;pages:number;baseline:number;position:number};
 export interface Step {
-  reading?:{target:number;titles:string[];editions?:Edition[]};
+  reading?:{target:number;titles:string[];editions?:Edition[];plan?:BookPlan};
   studyFor?:number;
   university?:UniversityKind;
   temporary?:{first:string;last:string};
@@ -37,7 +38,7 @@ export interface Step {
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
 type TimingData={activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
-type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
+type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
   studyEffects?:Record<string,StudyEffect>;
@@ -119,7 +120,7 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     const {completedAt,recordedAt,localTimes,skippedAt,memory}=patch(session);
     const records={...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
-    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
+    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={bookAction:row.reading?session.action:undefined,activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -641,5 +642,16 @@ export function saveEdition(step:Scheduled,title:string,pages:number,baseline:nu
       throw new RangeError("Invalid book position");
     const entry:Edition={title,pages,baseline,position:baseline};
     return {...current,reading:{...reading,editions:[...editions.filter(e=>e.title!==title),entry]}};
+  });
+}
+
+export function approveBookDates(id:number,source:string,plan:Omit<BookPlan,"from">){
+  return updateStep(id,current=>{
+    const now=localMinuteOf(new Date().toISOString());
+    const window=readingWindow(current,now,plan.end);
+    if(!current.reading || !window || window.source!==source || !validDates(window,plan.dates))
+      throw new OutcomeConflict();
+    return {...current,reading:{...current.reading,plan:{...plan,
+      dates:[...window.elapsed,...plan.dates],from:current.reading.plan?.from??now}}};
   });
 }
