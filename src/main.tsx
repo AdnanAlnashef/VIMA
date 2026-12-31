@@ -1,3 +1,4 @@
+import {BookProgress} from "./BookEditor";
 import {ExamChange} from "./ExamChangePanel";
 import {StudyPlan} from "./StudyPlan";
 import {University,universityLabels} from "./University";
@@ -184,12 +185,13 @@ function App() {
           modal.current?.showModal();
         }}>
           {board && step.photo && <DreamPhoto image={step.photo} lang={lang} framed />}
-          <Icon name={step.university?"university":board ? "goal" : "clock"} />
+          <Icon name={step.reading?"books":step.university?"university":board ? "goal" : "clock"} />
           <span id={stepActionId(step)}>
             {day && <span className="day-status">{plan.label(step)}</span>}
             <bdi>{board ? step.action : step.goal}</bdi>
             <strong dir="auto">{board ? step.goal : step.action}</strong>
             <When step={step} lang={lang} />
+            {step.reading && <BookProgress reading={step.reading} lang={lang}/>}
             {step.duration && step.university!=="submission" && <small>{durationLabel(step.duration,lang)}</small>}
           </span>
           <Icon name="arrow" />
@@ -319,6 +321,7 @@ function App() {
       </> : <>
         <h2 id="details-title">{text.details}</h2>
         {detail.photo && <DreamPhoto image={detail.photo} lang={lang} />}
+        {detail.reading && <BookProgress reading={detail.reading} lang={lang} details/>}
         <dl>
           <dt>{text.goal}</dt><dd dir="auto">{detail.goal}</dd>
           <dt>{text.step}</dt><dd dir="auto">{detail.action}</dd>

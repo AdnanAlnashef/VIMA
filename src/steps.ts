@@ -14,6 +14,7 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
 export interface Step {
+  reading?:{target:number;titles:string[]};
   studyFor?:number;
   university?:UniversityKind;
   temporary?:{first:string;last:string};
@@ -262,6 +263,9 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
       if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
         store.transaction.abort();
         return;
+      }
+      if(previous && JSON.stringify(previous.reading)!==JSON.stringify(initial?.reading)){
+        conflict=new OutcomeConflict();return;
       }
       if(previous?.university && (!value.university || previous.university!==initial?.university ||
          previous.goal!==initial?.goal || previous.completedAt || previous.skippedAt)){

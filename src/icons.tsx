@@ -1,4 +1,5 @@
 const paths = {
+  books:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14 M6 9h2 M16 9h2",
   university:"M2 9l10-5 10 5-10 5L2 9Z M6 11v6q6 5 12 0v-6 M22 9v8",
   bell:"M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4Z M9 20q3 3 6 0 M12 2v1",
   stages:"M3 19v-4h5v-5h5V5h8v14H3Z M7 4h.1 M3 9h.1",

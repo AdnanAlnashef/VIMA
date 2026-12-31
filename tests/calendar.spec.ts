@@ -43,7 +43,7 @@ test("a booked hour is unavailable to the next goal until moved",async({page})=>
   await page.locator(".free-list button").first().tap();
   await expect(page.locator("#time")).toHaveValue("10:00");
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.locator(".saved[role=status]")).toBeVisible();
   await button(page,"إضافة").tap();
   await goal(page,"القراءة");
   await expect(page.getByText("المتاح ٦٠ دقيقة")).toBeVisible();
@@ -51,7 +51,7 @@ test("a booked hour is unavailable to the next goal until moved",async({page})=>
   await page.locator(".free-list button").tap();
   await expect(page.locator("#time")).toHaveValue("11:00");
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.locator(".saved[role=status]")).toBeVisible();
   await button(page,"التقويم").tap();
   await button(page,"توزيع الوقت").tap();
   await expect(page.getByText("المتاح ٠ دقيقة")).toBeVisible();

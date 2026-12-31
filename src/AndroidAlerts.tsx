@@ -1,3 +1,4 @@
+import {durationLabel} from "./Weekly";
 import {QuietHours,readOptions,notificationPlan} from "./QuietHours";
 import {useEffect,useRef,useState} from "react";
 import {changeReminder,loadSteps,reviewStep,type Scheduled} from "./steps";
@@ -19,7 +20,7 @@ declare global {
   }
 }
 
-function schedule(rows:Scheduled[],today:string){
+function schedule(rows:Scheduled[],today:string,lang:Language){
   const counts=new Map<string,number>();
   const slots=rows.flatMap(row=>{
     const weeks=new Set<string>();
@@ -39,7 +40,8 @@ function schedule(rows:Scheduled[],today:string){
         const delayed=state?.time===time;
         const at=delayed?state.wake:Date.parse(date+"T"+time);
         if(!at || (date<today && (!delayed || (state.until??"")<today)))return [];
-        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body:action,university:slot.university})}];
+        const body=slot.reading && slot.duration?action+" · "+durationLabel(slot.duration,lang):action;
+        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body,university:slot.university})}];
       });
   });
   return {slots,counts};
@@ -71,7 +73,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
     fail(false);
     const events:Action[]=JSON.parse(bridge.events());
     if(!events.length){
-      if(status==="on" && !bridge.sync(JSON.stringify({ar,...notificationPlan(options,schedule(rows,today),regular)}))){
+      if(status==="on" && !bridge.sync(JSON.stringify({ar,...notificationPlan(options,schedule(rows,today,lang),regular)}))){
         if(bridge.events()!=="[]")refresh(n=>n+1);
         else fail(true);
       }else acknowledge(options);

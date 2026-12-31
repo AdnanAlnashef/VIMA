@@ -69,8 +69,8 @@ function Planner({date,lang,appointments,exclude,duration,weekly:pattern,chosen,
   }
   const visible=rows.filter(p=>applies(p,day));
   const repeatFrom=pattern?date:undefined;
-  const blocks=reservations(latest,day,exclude,repeatFrom);
-  const free=gaps(periodsFor(rows,day,repeatFrom),blocks);
+  const blocks=reservations(latest,day,exclude,repeatFrom,undefined,pattern?.until);
+  const free=gaps(periodsFor(rows,day,repeatFrom,pattern?.until),blocks);
   const special=pattern?.exceptions[new Date(day).getUTCDay()];
   const selected=chosen?.includes(day) && (pattern?special?.time:time);
   const total=free.reduce((n,p)=>n+p.end-p.start,0);
@@ -100,10 +100,10 @@ function Planner({date,lang,appointments,exclude,duration,weekly:pattern,chosen,
       </div>}
       {free.map(slot=><div key={slot.start} className="gap-row">
         <div>{range(slot)}<small>{durationLabel(slot.end-slot.start,lang)}</small></div>
-        {choose && (size && slot.end-slot.start>=size && (!pattern || day>=date)?
+        {choose && (size && slot.end-slot.start>=size && (!pattern || (day>=date && (!pattern.until || day<=pattern.until)))?
           <button type="button" onClick={()=>choose(day,clock(slot.start),size)}>
             <Icon name="add"/>{ar?"اختيار":"Choose"} {timeLabel(clock(slot.start),lang)}
-          </button>:<small>{pattern && day<date?(ar?"قبل بداية التكرار":"Before schedule start"):(ar?"الفترة أقصر من الحجز.":"Shorter than booking.")}</small>)}
+          </button>:<small>{pattern?.until && day>pattern.until?(ar?"بعد نهاية التكرار":"After schedule end"):pattern && day<date?(ar?"قبل بداية التكرار":"Before schedule start"):(ar?"الفترة أقصر من الحجز.":"Shorter than booking.")}</small>)}
       </div>)}
       {!free.length && <small>{visible.some(p=>!p.busy)?(ar?"لا يوجد وقت شاغر.":"No time left."):(ar?"أضف فترة فراغ لهذا اليوم.":"Add free time for this day.")}</small>}
     </div>}

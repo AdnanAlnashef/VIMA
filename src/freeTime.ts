@@ -34,8 +34,8 @@ export function gaps(periods:Period[],occupied:Span[]=[]){
 }
 
 export const defaultMinutes=60;
-export function reservations(rows:Scheduled[],day:string,exclude?:number,repeatFrom?:string,omit?:Scheduled){
-  if(repeatFrom) return weeklyBlocks(rows,day,repeatFrom,exclude);
+export function reservations(rows:Scheduled[],day:string,exclude?:number,repeatFrom?:string,omit?:Scheduled,until?:string){
+  if(repeatFrom) return weeklyBlocks(rows,day,repeatFrom,exclude,until);
   const blocks:Span[]=[];
   for(const row of rows){
     if(row.id===exclude) continue;
@@ -60,8 +60,8 @@ export function stillFree(value:Step,dates:string[],rows:Scheduled[],exclude?:nu
   if(!dates.length && previous && previous.date===value.date && previous.time===value.time &&
      previous.duration===value.duration && JSON.stringify(previous.weekly)===JSON.stringify(value.weekly)) return true;
   let periods:Period[];
-  try{periods=readPeriods();}catch{return !dates.length;}
-  if(!periods.length && !dates.length) return true;
+  try{periods=readPeriods();}catch(error){if(value.reading)throw error;return !dates.length;}
+  if(!periods.length && !dates.length && !value.reading) return true;
   // Respect existing bookings even when the time is typed instead of chosen.
   const weekday=new Date(value.date).getUTCDay();
   const checks=value.weekly?value.weekly.days.map(d=>
@@ -73,8 +73,8 @@ export function stillFree(value:Step,dates:string[],rows:Scheduled[],exclude?:nu
     const start=minute(slot.time);
     const end=start+(slot.duration??defaultMinutes);
     const repeatFrom=value.weekly?value.date:undefined;
-    const rules=periodsFor(periods,day,repeatFrom);
-    const blocks=reservations(rows,day,exclude,repeatFrom);
+    const rules=periodsFor(periods,day,repeatFrom,value.weekly?.until);
+    const blocks=reservations(rows,day,exclude,repeatFrom,undefined,value.weekly?.until);
     if(!dates.includes(day)){
       return ![...blocks,...rules.filter(p=>p.busy)].some(b=>b.start<end && b.end>start);
     }
@@ -84,7 +84,7 @@ export function stillFree(value:Step,dates:string[],rows:Scheduled[],exclude?:nu
 
 // A repeating choice must fit every occurrence. Project weekly rules and individual
 // appointments onto this weekday, including spillover from the previous evening.
-function weeklyBlocks(rows:Scheduled[],day:string,from:string,exclude?:number){
+function weeklyBlocks(rows:Scheduled[],day:string,from:string,exclude?:number,until?:string){
   const blocks:Span[]=[];
   const weekday=new Date(day).getUTCDay();
   function add(time:string,length:number,d:number){
@@ -96,6 +96,13 @@ function weeklyBlocks(rows:Scheduled[],day:string,from:string,exclude?:number){
     if(row.id===exclude) continue;
     if(row.weekly){
       for(const d of row.weekly.days){
+        if(row.weekly.until || until){
+          const spill=d===weekday?0:1;
+          const earliest=datesFrom(from,-spill);
+          const start=row.date>earliest?row.date:earliest;
+          const first=datesFrom(start,(d-new Date(start).getUTCDay()+7)%7);
+          if((row.weekly.until && first>row.weekly.until) || (until && datesFrom(first,spill)>until))continue;
+        }
         const special=row.weekly.exceptions[d];
         add(special?.time??row.time,minutes(special?.minutes??row.weekly.minutes),d);
       }
@@ -103,6 +110,7 @@ function weeklyBlocks(rows:Scheduled[],day:string,from:string,exclude?:number){
     const records=row.weekly?row.records??{}:{[row.date]:row};
     for(const [date,slot] of Object.entries(records)){
       const d=new Date(date).getUTCDay();
+      if(until && datesFrom(date,d===weekday?0:1)>until)continue;
       if(!slot.skippedAt && (date>=from || (d!==weekday && datesFrom(date,1)===from)))
         add(slot.time,slot.duration??defaultMinutes,d);
     }
@@ -110,7 +118,7 @@ function weeklyBlocks(rows:Scheduled[],day:string,from:string,exclude?:number){
   return blocks;
 }
 
-export function periodsFor(periods:Period[],day:string,repeatFrom?:string){
-  return periods.filter(p=>applies(p,day) || (p.busy && repeatFrom && p.date>=repeatFrom &&
+export function periodsFor(periods:Period[],day:string,repeatFrom?:string,until?:string){
+  return periods.filter(p=>applies(p,day) || (p.busy && repeatFrom && (!until || p.date<=until) && p.date>=repeatFrom &&
     new Date(p.date).getUTCDay()===new Date(day).getUTCDay()));
 }

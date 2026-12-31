@@ -118,7 +118,7 @@ export function ActivityBreak({rows,lang,now,saved}:Props){
           </button>;
         })}</div>
         <p aria-live="polite">{t.total} · <bdi dir="ltr">{num(paused.length)} / {num(preview.slots.length)}</bdi></p>
-        {next && <small>{t.resume} · {day(next.date)} · {timeLabel(next.time,lang)}</small>}
+        {next && next.date>preview.last && <small>{t.resume} · {day(next.date)} · {timeLabel(next.time,lang)}</small>}
         <button className="primary" disabled={!changed || busy} onClick={approve}><Icon name="check"/>{t.save}</button>
         <button disabled={busy} onClick={()=>{setPreview(undefined);setError(undefined);}}>{t.edit}</button>
       </>}

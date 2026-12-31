@@ -100,3 +100,4 @@ npm run build
 - [31 · موعد امتحان أو تسليم مشروع](docs/implementation/31-university.md)
 - [32 · توزيع التحضير وإظهار النقص](docs/implementation/32-study.md)
 - [33 · تغيير الموعد الجامعي واسترجاع الأنشطة](docs/implementation/33-exam-change.md)
+- [34 · قالب قراءة ومكتبة عناوين محلية](docs/implementation/34-books.md)

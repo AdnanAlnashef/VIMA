@@ -1,3 +1,4 @@
+import {BookEditor} from "./BookEditor";
 import {UniversityForm} from "./University";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Impact,blankStage,StageFields,invalidStage,Choice, modeOf, type Mode } from "./Measurement";
@@ -32,7 +33,20 @@ type Props = {
 
 export function Editor(props:Props){
   if(props.initial?.university)return <UniversityForm {...props}/>;
-  return <StepEditor {...props}/>;
+  return <TemplateEditor {...props}/>;
+}
+
+function TemplateEditor(props:Props){
+  const [reading,choose]=useState(false);
+  if(props.initial?.reading)return <BookEditor {...props} cancel={()=>props.cancel?.()}/>;
+  return <>
+    {!props.initial && props.active!==false && !reading && <button className="book-start" type="button" onClick={()=>choose(true)}>
+      <Icon name="books"/>{props.lang==="ar"?"قراءة كتب":"Read books"}<Icon name="arrow"/>
+    </button>}
+    {reading && <BookEditor {...props} cancel={()=>choose(false)}
+      onSave={(step,rows)=>{choose(false);props.onSave(step,rows);}}/>}
+    <StepEditor {...props} active={!reading && props.active!==false}/>
+  </>;
 }
 
 function StepEditor({ lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {

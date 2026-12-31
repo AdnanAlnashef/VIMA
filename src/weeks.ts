@@ -1,7 +1,7 @@
 import type { Scheduled } from "./steps";
 
 export type Slot={time:string;minutes:string};
-export type Weekly={days:number[];minutes:string;exceptions:Partial<Record<number,Slot>>};
+export type Weekly={until?:string;days:number[];minutes:string;exceptions:Partial<Record<number,Slot>>};
 
 export function minutes(input:string){
   const n=input.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
@@ -25,7 +25,7 @@ export function sessions(row:Scheduled,week:string):Scheduled[]{
     const date=datesFrom(week,day);
     const record=row.records?.[date];
     if(record) list.push({...row,date,...record});
-    else if(!row.moved?.[date] && date>=row.date && pattern.days.includes(day)){
+    else if(!row.moved?.[date] && date>=row.date && (!pattern.until || date<=pattern.until) && pattern.days.includes(day)){
       const override=pattern.exceptions[day];
       list.push({...row,date,time:override?.time ?? row.time,duration:minutes(override?.minutes ?? pattern.minutes)});
     }
@@ -38,7 +38,13 @@ export function nextSession(row:Scheduled,today:string){
   const first=Object.keys(row.records??{}).reduce((min,date)=>date<min?date:min,row.date);
   const start=weekOf(today<first?first:today);
   let week=start;
+  const until=row.weekly.until;
   while(true){
+    if(until && week>until){
+      const recorded=Object.keys(row.records??{}).sort().find(d=>d>=today && !row.records![d].completedAt && !row.records![d].skippedAt);
+      if(recorded)return sessions(row,weekOf(recorded)).find(s=>s.date===recorded)!;
+      return sessions(row,weekOf(until)).at(-1)??sessions(row,weekOf(datesFrom(until,-7))).at(-1)??row;
+    }
     const next=sessions(row,week).find(s=>s.date>=today && !s.completedAt && !s.skippedAt);
     if(next || !row.weekly.days.length) return next ?? row;
     week=datesFrom(week,7);
