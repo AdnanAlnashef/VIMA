@@ -10,6 +10,8 @@ type Action={key:string;type:"done"|"later"|"dismiss"|"open";when:number;token:s
 declare global {
   interface Window {
     VimaAlerts?:{
+      regularEnabled():boolean;
+      alarmStatus(ar:boolean):"ready"|"muted"|"blocked";alarmSettings():void;
       status():Mode;enable(ar:boolean):void;disable():void;settings():void;exact():boolean;timing():void;hasStartupSettings():boolean;startup():void;
       sync(payload:string):boolean;events():string;ack(token:string):void;
     }
@@ -22,6 +24,7 @@ function schedule(rows:Scheduled[],today:string){
     const start=weekOf(row.date>today?row.date:today);
     for(let i=0;i<(row.weekly?14:1);i++) weeks.add(datesFrom(start,i*7));
     if(row.weekly){
+      for(const date of Object.keys(row.alarms??{}))if(date>=today)weeks.add(weekOf(date));
       for(const date of Object.keys(row.records??{}))if(date>=today)weeks.add(weekOf(date));
       for(const date of Object.keys(row.reminders??{}))weeks.add(weekOf(date));
     }
@@ -32,7 +35,7 @@ function schedule(rows:Scheduled[],today:string){
         const delayed=state?.time===time;
         const at=delayed?state.wake:Date.parse(date+"T"+time);
         if(!at || (date<today && (!delayed || (state.until??"")<today)) || slot.completedAt || slot.skippedAt)return [];
-        return [{key:[slot.id,date,time].join("|"),at,hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body:action})}];
+        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body:action})}];
       });
   });
 }
@@ -46,6 +49,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
   const [revision,refresh]=useState(0);
   const running=useRef(false);
   const ar=lang==="ar";
+  const regular=bridge?.regularEnabled?.()!==false;
   useEffect(()=>{
     if(!bridge)return;
     const signal=()=>refresh(n=>n+1);
@@ -59,7 +63,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
     fail(false);
     const events:Action[]=JSON.parse(bridge.events());
     if(!events.length){
-      if(status==="on" && !bridge.sync(JSON.stringify({ar,items:schedule(rows,today)}))){
+      if(status==="on" && !bridge.sync(JSON.stringify({ar,items:schedule(rows,today).filter(item=>regular || item.alarm)}))){
         if(bridge.events()!=="[]")refresh(n=>n+1);
         else fail(true);
       }
@@ -86,7 +90,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
       refresh(n=>n+1);
     }
     void consume().catch(()=>fail(true)).finally(()=>{running.current=false;});
-  },[bridge,rows,revision,ar,today,update]);
+  },[bridge,rows,revision,ar,today,update,regular]);
   const panel=bridge && <div className="time-allocation android-alerts">
     <button className="availability-toggle" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>
       <Icon name="bell"/>{ar?"إشعارات أندرويد":"Android notifications"}<Icon name="down"/>
@@ -94,7 +98,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
     {expanded && <div className="planner">
       <p>{ar?"اسمح بالإشعارات لتلقّي تذكير محلي بعد إغلاق التطبيق ودون شبكة. قد يؤخّره النظام. يمكنك التأجيل ١٥ دقيقة.":"Allow local reminders offline after closing the app. Android may delay them. You can snooze for 15 minutes."}</p>
       <p role="status">{mode==="blocked"?(ar?"الإشعارات محجوبة. تبقى مواعيدك في اليوم والتقويم. يمكنك السماح بها من الإعدادات.":"Notifications blocked. Your appointments stay in Today and Calendar. Allow notifications in Settings."):
-        mode==="on"?(ar?"الإشعارات مفعّلة":"Notifications enabled"):""}</p>
+        mode==="on" && regular?(ar?"الإشعارات مفعّلة":"Notifications enabled"):""}</p>
       {mode==="on" && (bridge.exact()?
         <small>{ar?"التوقيت الدقيق متاح":"Precise timing available"}</small>:
         <><small>{ar?"التوقيت تقريبي. يمكنك السماح بالمنبّهات والتذكيرات لتحسين الدقّة.":"Timing is approximate. Allow alarms and reminders for more precise timing."}</small>
@@ -103,7 +107,8 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
         <p>{ar?"إذا لم تصلك التذكيرات إلا عند فتح التطبيق، اسمح له بالتشغيل التلقائي في Phone Master.":"If reminders only arrive when you open the app, allow it to start automatically in Phone Master."}</p>
         <button onClick={()=>bridge.startup()}>{ar?"إعدادات التشغيل التلقائي":"Auto-start settings"}</button>
       </>}
-      {mode==="blocked" && <button onClick={()=>bridge.settings()}>{ar?"فتح الإعدادات":"Open settings"}</button>}
+      {mode==="on" && !regular && <p>{ar?"الإشعارات العادية محجوبة. تبقى التذكيرات داخل التطبيق.":"Regular notifications are blocked. In-app reminders remain available."}</p>}
+      {(mode==="blocked" || (mode==="on" && !regular)) && <button onClick={()=>bridge.settings()}>{ar?"فتح الإعدادات":"Open settings"}</button>}
       {mode==="off"?<button onClick={()=>bridge.enable(ar)}>{ar?"تفعيل الإشعارات":"Enable notifications"}</button>:
         <button onClick={()=>bridge.disable()}>{ar?"إيقاف الإشعارات":"Disable notifications"}</button>}
     </div>}

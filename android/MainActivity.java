@@ -79,6 +79,22 @@ public final class MainActivity extends Activity {
             PlanAlerts.clear(MainActivity.this);
             signalAlerts();
         }
+        @android.webkit.JavascriptInterface public boolean regularEnabled(){
+            return PlanAlerts.regularEnabled(MainActivity.this);
+        }
+        @android.webkit.JavascriptInterface public String alarmStatus(boolean ar){
+            return PlanAlerts.alarmStatus(MainActivity.this,ar);
+        }
+        @android.webkit.JavascriptInterface public void alarmSettings(){
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName())
+                            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,PlanAlerts.ALARMS));
+                } catch(ActivityNotFoundException unavailable){settings();}
+            });
+        }
+
         private Intent startupIntent(){
             return new Intent("com.cyin.himgr.applicationmanager.view.activities.AUTO_START_ACTIVITY")
                     .setPackage("com.transsion.phonemaster");

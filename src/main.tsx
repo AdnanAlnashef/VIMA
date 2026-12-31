@@ -1,3 +1,4 @@
+import {AlarmChoice} from "./AlarmChoice";
 import {useAndroidAlerts} from "./AndroidAlerts";
 import {Reminders} from "./Reminders";
 import {Supporting,LinkedGoals} from "./Supporting";
@@ -298,6 +299,11 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
+        <AlarmChoice slot={detail} now={now} lang={lang} saved={row=>{
+          setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,alarms:row.alarms}:r));
+          setDetail(current=>current?.id===row.id?{...current,alarms:row.alarms}:current);
+          channel.current?.postMessage("reminder");
+        }}/>
         <Supporting key={detail.id} parent={detail} lang={lang} today={today} saved={linkedChanged}/>
         <LinkedGoals parent={detail} lang={lang} update={linkedChanged}/>
         <PinControl lang={lang} step={steps?.find(row=>row.id===detail.id) ?? detail} update={setAllSteps}/>

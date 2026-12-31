@@ -29,11 +29,36 @@ public final class PlanAlerts extends BroadcastReceiver {
         ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
     }
+    static final String ALARMS = "vima.alarms";
+    static String alarmStatus(Context c, boolean ar) {
+        NotificationManager nm=c.getSystemService(NotificationManager.class);
+        NotificationChannel ch=nm.getNotificationChannel(ALARMS);
+        if(ch==null){
+            ch=new NotificationChannel(ALARMS,ar?"منبّهات المواعيد":"Appointment alarms",
+                    NotificationManager.IMPORTANCE_HIGH);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+            ch.setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,
+                    new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            nm.createNotificationChannel(ch);
+            ch=nm.getNotificationChannel(ALARMS);
+        }
+        if(ch==null || ch.getImportance()==NotificationManager.IMPORTANCE_NONE)return "blocked";
+        if(ch.getImportance()<NotificationManager.IMPORTANCE_DEFAULT || ch.getSound()==null ||
+                c.getSystemService(android.media.AudioManager.class).getStreamVolume(android.media.AudioManager.STREAM_ALARM)==0)
+            return "muted";
+        return "ready";
+    }
+
     static String status(Context c) {
         if (!prefs(c).getBoolean("enabled",false)) return "off";
         NotificationManager nm=c.getSystemService(NotificationManager.class);
-        NotificationChannel ch=nm.getNotificationChannel(CHANNEL);
-        return nm.areNotificationsEnabled() && ch!=null && ch.getImportance()!=NotificationManager.IMPORTANCE_NONE?"on":"blocked";
+        return nm.areNotificationsEnabled()?"on":"blocked";
+    }
+    static boolean regularEnabled(Context c) {
+        NotificationChannel ch=c.getSystemService(NotificationManager.class).getNotificationChannel(CHANNEL);
+        return ch!=null && ch.getImportance()!=NotificationManager.IMPORTANCE_NONE;
     }
     private static PendingIntent alarm(Context c) {
         return PendingIntent.getBroadcast(c,0,new Intent(c,PlanAlerts.class).setAction(FIRE),FLAGS);
@@ -90,6 +115,7 @@ public final class PlanAlerts extends BroadcastReceiver {
                 JSONObject item=items.getJSONObject(i);
                 JSONObject before=byKey.get(item.getString("key"));
                 if(before!=null && before.getLong("at")==item.getLong("at") &&
+                        before.optBoolean("alarm")==item.optBoolean("alarm") &&
                         before.getBoolean("hidden")==item.getBoolean("hidden") &&
                         before.optString("title").equals(item.optString("title")) &&
                         before.optString("body").equals(item.optString("body"))){
@@ -128,9 +154,11 @@ public final class PlanAlerts extends BroadcastReceiver {
         String token=item.getString("token");
         boolean hidden=item.getBoolean("hidden");
         PendingIntent open=action(c,token,"open");
-        Notification.Builder b=new Notification.Builder(c,CHANNEL)
+        boolean alarm=item.optBoolean("alarm") && !"blocked".equals(alarmStatus(c,ar));
+        if(!alarm && !regularEnabled(c))return;
+        Notification.Builder b=new Notification.Builder(c,alarm?ALARMS:CHANNEL)
                 .setSmallIcon(c.getResources().getIdentifier("alert","drawable",c.getPackageName()))
-                .setCategory(Notification.CATEGORY_REMINDER)
+                .setCategory(alarm?Notification.CATEGORY_ALARM:Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOnlyAlertOnce(true).setAutoCancel(true)
                 .setContentIntent(open).setDeleteIntent(action(c,token,"dismiss"))

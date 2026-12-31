@@ -1,3 +1,4 @@
+import {AlarmChoice} from "./AlarmChoice";
 import { useEffect, useRef, useState } from "react";
 import { changeVisibility, type Scheduled } from "./steps";
 import { copy, locales, type Language } from "./labels";
@@ -186,6 +187,8 @@ function PrivateDream({now,steps,lang,changed,update,edit,all}:Props & {now:stri
         <When step={row} lang={lang}/>
         {row.duration && <small> · {durationLabel(row.duration,lang)}</small>}
       </div>
+      <AlarmChoice slot={row} lang={lang} now={now} saved={saved=>
+        update(rows=>rows?.map(r=>r.id===saved.id?{...r,alarms:saved.alarms}:r))}/>
       <Outcome step={row} lang={lang} saved={completion.saved}/>
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>

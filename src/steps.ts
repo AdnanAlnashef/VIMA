@@ -34,6 +34,7 @@ type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;c
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
   supporting?:LinkedGoal[];
+  alarms?:Record<string,true>;
   reminders?:Record<string,AlertState>;
   moved?:Record<string,string>;
   skippedAt?:string;
@@ -317,10 +318,18 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
-      const data = {...value, reminders:previous?.reminders, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const alarms={...previous?.alarms};
+      if(previous && !previous.weekly && !value.weekly && alarms[previous.date]){
+        delete alarms[previous.date];
+        alarms[value.date]=true;
+      }
+      const data = {...value, alarms, reminders:previous?.reminders, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
+        for(const date of Object.keys(alarms)){
+          if(occurrence(previous,date)?.date!==date)delete alarms[date];
+        }
         saved = previous;
         store.put(previous);
       } else {
@@ -364,7 +373,12 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     const reminders={...row.reminders};
     delete reminders[step.date];
     delete reminders[date];
-    if(!row.weekly) return {...row,date,time,originalAt,reminders};
+    const alarms={...row.alarms};
+    const selected=alarms[step.date];
+    delete alarms[step.date];
+    delete alarms[date];
+    if(selected)alarms[date]=true;
+    if(!row.weekly) return {...row,date,time,originalAt,reminders,alarms};
     if(date!==step.date && sessions(row,weekOf(date)).some(s=>s.date===date)) throw new OccupiedDate();
     const records={...row.records};
     delete records[step.date];
@@ -373,7 +387,7 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     const origin=originalAt.slice(0,10);
     if(date===origin) delete moved[origin];
     else moved[origin]=date;
-    return {...row,records,moved,reminders};
+    return {...row,records,moved,reminders,alarms};
 }
 // Validate both displayed occurrences and the opening in the same write transaction.
 export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string){
@@ -502,6 +516,19 @@ export function toggleLinkedGoal(parent:Scheduled,goal:LinkedGoal){
     if(current.doneAt && duplicateGoal(row.supporting!,current)) throw new AlreadyLinked();
     return {...row,supporting:row.supporting?.map(g=>g.id===goal.id?
       {...g,doneAt:g.doneAt?undefined:new Date().toISOString()}:g)};
+  });
+}
+
+export function setAlarm(shown:Scheduled,enabled:boolean){
+  return updateStep(shown.id,row=>{
+    const slot=occurrence(row,shown.date);
+    if(!slot || !sameReminder(slot,shown) || slot.completedAt || slot.skippedAt ||
+       slot.date+"T"+slot.time<=localMinuteOf(new Date().toISOString()) ||
+       !!row.alarms?.[shown.date]!==!!shown.alarms?.[shown.date])throw new ReviewConflict();
+    const alarms={...row.alarms};
+    if(enabled)alarms[slot.date]=true;
+    else delete alarms[slot.date];
+    return {...row,alarms};
   });
 }
 
