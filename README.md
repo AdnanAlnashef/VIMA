@@ -96,3 +96,4 @@ npm run build
 - [27 · إشعارات أندرويد بعد إغلاق التطبيق](docs/implementation/27-android.md)
 - [28 · منبّه صوتي لموعد مختار](docs/implementation/28-alarm.md)
 - [29 · ساعات الهدوء وتجميع التنبيهات](docs/implementation/29-quiet.md)
+- [30 · اختيار مواعيد آيفون للتقويم](docs/implementation/30-iphone.md)

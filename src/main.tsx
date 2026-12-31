@@ -1,3 +1,4 @@
+import {CalendarExport} from "./CalendarExport";
 import {AlarmChoice} from "./AlarmChoice";
 import {useAndroidAlerts} from "./AndroidAlerts";
 import {Reminders} from "./Reminders";
@@ -244,6 +245,8 @@ function App() {
           {board && <PrivateShelf now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
+          {active==="calendar" && /iPhone|iPad|iPod/.test(navigator.userAgent) &&
+            <CalendarExport refresh={setAllSteps} rows={allSteps??[]} today={today} lang={lang}/>}
           {active==="calendar" && android.panel}
           {active==="calendar" && android.quiet}
           {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
