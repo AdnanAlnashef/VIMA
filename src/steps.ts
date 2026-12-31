@@ -1,0 +1,290 @@
+import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
+
+export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string; rule?:"minimum"|"maximum"|"interval"; upper?:string};
+
+export type Stage={id:string;name:string;doneAt?:string};
+export interface Step {
+  stages?:Stage[];
+  weekly?:Weekly;
+  measure?: Measure;
+  goal: string;
+  action: string;
+  date: string;
+  time: string;
+  // JPEG bytes keep the step and its image atomic, even in WebKit stores that reject Blobs.
+  photo?: ArrayBuffer;
+  dream?: string;
+  isPrivate?: boolean;
+  pinned?: boolean;
+  goalProgress?: number;
+}
+
+export type Memory = {note:string; image?:ArrayBuffer; revision:number};
+type SessionRecord={time:string;duration:number;completedAt?:string;memory?:Memory};
+export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
+export type Scheduled = Step & {
+  achievedAt?:string;
+  inactive?:Measurements;
+  records?:Record<string,SessionRecord>;
+  duration?:number; startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
+
+// Use the calendar the person sees, even when the UTC date is different.
+export function localDay(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+function transact<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>) {
+  return new Promise<T>((resolve, reject) => {
+    const open = indexedDB.open("vima", 1);
+    open.onupgradeneeded = () => {
+      open.result.createObjectStore("steps", { keyPath: "id", autoIncrement: true });
+    };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("steps", mode);
+        const request = operation(tx.objectStore("steps"));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      } catch (error) {
+        reject(error);
+      } finally {
+        db.close();
+      }
+    };
+  });
+}
+
+export function loadSteps(): Promise<Scheduled[]> {
+  return transact("readonly", store => store.getAll());
+}
+
+// Read and patch in one transaction so another window's newer fields survive.
+async function updateStep(id: number, patch: (current: Scheduled) => Scheduled) {
+  let updated: Scheduled | undefined;
+  let conflict:unknown;
+  await transact("readwrite", store => {
+    const read = store.get(id);
+    read.onsuccess = () => {
+      if (!read.result) return store.transaction.abort();
+      try { updated = patch(read.result); }
+      catch (error) { conflict = error; return; }
+      store.put(updated);
+    };
+    return read;
+  });
+  if (conflict) throw conflict;
+  if (!updated) throw Error("Missing step");
+  return updated;
+}
+
+export class MemoryConflict extends Error {
+  constructor(readonly latest?:Scheduled) { super("Memory changed"); }
+}
+
+// Keep one goal in storage. Only confirmed sessions or retained memories need records.
+function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
+  return updateStep(step.id,row=>{
+    if(!row.weekly && !step.weekly) return patch(row);
+    const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
+    if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw Error("Schedule changed");
+    const {completedAt,memory}=patch(session);
+    const records={...row.records};
+    if(completedAt || memory) records[step.date]={time:session.time,duration:session.duration,completedAt,memory};
+    else delete records[step.date];
+    return {...row,records};
+  });
+}
+
+export function saveMemory(step:Scheduled, note:string, image?:ArrayBuffer) {
+  return updateSession(step, current=>{
+    if (!current.completedAt || current.completedAt!==step.completedAt ||
+        !!current.isPrivate!==!!step.isPrivate || current.memory?.revision!==step.memory?.revision) {
+      throw new MemoryConflict(!!current.isPrivate===!!step.isPrivate ? current : undefined);
+    }
+    return {...current,memory:{note,image,revision:(current.memory?.revision ?? 0)+1}};
+  });
+}
+
+export class MeasureChanged extends Error {
+  constructor(readonly latest?:Measure){super("Measure changed");}
+}
+
+function sameMeasure(a?:Measure,b?:Measure){
+  return a?.name===b?.name && a?.unit===b?.unit && a?.amount===b?.amount &&
+    a?.upper===b?.upper && a?.rule===b?.rule && a?.target===b?.target && a?.targetName===b?.targetName;
+}
+
+export function saveAmount(step:Scheduled, amount:string){
+  return updateStep(step.id,current=>{
+    if(!current.measure || !!current.isPrivate!==!!step.isPrivate ||
+      !sameMeasure(current.measure,step.measure)) throw new MeasureChanged();
+    return {...current,measure:{...current.measure,amount}};
+  });
+}
+
+export function setCompletion(step: Scheduled, done: boolean) {
+  const now = new Date().toISOString();
+  return updateSession(step, current => {
+    if (!!current.isPrivate !== !!step.isPrivate) throw Error("Visibility changed");
+    return {...current, completedAt: done ? current.completedAt ?? now : undefined};
+  });
+}
+
+export function publicSteps(steps: Scheduled[]) {
+  return steps.filter(step => !step.isPrivate);
+}
+
+export function sameDream(a: Scheduled, b: Scheduled) {
+  return a.id === b.id || (!!a.dream && a.dream === b.dream);
+}
+
+// Every member carries the preference so moving one goal cannot move the whole pin.
+export async function pinDream(target:Scheduled, pinned:boolean):Promise<Scheduled[]> {
+  return transact("readwrite", store=>{
+    const read = store.getAll();
+    read.onsuccess = ()=>{
+      const rows:Scheduled[] = read.result;
+      const current = rows.find(row=>row.id===target.id);
+      if (!current || current.isPrivate || current.dream!==target.dream || !!current.pinned===pinned) {
+        store.transaction.abort();
+        return;
+      }
+      for (const row of rows) {
+        const next = pinned && !row.isPrivate && sameDream(row,current);
+        if (!!row.pinned===next) continue;
+        row.pinned = next;
+        store.put(row);
+      }
+    };
+    return read;
+  });
+}
+
+// Membership and visibility are checked inside the same transaction as the write.
+export async function changeVisibility(selected: Scheduled[], hide: boolean) {
+  const request = await transact("readwrite", store => {
+    const read = store.getAll();
+    read.onsuccess = () => {
+      const current: Scheduled[] = read.result;
+      const members = current.filter(step => sameDream(step, selected[0]));
+      if (members.length !== selected.length || members.some(step =>
+        !!step.isPrivate === hide || !selected.some(old => old.id === step.id && old.dream === step.dream))) {
+        store.transaction.abort();
+        return;
+      }
+      for (const step of members) {
+        step.isPrivate = hide;
+        if (hide) step.pinned = false;
+        store.put(step);
+      }
+    };
+    return read;
+  });
+  return request as Scheduled[];
+}
+
+export class OutcomeConflict extends Error {}
+
+export function setOutcome(step:Scheduled){
+  return updateStep(step.id,current=>{
+    if(current.measure || current.weekly || current.stages || !!current.isPrivate!==!!step.isPrivate ||
+      current.achievedAt!==step.achievedAt || current.goal!==step.goal) throw new OutcomeConflict();
+    return {...current,achievedAt:step.achievedAt?undefined:new Date().toISOString()};
+  });
+}
+
+export function setStage(step:Scheduled,stage:Stage){
+  const doneAt=stage.doneAt?undefined:new Date().toISOString();
+  return updateStep(step.id,current=>{
+    const latest=current.stages?.find(item=>item.id===stage.id);
+    if(!latest || !!current.isPrivate!==!!step.isPrivate || latest.name!==stage.name || latest.doneAt!==stage.doneAt)
+      throw new OutcomeConflict();
+    return {...current,stages:current.stages!.map(item=>item.id===stage.id?{...item,doneAt}:item)};
+  });
+}
+
+export class WeeklyConflict extends Error {}
+
+export async function schedule(value:Step, initial?:Scheduled) {
+  const existingId=initial?.id;
+  let conflict:MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
+  let saved: Scheduled | undefined;
+  const rows = await transact("readwrite", store => {
+    const read = store.getAll();
+    read.onsuccess = () => {
+      const steps: Scheduled[] = read.result;
+      const previous = steps.find(row=>row.id === existingId);
+      if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
+        store.transaction.abort();
+        return;
+      }
+      if(previous && (previous.weekly || value.weekly || initial?.weekly) &&
+          ((!!previous.weekly!==!!value.weekly && hasRecords(previous)) ||
+           JSON.stringify(previous.weekly)!==JSON.stringify(initial?.weekly) ||
+           previous.date!==initial?.date || previous.time!==initial?.time)){
+        conflict=new WeeklyConflict();
+        return;
+      }
+      if(previous && (previous.achievedAt!==initial?.achievedAt ||
+          JSON.stringify(previous.stages)!==JSON.stringify(initial?.stages))){
+        conflict=new OutcomeConflict();
+        return;
+      }
+      let measure=value.measure;
+      if(previous && !sameMeasure(previous.measure,initial?.measure)){
+        if(!!previous.measure!==!!initial?.measure || !!initial?.measure!==!!measure){
+          conflict=new OutcomeConflict();
+          return;
+        }
+        if(!sameMeasure(measure,initial?.measure)){
+          conflict=new MeasureChanged(previous.measure);
+          return;
+        }
+        measure=previous.measure;
+      }
+      const siblings = value.dream ? steps.filter(row=>row.dream === value.dream && row.id !== existingId) : [];
+      const isPrivate = !!value.isPrivate || siblings.some(row=>row.isPrivate);
+      if (isPrivate) {
+        for (const row of siblings) {
+          if (!row.isPrivate) {
+            row.isPrivate = true;
+            row.pinned = false;
+            store.put(row);
+          }
+        }
+      }
+      const pinned = !isPrivate && (siblings.some(row=>row.pinned) || (previous?.dream===value.dream && !!previous?.pinned));
+      // A replacement keeps the first picture. Explicit removal clears both.
+      const originalPhoto = value.photo && (previous?.originalPhoto ?? previous?.photo ?? value.photo);
+      // Legacy photos use creation order. Allocate later additions in transaction order.
+      const photoOrder = !value.photo ? undefined : previous?.photo ? previous.photoOrder ?? previous.id :
+        steps.reduce((max,row)=>Math.max(max,row.photoOrder ?? row.id),0)+1;
+      // Only a previously committed measurement can become history, never a discarded draft.
+      const inactive={
+        stages:value.stages?undefined:previous?.stages ?? previous?.inactive?.stages,
+        measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
+        weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
+      };
+      const data = {...value, inactive, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+        isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
+      if (previous) {
+        Object.assign(previous, data);
+        saved = previous;
+        store.put(previous);
+      } else {
+        const insert = store.add(data);
+        insert.onsuccess = () => {
+          saved = {...data,id:Number(insert.result)};
+          steps.push(saved);
+        };
+      }
+    };
+    return read;
+  });
+  if(conflict) throw conflict;
+  if (!saved) throw Error("Save failed");
+  return {step:saved, rows:rows as Scheduled[]};
+}
