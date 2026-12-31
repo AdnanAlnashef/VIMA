@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Impact,blankStage,StageFields,invalidStage,Choice, modeOf, type Mode } from "./Measurement";
 import { hasRecords,weekError,type WeekError } from "./weeks";
+import { TimeTaken } from "./freeTime";
+import { Availability } from "./Availability";
 import { WeeklyFields } from "./Weekly";
 import { MeasureFields, measureError, type MeasureError } from "./Quantity";
 import { DreamFields, estimateValue } from "./Dream";
@@ -21,18 +23,22 @@ type Props = {
   lang: Language;
   initial?: Scheduled;
   steps: Scheduled[];
+  appointments: Scheduled[];
   active?: boolean;
   onSave: (step: Scheduled, rows: Scheduled[]) => void;
   cancel?: () => void;
 };
 
-export function Editor({ lang, steps, initial, active = true, onSave, cancel }: Props) {
+export function Editor({ lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {
   const text = copy[lang];
   const [draft, setDraft] = useState<Step | undefined>(initial);
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
+  const [calendar,setCalendar]=useState<Scheduled[]>();
+  const selectedDates=useRef<string[]>([]);
+  const otherBooking=useRef<{dates:string[];duration?:number}>({dates:[]});
   const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
-  const [error, setError] = useState<Field | `stage-${number}` | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
+  const [error, setError] = useState<Field | `stage-${number}` | "time-taken" | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [linkedPublic,setLinkedPublic] = useState(false);
@@ -44,12 +50,20 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
   const choices=useRef<Measurements>({...initial?.inactive});
   function select(mode:Mode){
     if(conflict || mode===modeOf(values)) return;
+    let duration=values.duration;
+    if((mode==="weekly")!==!!values.weekly){
+      const other=otherBooking.current;
+      otherBooking.current={dates:selectedDates.current,duration};
+      selectedDates.current=other.dates;
+      duration=other.duration;
+    }
     const cache=choices.current;
     if(values.measure) cache.measure=values.measure;
     if(values.weekly) cache.weekly=values.weekly;
     if(values.stages) cache.stages=values.stages;
     setDraft({...values,
       measure:mode==="quantity"?cache.measure ?? {name:"",unit:"",amount:""}:undefined,
+      duration,
       weekly:mode==="weekly"?cache.weekly ?? {days:[],minutes:"20",exceptions:{}}:undefined,
       stages:mode==="stages"?cache.stages ?? [blankStage(),blankStage()]:undefined
     });
@@ -84,8 +98,9 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline);
+      const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline,selectedDates.current);
       choices.current={};
+      selectedDates.current=[];otherBooking.current={dates:[]};setCalendar(undefined);
       setDraft(undefined);
       setLinkedPublic(false);
       resume(false);
@@ -93,7 +108,10 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
       setError(undefined);
       onSave(result.step, result.rows);
     } catch (reason) {
-      if(reason instanceof AppointmentConflict){
+      if(reason instanceof TimeTaken){
+        requestAnimationFrame(()=>document.getElementById(field("time-taken"))?.focus());
+        setCalendar(reason.latest);setError("time-taken");
+      }else if(reason instanceof AppointmentConflict){
         setError("appointment-conflict");
       }else if(reason instanceof OutcomeConflict){
         setError("outcome-conflict");
@@ -188,6 +206,21 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
           setDraft({...values,weekly});
           if(error?.startsWith("week-") || error==="storage") setError(undefined);
         }}/>}
+      {active && values.date && <Availability key={values.date} date={values.date} lang={lang} appointments={calendar??appointments}
+        exclude={initial?.id} weekly={values.weekly} duration={values.duration} chosen={selectedDates.current} time={values.time} choose={(date,time,duration)=>{
+          setError(undefined);
+          if(!values.weekly){
+            selectedDates.current=[date];
+            setDraft({...values,date,time,duration});return;
+          }
+          const day=new Date(date).getUTCDay();
+          selectedDates.current=[...selectedDates.current.filter(d=>new Date(d).getUTCDay()!==day),date];
+          const pattern=values.weekly;
+          const days=Array.from(new Set([...pattern.days,day])).sort();
+          const exceptions={...pattern.exceptions,[day]:{time,minutes:String(duration)}};
+          setDraft({...values,weekly:{...pattern,days,exceptions}});
+        }}/>}
+      {error==="time-taken" && <p id={field("time-taken")} tabIndex={-1} role="alert">{lang==="ar"?"لم يعد الوقت المختار متاحًا. اختر فترة شاغرة أخرى.":"That time is no longer available. Choose another period."}</p>}
       {error==="appointment-conflict" && <p role="alert">{lang==="ar"?"حلّ الموعد أو حُسمت الخطوة، أو اخترت وقتًا مضى. احتفظ بالموعد وعدّل وقت التنفيذ من تفاصيل التوقيت.":"Only open future appointments can move to another future time. Use Timing details to correct execution."}</p>}
       {error==="weekly-conflict" && <p id={field("weekly-conflict")} tabIndex={-1} role="alert">
         {lang==="ar"?"تغيّر التكرار أو سُجّل إنجاز في نافذة أخرى. انسخ تعديلاتك وأعد فتح التطبيق لمراجعة الجدول.":"The schedule or a completion changed elsewhere. Copy your edits and reopen the app to review the schedule."}
@@ -207,6 +240,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
       <button className="primary" disabled={preparing || !!conflict}><Icon name="check" />{busy ? text.saving : initial ? text.saveEdit : text.save}</button>
       {cancel && <button className="cancel" type="button" onClick={() => {
         choices.current={};
+        selectedDates.current=[];otherBooking.current={dates:[]};setCalendar(undefined);
         setDraft(undefined);
         setLinkedPublic(false);
         resume(false);

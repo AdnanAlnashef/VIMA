@@ -147,7 +147,7 @@ export function PrivateShelf({now,lang,steps,changed,update}:Props & {now:string
       }}><Icon name="reveal"/>{t.resume}</button>}
       {editing ? <>
         <div hidden={masked}>
-          <Editor initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
+          <Editor appointments={steps} initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
             onSave={(_,rows)=>{update(rows);setEditing(undefined);}}/>
         </div>
       </> : group ? <div hidden={masked}><PrivateDream now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :

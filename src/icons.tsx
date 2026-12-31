@@ -1,6 +1,9 @@
 const paths = {
   stages:"M3 19v-4h5v-5h5V5h8v14H3Z M7 4h.1 M3 9h.1",
   skipped:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12h8",
+  allocate:"M3 5h18v14H3Z M3 10h18 M9 10v9 M15 10v9 M7 3v4 M17 3v4",
+  windowFree:"M3 5v14 M21 5v14 M7 12h10 M10 9l-3 3 3 3 M14 9l3 3-3 3",
+  reserved:"M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3",
   punctual:"M12 3a9 9 0 1 0 9 9 M12 7v5l3 2 M16 5l2 2 4-5",
   reschedule:"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5 M8 2v4 M16 2v4 M4 9h16 M4 13v6a2 2 0 0 0 2 2h4 M12 17h9 M17 13l4 4-4 4",
   logged:"M5 3h10l4 4v14H5Z M14 3v5h5 M9 12h6 M9 16h4",

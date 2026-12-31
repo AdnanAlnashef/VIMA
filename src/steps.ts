@@ -1,9 +1,11 @@
+import { stillFree, TimeTaken } from "./freeTime";
 import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
 
 export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string; rule?:"minimum"|"maximum"|"interval"; upper?:string};
 
 export type Stage={id:string;name:string;doneAt?:string};
 export interface Step {
+  duration?:number;
   stages?:Stage[];
   weekly?:Weekly;
   measure?: Measure;
@@ -29,7 +31,7 @@ export type Scheduled = Step & TimingData & {
   achievedAt?:string;
   inactive?:Measurements;
   records?:Record<string,SessionRecord>;
-  duration?:number; startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
+  startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
 
 // Use the calendar the person sees, even when the UTC date is different.
 export function localDay(date = new Date()) {
@@ -227,9 +229,9 @@ export function setStage(step:Scheduled,stage:Stage){
 export class AppointmentConflict extends Error {}
 export class WeeklyConflict extends Error {}
 
-export async function schedule(value:Step, initial?:Scheduled) {
+export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[]) {
   const existingId=initial?.id;
-  let conflict:AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
+  let conflict:TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -240,11 +242,14 @@ export async function schedule(value:Step, initial?:Scheduled) {
         store.transaction.abort();
         return;
       }
+      try{
+        if(!stillFree(value,dates,steps,existingId)){conflict=new TimeTaken(steps);return;}
+      }catch{store.transaction.abort();return;}
       let originalAt=previous?.originalAt;
       if(previous && !previous.weekly && !value.weekly){
         const before=previous.date+"T"+previous.time;
         const after=value.date+"T"+value.time;
-        if(before!==initial?.date+"T"+initial?.time){
+        if(previous.duration!==initial?.duration || before!==initial?.date+"T"+initial?.time){
           conflict=new OutcomeConflict();return;
         }
         if(before!==after){

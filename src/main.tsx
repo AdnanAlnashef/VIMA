@@ -13,6 +13,7 @@ import { TodayCover, PinControl, todayPlan } from "./Today";
 import { Board } from "./Board";
 import { GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
+import { Availability } from "./Availability";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { WeekStrip,durationLabel } from "./Weekly";
@@ -214,7 +215,7 @@ function App() {
         </div>}
         {steps && <div hidden={!showForm}>
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
-          <Editor lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
+          <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
@@ -222,6 +223,7 @@ function App() {
           {board && <PrivateShelf now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
+          {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
           {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}
             move={delta=>setWeek(delta?datesFrom(week,delta):undefined)}/>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? expanded : visible} />}
@@ -253,7 +255,7 @@ function App() {
     }}>
       {detail && (editingStep ? <>
         <h2 id="details-title">{text.edit}</h2>
-        <Editor lang={lang} steps={steps ?? []} initial={steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
+        <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} initial={steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
           if(updated.isPrivate) return changed(rows,true);
           // Close only after the list reflects the new date, so focus never returns to a removed row.
           flushSync(() => setAllSteps(rows));
