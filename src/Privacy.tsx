@@ -3,6 +3,9 @@ import { changeVisibility, type Scheduled } from "./steps";
 import { copy, locales, type Language } from "./labels";
 import { Quantity } from "./Quantity";
 import { Editor } from "./Editor";
+import { WeekStrip,durationLabel } from "./Weekly";
+import { localDay } from "./steps";
+import { stepActionId,stepKey,weekOf,datesFrom,sessions,nextSession } from "./weeks";
 import { Icon } from "./icons";
 import { DreamPhoto } from "./PhotoPicker";
 import { GoalProgress, When } from "./Dream";
@@ -163,21 +166,28 @@ function PrivateDream({steps,lang,changed,update,edit,all}:Props & Update & {
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const completion = useCompletion(all,update,heading,lang);
+  const weekly=steps.some(row=>row.weekly);
+  const [week,setWeek]=useState(()=>weekOf(steps.filter(s=>s.weekly).map(s=>s.date).sort()[0] > localDay()
+    ? steps.filter(s=>s.weekly).map(s=>nextSession(s,s.date).date).sort()[0] : localDay()));
+  const rows=steps.flatMap(row=>weekly && !row.weekly && weekOf(row.date)!==week?[]:sessions(row,week));
   return <>
     <h3 dir="auto">{steps[0].dream ?? words[lang].generic}</h3>
     <div className="sr-complete" aria-live="polite">{completion.notice}</div>
-    {steps.map(row=><article className="step-card" key={row.id}>
+    {weekly && <WeekStrip rows={steps} week={week} lang={lang}
+      move={delta=>setWeek(delta?datesFrom(week,delta):weekOf(localDay()))}/>}
+    {rows.map(row=><article className="step-card" key={stepKey(row)}>
       {row.photo && <DreamPhoto image={row.photo} lang={lang}/>}
-      <div id={"step-action-"+row.id}>
+      <div id={stepActionId(row)}>
         <strong dir="auto">{row.goal}</strong>
         <p dir="auto">{row.action}</p>
         <When step={row} lang={lang}/>
+        {row.duration && <small> · {durationLabel(row.duration,lang)}</small>}
       </div>
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
       <Completion lang={lang} step={row} state={completion} onChange={()=>completion.change(row,false)}/>
-      <button className="privacy-control" disabled={completion.busy!==undefined} aria-describedby={"step-action-"+row.id}
-        onClick={()=>edit(row)}><Icon name="edit"/>{copy[lang].edit}</button>
+      <button className="privacy-control" disabled={completion.busy!==undefined} aria-describedby={stepActionId(row)}
+        onClick={()=>edit(steps.find(s=>s.id===row.id)!)}><Icon name="edit"/>{copy[lang].edit}</button>
     </article>)}
     <VisibilityAction lang={lang} steps={steps} changed={changed} hide={false}/>
   </>;

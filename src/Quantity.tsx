@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { copy, type Language } from "./labels";
+import { stepActionId } from "./weeks";
 import { Icon } from "./icons";
 import { saveAmount, MeasureChanged, type Scheduled, type Measure } from "./steps";
 import "./quantity.css";
@@ -124,7 +125,7 @@ function UpdateTotal({step,lang,saved}:Props){
     requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));
   }
   if(draft===undefined) return <>
-    <button className="update-total" ref={trigger} aria-describedby={"step-action-"+step.id}
+    <button className="update-total" ref={trigger} aria-describedby={stepActionId(step)}
       onClick={()=>{setStored(false);setDraft(display(step.measure!.amount,lang));}}>
       <Icon name="edit"/>{t.update}
     </button>

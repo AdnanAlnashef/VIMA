@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { stepKey } from "./weeks";
 import { Icon } from "./icons";
 import { DreamPhoto } from "./PhotoPicker";
 import { dayLabel, type Language } from "./labels";
@@ -67,7 +68,7 @@ export function Comparison({steps,lang}:{steps:Scheduled[];lang:Language}) {
         </div>
         {!!done.length && <>
           <h3><Icon name="memory"/>{t.trail}</h3>
-          <ol>{done.map(step=><li key={step.id}>
+          <ol>{done.map(step=><li key={stepKey(step)}>
             <Result step={step} lang={lang} photos={!textOnly}/>
           </li>)}</ol>
         </>}

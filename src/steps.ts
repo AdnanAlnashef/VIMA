@@ -1,6 +1,9 @@
+import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
+
 export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string};
 
 export interface Step {
+  weekly?:Weekly;
   measure?: Measure;
   goal: string;
   action: string;
@@ -15,7 +18,10 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-export type Scheduled = Step & { startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
+type SessionRecord={time:string;duration:number;completedAt?:string;memory?:Memory};
+export type Scheduled = Step & {
+  records?:Record<string,SessionRecord>;
+  duration?:number; startedOn?:string; originalPhoto?:ArrayBuffer; photoOrder?:number; memory?:Memory; id: number; completedAt?: string };
 
 // Use the calendar the person sees, even when the UTC date is different.
 export function localDay(date = new Date()) {
@@ -73,8 +79,22 @@ export class MemoryConflict extends Error {
   constructor(readonly latest?:Scheduled) { super("Memory changed"); }
 }
 
+// Keep one goal in storage. Only confirmed sessions or retained memories need records.
+function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
+  return updateStep(step.id,row=>{
+    if(!row.weekly && !step.weekly) return patch(row);
+    const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
+    if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw Error("Schedule changed");
+    const {completedAt,memory}=patch(session);
+    const records={...row.records};
+    if(completedAt || memory) records[step.date]={time:session.time,duration:session.duration,completedAt,memory};
+    else delete records[step.date];
+    return {...row,records};
+  });
+}
+
 export function saveMemory(step:Scheduled, note:string, image?:ArrayBuffer) {
-  return updateStep(step.id, current=>{
+  return updateSession(step, current=>{
     if (!current.completedAt || current.completedAt!==step.completedAt ||
         !!current.isPrivate!==!!step.isPrivate || current.memory?.revision!==step.memory?.revision) {
       throw new MemoryConflict(!!current.isPrivate===!!step.isPrivate ? current : undefined);
@@ -102,7 +122,7 @@ export function saveAmount(step:Scheduled, amount:string){
 
 export function setCompletion(step: Scheduled, done: boolean) {
   const now = new Date().toISOString();
-  return updateStep(step.id, current => {
+  return updateSession(step, current => {
     if (!!current.isPrivate !== !!step.isPrivate) throw Error("Visibility changed");
     return {...current, completedAt: done ? current.completedAt ?? now : undefined};
   });
@@ -161,9 +181,11 @@ export async function changeVisibility(selected: Scheduled[], hide: boolean) {
   return request as Scheduled[];
 }
 
+export class WeeklyConflict extends Error {}
+
 export async function schedule(value:Step, initial?:Scheduled) {
   const existingId=initial?.id;
-  let conflict:MeasureChanged|undefined;
+  let conflict:MeasureChanged|WeeklyConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -172,6 +194,13 @@ export async function schedule(value:Step, initial?:Scheduled) {
       const previous = steps.find(row=>row.id === existingId);
       if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
         store.transaction.abort();
+        return;
+      }
+      if(previous && (previous.weekly || value.weekly || initial?.weekly) &&
+          ((!!previous.weekly!==!!value.weekly && hasRecords(previous)) ||
+           JSON.stringify(previous.weekly)!==JSON.stringify(initial?.weekly) ||
+           previous.date!==initial?.date || previous.time!==initial?.time)){
+        conflict=new WeeklyConflict();
         return;
       }
       let measure=value.measure;
@@ -199,7 +228,7 @@ export async function schedule(value:Step, initial?:Scheduled) {
       // Legacy photos use creation order. Allocate later additions in transaction order.
       const photoOrder = !value.photo ? undefined : previous?.photo ? previous.photoOrder ?? previous.id :
         steps.reduce((max,row)=>Math.max(max,row.photoOrder ?? row.id),0)+1;
-      const data = {...value, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);

@@ -15,6 +15,8 @@ import { GoalProgress, When } from "./Dream";
 import { DreamPhoto } from "./PhotoPicker";
 import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
+import { WeekStrip,durationLabel } from "./Weekly";
+import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
 import { Quantity } from "./Quantity";
 import { Comparison } from "./Comparison";
 import { useKeyboardVisible } from "./useKeyboardVisible";
@@ -44,6 +46,9 @@ function App() {
   const [unavailable, setUnavailable] = useState(false);
   const [now, setNow] = useState(localMinute);
   const today = now.slice(0,10);
+  const [boardDates,setBoardDates]=useState<Record<number,string>>({});
+  const [selectedWeek,setWeek]=useState<string>();
+  const week=selectedWeek ?? weekOf(today);
   const [creatingStep, setCreatingStep] = useState(false);
   const [detail, setDetail] = useState<Scheduled>();
   const [saved, setSaved] = useState<false | "new" | "changed">(false);
@@ -97,7 +102,9 @@ function App() {
   function navigate(section: Destination) {
     completion.reset();
     setNotice(undefined);
+    setBoardDates({});
     setActive(section);
+    setWeek(undefined);
     setSaved(false);
     setCreatingStep(false);
     window.scrollTo(0, 0);
@@ -124,13 +131,25 @@ function App() {
     setAllSteps(rows);
     const date = localDay();
     setNow(localMinute());
-    navigate(step.date === date ? "today" : "board");
+    navigate(step.weekly && !step.isPrivate?"calendar":step.date === date ? "today" : "board");
+    if(step.weekly) setWeek(weekOf(nextSession(step,step.date).date));
     if(step.isPrivate) changed(rows,true);
     else setSaved("new");
   }
 
   const board = active === "board";
-  const visible = (steps ?? []).filter(step =>
+  const hasWeekly=steps?.some(row=>row.weekly);
+  const expanded=active==="harvest"?history(steps ?? []):(steps ?? []).flatMap(row=>{
+    if(board){
+      // Keep undo and memory on the same card until the person leaves the board.
+      const date=boardDates[row.id];
+      const held=date && row.records?.[date]?.completedAt && sessions(row,weekOf(date)).find(s=>s.date===date);
+      return [held || nextSession(row,today)];
+    }
+    if(active==="calendar" && hasWeekly && !row.weekly && weekOf(row.date)!==week) return [];
+    return sessions(row,active==="calendar"?week:weekOf(today));
+  });
+  const visible = expanded.filter(step =>
     (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const day = active==="today" && !showForm && !!steps;
@@ -145,11 +164,12 @@ function App() {
         }}>
           {board && step.photo && <DreamPhoto image={step.photo} lang={lang} framed />}
           <Icon name={board ? "goal" : "clock"} />
-          <span id={"step-action-" + step.id}>
+          <span id={stepActionId(step)}>
             {day && <span className="day-status">{plan.label(step)}</span>}
             <bdi>{board ? step.action : step.goal}</bdi>
             <strong dir="auto">{board ? step.goal : step.action}</strong>
             <When step={step} lang={lang} />
+            {step.duration && <small>{durationLabel(step.duration,lang)}</small>}
           </span>
           <Icon name="arrow" />
         </button>
@@ -157,6 +177,7 @@ function App() {
         <Quantity step={step} saved={completion.saved} lang={lang}/>
         <Completion lang={lang} step={step} state={completion} onChange={() => {
           setSaved(false);
+          if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");
         }}/>
       </div>
@@ -193,8 +214,11 @@ function App() {
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
           {board && <PrivateShelf lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
-          {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? steps : visible} />}
-          {active === "harvest" && visible.length > 0 && <Comparison steps={steps} lang={lang}/>}
+          {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
+          {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}
+            move={delta=>setWeek(delta?datesFrom(week,delta):undefined)}/>}
+          {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? expanded : visible} />}
+          {active === "harvest" && visible.length > 0 && <Comparison steps={expanded} lang={lang}/>}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
           {visible.length === 0 ? day ? null : <div className="empty">
             <Icon name={active} /><p>{board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>
@@ -202,7 +226,7 @@ function App() {
               <Icon name="add" />{text.newGoal}</button>}
           </div> : <div className="entries">
             {board ? <Board now={now} steps={visible} lang={lang}>{card}</Board> :
-              visible.map((step, index) => <div key={step.id}>
+              visible.map((step, index) => <div key={stepKey(step)}>
                 {active === "calendar" && visible[index - 1]?.date !== step.date &&
                   <h2>{dayLabel(step.date, lang, true)}</h2>}
                 {card(step)}
@@ -221,7 +245,7 @@ function App() {
     }}>
       {detail && (editingStep ? <>
         <h2 id="details-title">{text.edit}</h2>
-        <Editor lang={lang} steps={steps ?? []} initial={detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
+        <Editor lang={lang} steps={steps ?? []} initial={steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
           if(updated.isPrivate) return changed(rows,true);
           // Close only after the list reflects the new date, so focus never returns to a removed row.
           flushSync(() => setAllSteps(rows));

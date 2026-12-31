@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { hasRecords,weekError,type WeekError } from "./weeks";
+import { WeeklyFields } from "./Weekly";
 import { MeasureFields, measureError, type MeasureError } from "./Quantity";
 import { DreamFields, estimateValue } from "./Dream";
 import { PhotoPicker } from "./PhotoPicker";
 import { Icon } from "./icons";
 import { copy, dayLabel, timeLabel, type Language } from "./labels";
-import { localDay, MeasureChanged, schedule, type Scheduled, type Step } from "./steps";
+import { localDay, WeeklyConflict, MeasureChanged, schedule, type Scheduled, type Step } from "./steps";
 
 function defaultStep(): Step {
   const next = new Date();
@@ -29,7 +31,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
   const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
-  const [error, setError] = useState<Field | MeasureError | "storage" | "dream" | "estimate">();
+  const [error, setError] = useState<Field | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [linkedPublic,setLinkedPublic] = useState(false);
@@ -57,7 +59,7 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
     const dream = values.dream?.trim().normalize();
     const goalProgress = estimateValue(estimate ?? "");
     const required = ["goal", "action", "date", "time"] as const;
-    const invalid = measureError(values.measure) ?? required.find(name => !values[name].trim()) ??
+    const invalid = measureError(values.measure) ?? required.find(name => !values[name].trim()) ?? weekError(values.weekly) ??
       (dream === "" ? "dream" : Number.isNaN(goalProgress) ? "estimate" : undefined);
     if (invalid) {
       setError(invalid);
@@ -75,7 +77,10 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
       setError(undefined);
       onSave(result.step, result.rows);
     } catch (reason) {
-      if(reason instanceof MeasureChanged){
+      if(reason instanceof WeeklyConflict){
+        setError("weekly-conflict");
+        requestAnimationFrame(()=>document.getElementById(field("weekly-conflict"))?.focus());
+      }else if(reason instanceof MeasureChanged){
         setConflict(reason);
         requestAnimationFrame(()=>document.getElementById(field("quantity-conflict"))?.focus());
       }else setError("storage");
@@ -153,6 +158,15 @@ export function Editor({ lang, steps, initial, active = true, onSave, cancel }: 
           {warning("time")}
         </div>
       </div>
+      <WeeklyFields lang={lang} weekly={values.weekly} time={values.time} error={error}
+        locked={hasRecords(initial)}
+        change={weekly=>{
+          setDraft({...values,weekly});
+          if(error?.startsWith("week-") || error==="storage") setError(undefined);
+        }}/>
+      {error==="weekly-conflict" && <p id={field("weekly-conflict")} tabIndex={-1} role="alert">
+        {lang==="ar"?"تغيّر التكرار أو سُجّل إنجاز في نافذة أخرى. انسخ تعديلاتك وأعد فتح التطبيق لمراجعة الجدول.":"The schedule or a completion changed elsewhere. Copy your edits and reopen the app to review the schedule."}
+      </p>}
       {!initial && <>
         <button className="privacy-control private-switch" type="button" role="switch" disabled={concealed} aria-checked={!!values.isPrivate}
           onClick={()=>{resume(!values.isPrivate);setDraft({...values,isPrivate:!values.isPrivate});}}>

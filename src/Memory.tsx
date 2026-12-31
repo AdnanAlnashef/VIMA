@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { copy, dayLabel, type Language } from "./labels";
+import { stepActionId } from "./weeks";
 import { Icon } from "./icons";
 import { DreamPhoto, PhotoPicker } from "./PhotoPicker";
 import { localDay, MemoryConflict, saveMemory, type Scheduled } from "./steps";
@@ -27,7 +28,7 @@ export function MemoryEntry({step,lang,saved,first,lastTap}:Props & {first:boole
     if (!lastTap || !event.detail || open || performance.now()-lastTap.at>550) return;
     if (Math.hypot(event.clientX-lastTap.x,event.clientY-lastTap.y)<14) event.stopPropagation();
   }}>
-    <button className="memory-link" aria-haspopup="dialog" aria-describedby={"step-action-"+step.id}
+    <button className="memory-link" aria-haspopup="dialog" aria-describedby={stepActionId(step)}
       onClick={()=>{announce(false);setOpen(true);}}><Icon name="memory"/>{step.memory?t.view:t.add}</button>
     {first && !step.memory && !skipped && <button className="memory-skip" onClick={()=>skip(true)}>{t.skip}</button>}
     {stored && <span role="status">{t.saved}</span>}

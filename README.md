@@ -82,3 +82,4 @@ npm run build
 - [13 · ذكرى إنجاز اختيارية وفشل الصورة](docs/implementation/13-memory.md)
 - [14 · ما تخيّلته وما حقّقته](docs/implementation/14-compare.md)
 - [15 · هدف مخصّص وقياس كمي](docs/implementation/15-custom.md)
+- [16 · تكرار أسبوعي واستثناءات الأيام](docs/implementation/16-session.md)

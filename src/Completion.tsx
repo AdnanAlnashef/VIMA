@@ -2,6 +2,7 @@ import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } 
 import { MemoryEntry } from "./Memory";
 import { Icon } from "./icons";
 import type { Language } from "./labels";
+import { stepActionId,stepKey,history } from "./weeks";
 import { setCompletion, type Scheduled } from "./steps";
 import "./completion.css";
 
@@ -25,8 +26,8 @@ export function useCompletion(steps: Scheduled[] | undefined, setSteps: Dispatch
   heading: RefObject<HTMLHeadingElement | null>, lang: Language) {
   const lock = useRef(false);
   const [busy, setBusy] = useState<number>();
-  const [error, setError] = useState<number>();
-  const [milestone, setMilestone] = useState<number>();
+  const [error, setError] = useState<string>();
+  const [milestone, setMilestone] = useState<string>();
   const [result, setResult] = useState<{key:"first"|"done"|"reverted"; action:string}>();
   const context = useRef(0);
 
@@ -44,15 +45,15 @@ export function useCompletion(steps: Scheduled[] | undefined, setSteps: Dispatch
     const view = context.current;
     setError(undefined);
     try {
-      const first = !steps?.some(item => item.completedAt);
+      const first = !step.completedAt && !history(steps ?? []).some(item => item.completedAt);
       const updated = await setCompletion(step, !step.completedAt);
       setSteps(items => items?.map(item => item.id === step.id ? updated : item));
       if (view !== context.current) return;
-      if (first) setMilestone(step.id);
-      setResult({key:first ? "first" : updated.completedAt ? "done" : "reverted", action:updated.action});
+      if (first) setMilestone(stepKey(step));
+      setResult({key:first ? "first" : !step.completedAt ? "done" : "reverted", action:updated.action});
       if (harvest) heading.current?.focus({preventScroll:true});
     } catch {
-      setError(step.id);
+      setError(stepKey(step));
     } finally {
       lock.current = false;
       setBusy(undefined);
@@ -70,9 +71,9 @@ export function Completion({step,lang,state,onChange}: {
 }) {
   const lastTap = useRef<{x:number;y:number;at:number}>(undefined);
   const done = !!step.completedAt;
-  const first = done && state.milestone === step.id;
+  const first = done && state.milestone === stepKey(step);
   const t = messages[lang];
-  const label = "step-action-" + step.id;
+  const label = stepActionId(step);
   return <>
     <div className={done ? "step-actions finished" : "step-actions"}>
       <span className="step-state">
@@ -87,6 +88,6 @@ export function Completion({step,lang,state,onChange}: {
     </div>
     {done && <MemoryEntry step={step} lang={lang} first={first} saved={state.saved} lastTap={lastTap.current}/>}
     {step.memory && !done && <p className="memory-hint">{lang==="ar"?"الذكرى محفوظة وتظهر عند إعادة التأكيد.":"Memory retained. Confirm again to view it."}</p>}
-    {state.error === step.id && <p role="alert">{t.failed}</p>}
+    {state.error === stepKey(step) && <p role="alert">{t.failed}</p>}
   </>;
 }
