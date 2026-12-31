@@ -1,4 +1,5 @@
 const paths = {
+  bell:"M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4Z M9 20q3 3 6 0 M12 2v1",
   stages:"M3 19v-4h5v-5h5V5h8v14H3Z M7 4h.1 M3 9h.1",
   skipped:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12h8",
   allocate:"M3 5h18v14H3Z M3 10h18 M9 10v9 M15 10v9 M7 3v4 M17 3v4",

@@ -1,3 +1,4 @@
+import {occurrence,sameReminder,type AlertState} from "./reminderTimes";
 import {compareTime,AlreadyLinked,EvidenceChanged,type LinkedGoal} from "./timeEvidence";
 import {applyBreak,type BreakPreview} from "./pause";
 import {propose,newSession,type Preview} from "./temporary";
@@ -33,6 +34,7 @@ type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;c
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
   supporting?:LinkedGoal[];
+  reminders?:Record<string,AlertState>;
   moved?:Record<string,string>;
   skippedAt?:string;
   achievedAt?:string;
@@ -101,7 +103,7 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
   return updateStep(step.id,row=>{
     if(!row.weekly && !step.weekly) return patch(row);
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
-    if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw Error("Schedule changed");
+    if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw new ReviewConflict();
     const {completedAt,recordedAt,localTimes,skippedAt,memory}=patch(session);
     const records={...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
@@ -144,9 +146,10 @@ export function setCompletion(step: Scheduled, done: boolean) {
 
 export type Decision="done"|"skipped"|"pending";
 export class ReviewConflict extends Error {}
-export function reviewStep(step:Scheduled,decision:Decision,execution?:string){
+export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fromReminder=false){
   const now=new Date().toISOString();
   return updateSession(step,current=>{
+    if(fromReminder && !sameReminder(current,step)) throw new ReviewConflict();
     if(!!current.isPrivate!==!!step.isPrivate || current.date!==step.date || current.time!==step.time ||
       current.recordedAt!==step.recordedAt || current.completedAt!==step.completedAt || current.skippedAt!==step.skippedAt) throw new ReviewConflict();
     const recorded=current.recordedAt??current.completedAt??now;
@@ -314,7 +317,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
-      const data = {...value, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, reminders:previous?.reminders, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
@@ -358,7 +361,10 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
       current.completedAt || current.skippedAt || from<=now || target<=now) throw new ReviewConflict();
     const [date,time]=target.split("T");
     const originalAt=current.originalAt??from;
-    if(!row.weekly) return {...row,date,time,originalAt};
+    const reminders={...row.reminders};
+    delete reminders[step.date];
+    delete reminders[date];
+    if(!row.weekly) return {...row,date,time,originalAt,reminders};
     if(date!==step.date && sessions(row,weekOf(date)).some(s=>s.date===date)) throw new OccupiedDate();
     const records={...row.records};
     delete records[step.date];
@@ -367,7 +373,7 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     const origin=originalAt.slice(0,10);
     if(date===origin) delete moved[origin];
     else moved[origin]=date;
-    return {...row,records,moved};
+    return {...row,records,moved,reminders};
 }
 // Validate both displayed occurrences and the opening in the same write transaction.
 export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string){
@@ -496,5 +502,22 @@ export function toggleLinkedGoal(parent:Scheduled,goal:LinkedGoal){
     if(current.doneAt && duplicateGoal(row.supporting!,current)) throw new AlreadyLinked();
     return {...row,supporting:row.supporting?.map(g=>g.id===goal.id?
       {...g,doneAt:g.doneAt?undefined:new Date().toISOString()}:g)};
+  });
+}
+
+export function changeReminder(shown:Scheduled,mode:"later"|"dismiss"|"undo",previous?:AlertState){
+  return updateStep(shown.id,row=>{
+    const slot=occurrence(row,shown.date);
+    if(!slot || !sameReminder(slot,shown) || slot.completedAt || slot.skippedAt) throw new ReviewConflict();
+    const reminders={...row.reminders};
+    if(mode==="undo"){
+      if(previous) reminders[shown.date]=previous;
+      else delete reminders[shown.date];
+    }else{
+      const wake=mode==="later"?Date.now()+15*60_000:undefined;
+      const until=wake?localMinuteOf(new Date(wake).toISOString()):undefined;
+      reminders[shown.date]={time:shown.time,until,wake,revision:crypto.randomUUID()};
+    }
+    return {...row,reminders};
   });
 }

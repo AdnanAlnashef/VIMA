@@ -1,3 +1,4 @@
+import {Reminders} from "./Reminders";
 import {Supporting,LinkedGoals} from "./Supporting";
 import {ActivityBreak} from "./ActivityBreak";
 import {TemporaryPlan} from "./TemporaryPlan";
@@ -91,10 +92,10 @@ function App() {
     window.addEventListener("pageshow",resume);
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel("vima-privacy");
-      channel.current.onmessage = invalidate;
+      channel.current.onmessage = event=>event.data==="reminder"?refresh():invalidate();
     }
     const updateClock = () => setNow(localMinute());
-    const timer = window.setInterval(updateClock, 15000);
+    const timer = window.setInterval(updateClock, 1000);
     window.addEventListener("focus", updateClock);
     return () => {
       channel.current?.close();
@@ -211,6 +212,9 @@ function App() {
           onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
         <Display display={display} />
       </div>
+      {!!allSteps?.length && <Reminders rows={allSteps} now={now} lang={lang} refresh={refresh} saved={row=>{
+        completion.saved(row);setSaved(false);channel.current?.postMessage("reminder");
+      }}/>}
     </header>
     {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
     <main className={board && !showForm && visible.length ? "vision" : undefined}>
