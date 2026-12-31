@@ -129,14 +129,14 @@ function ReminderSheet({target,items,lang,saved,refresh,close}:Pick<Props,"lang"
         <h3 id={"reminder-"+key}>{masked?<><Icon name="concealed"/>{t.private}</>:<bdi>{slot.goal}</bdi>}</h3>
         {masked?<small>{t.hidden}</small>:<>
           <p dir="auto">{slot.action}</p>
-          <small>{timeLabel(at.slice(11),lang)}{slot.duration && " · "+durationLabel(slot.duration,lang)}</small>
+          <small>{timeLabel(at.slice(11),lang)}{slot.duration && slot.university!=="submission" && " · "+durationLabel(slot.duration,lang)}</small>
           {show && <div className="reminder-detail">
             {slot.dream && <strong dir="auto">{slot.dream}</strong>}
             <p>{t.planned} · {stamp(slot.date+"T"+slot.time)}</p>
           </div>}
         </>}
         <div className="reminder-actions">
-          {!masked && <button disabled={busy} className="primary" onClick={()=>act(slot,"done")}><Icon name="check"/>{t.done}</button>}
+          {!masked && <button disabled={busy} className="primary" onClick={()=>act(slot,"done")}><Icon name="check"/>{slot.university==="submission"?(lang==="ar"?"تأكيد التسليم":"Confirm submission"):t.done}</button>}
           <button disabled={busy} onClick={()=>act(slot,"later")}><Icon name="clock"/>{t.later}</button>
           <button disabled={busy} aria-expanded={show} onClick={()=>expand(show?"":key)}>
             <Icon name={show?"concealed":"reveal"}/>{show?t.back:t.open}

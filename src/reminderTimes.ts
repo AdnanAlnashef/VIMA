@@ -31,7 +31,8 @@ export function reminderList(rows:Scheduled[],now:string,epoch:number){
 
 export function sameReminder(current:Scheduled,shown:Scheduled){
   return current.id===shown.id && current.date===shown.date && current.time===shown.time &&
-    current.action===shown.action && current.goal===shown.goal && current.duration===shown.duration &&
+    current.university===shown.university && (current.university!==undefined || current.action===shown.action) &&
+    current.goal===shown.goal && current.duration===shown.duration &&
     !!current.isPrivate===!!shown.isPrivate && current.skippedAt===shown.skippedAt &&
     current.completedAt===shown.completedAt &&
     current.reminders?.[shown.date]?.revision===shown.reminders?.[shown.date]?.revision;

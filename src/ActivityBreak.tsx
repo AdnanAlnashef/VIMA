@@ -41,7 +41,7 @@ export function ActivityBreak({rows,lang,now,saved}:Props){
   const [success,setSuccess]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
   const toggle=useRef<HTMLButtonElement>(null);
-  const options=rows.filter(s=>!s.isPrivate && (s.weekly ||
+  const options=rows.filter(s=>!s.university && !s.isPrivate && (s.weekly ||
     (!s.completedAt && (!s.skippedAt || s.activityBreak) && s.date+"T"+s.time>now)));
   const selected=options.find(s=>String(s.id)===id);
   const day=(date:string)=>dayLabel(date,lang,true);

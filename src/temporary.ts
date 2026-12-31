@@ -50,7 +50,7 @@ export function propose(draft:Draft,rows:Scheduled[],periods:Period[],now:string
         if(until>1440) previous.push(slot);
         continue;
       }
-      if(slot.isPrivate || slot.completedAt || slot.temporary || date+"T"+slot.time<=now) return "blocked";
+      if(slot.university || slot.isPrivate || slot.completedAt || slot.temporary || date+"T"+slot.time<=now) return "blocked";
       conflicts.push(slot);
     }
     // All conflicting originals will be moved or paused. Only reserve their new times.

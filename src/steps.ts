@@ -10,7 +10,9 @@ import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
 export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string; rule?:"minimum"|"maximum"|"interval"; upper?:string};
 
 export type Stage={id:string;name:string;doneAt?:string};
+export type UniversityKind="exam"|"submission";
 export interface Step {
+  university?:UniversityKind;
   temporary?:{first:string;last:string};
   duration?:number;
   stages?:Stage[];
@@ -150,7 +152,7 @@ export class ReviewConflict extends Error {}
 export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fromReminder=false,when=Date.now()){
   const now=new Date(when).toISOString();
   return updateSession(step,current=>{
-    if(fromReminder && !sameReminder(current,step)) throw new ReviewConflict();
+    if((fromReminder || current.university || step.university) && !sameReminder(current,step)) throw new ReviewConflict();
     if(!!current.isPrivate!==!!step.isPrivate || current.date!==step.date || current.time!==step.time ||
       current.recordedAt!==step.recordedAt || current.completedAt!==step.completedAt || current.skippedAt!==step.skippedAt) throw new ReviewConflict();
     const recorded=current.recordedAt??current.completedAt??now;
@@ -237,12 +239,13 @@ export function setStage(step:Scheduled,stage:Stage){
   });
 }
 
+export class DuplicateAppointment extends Error {}
 export class AppointmentConflict extends Error {}
 export class WeeklyConflict extends Error {}
 
 export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[]) {
   const existingId=initial?.id;
-  let conflict:TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
+  let conflict:DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -253,8 +256,23 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         store.transaction.abort();
         return;
       }
+      if(previous?.university && (!value.university || previous.university!==initial?.university ||
+         previous.goal!==initial?.goal || previous.completedAt || previous.skippedAt)){
+        conflict=new OutcomeConflict();return;
+      }
+      if(value.university){
+        // Fixed dates can conflict with flexible sessions. Resolve those on the calendar.
+        if(value.date+"T"+value.time<=localMinuteOf(new Date().toISOString())){
+          conflict=new AppointmentConflict();return;
+        }
+        const subject=value.goal.normalize().toLowerCase();
+        if(steps.some(s=>s.id!==existingId && !!s.isPrivate===!!value.isPrivate && s.university===value.university && s.date===value.date &&
+           s.time===value.time && s.goal.normalize().toLowerCase()===subject)){
+          conflict=new DuplicateAppointment();return;
+        }
+      }
       try{
-        if(!stillFree(value,dates,steps,existingId)){conflict=new TimeTaken(steps);return;}
+        if(!value.university && !stillFree(value,dates,steps,existingId)){conflict=new TimeTaken(steps);return;}
       }catch{store.transaction.abort();return;}
       let originalAt=previous?.originalAt;
       if(previous && !previous.weekly && !value.weekly){
@@ -365,7 +383,7 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     const current=row.weekly?sessions(row,weekOf(step.date)).find(s=>s.date===step.date):row;
     const now=localMinuteOf(new Date().toISOString());
     const from=step.date+"T"+step.time;
-    if(!current || !!row.weekly!==!!step.weekly || !!row.isPrivate!==!!step.isPrivate ||
+    if(row.university || !current || !!row.weekly!==!!step.weekly || !!row.isPrivate!==!!step.isPrivate ||
       current.date!==step.date || current.time!==step.time || current.originalAt!==step.originalAt ||
       current.completedAt || current.skippedAt || from<=now || target<=now) throw new ReviewConflict();
     const [date,time]=target.split("T");
@@ -404,6 +422,7 @@ export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:strin
       }
       const index=rows.findIndex(r=>r.id===step.id);
       const row=rows[index];
+      if(row.university)return store.transaction.abort();
       if(target){
         if(alternative(step,rows,readPeriods(),now)!==target) return store.transaction.abort();
         rows[index]=relocate(row,step,target);

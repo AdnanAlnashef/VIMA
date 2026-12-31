@@ -280,7 +280,9 @@ public final class PlanAlerts extends BroadcastReceiver {
                 .setContentIntent(open).setDeleteIntent(action(c,token,"dismiss"))
                 .setContentTitle(hidden?(ar?"تذكير خاص":"Private reminder"):item.getString("title"))
                 .setContentText(hidden?(ar?"افتح VIMA لمراجعة الخطوة":"Open VIMA to review the step"):item.getString("body"));
-        if(!hidden)b.addAction(new Notification.Action.Builder(null,ar?"أنجزت":"Done",action(c,token,"done")).build());
+        String done="submission".equals(item.optString("university"))?
+                (ar?"تأكيد التسليم":"Confirm submission"):(ar?"أنجزت":"Done");
+        if(!hidden)b.addAction(new Notification.Action.Builder(null,done,action(c,token,"done")).build());
         b.addAction(new Notification.Action.Builder(null,ar?"ذكّرني لاحقًا":"Remind me later",action(c,token,"later")).build());
         b.addAction(new Notification.Action.Builder(null,ar?"فتح الخطوة":"Open step",open).build());
         c.getSystemService(NotificationManager.class).notify(token,1,b.build());
@@ -305,6 +307,9 @@ public final class PlanAlerts extends BroadcastReceiver {
                          ("done".equals(name)&&!item.getBoolean("hidden"))))return null;
                     JSONObject event=new JSONObject().put("key",item.getString("key")).put("type",name)
                             .put("when",now).put("hidden",item.getBoolean("hidden")).put("token",token);
+                    if(item.has("university") && !item.getBoolean("hidden")){
+                        event.put("university",item.getString("university")).put("subject",item.getString("title"));
+                    }
                     if("done".equals(name))removeFromSummary(items,item);
                     events.put(event);
                     consumed=item.optString("batch",token);

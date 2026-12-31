@@ -57,9 +57,10 @@ function Choice({pair,periods,rows,now,lang,saved,notify}:Props & {
     <h2>{ar?"تعارض جلستين":"Session conflict"}</h2>
     {pair.map(s=><div key={signature(s)} className="period-row">
       <Icon name="clock"/><div><bdi>{label(s)}</bdi>
-      <small>{stamp(s.date+"T"+s.time)} · {durationLabel(s.duration??defaultMinutes,lang)}</small></div>
+      <small>{stamp(s.date+"T"+s.time)} · {s.university==="submission"?(ar?"موعد تسليم":"Deadline"):durationLabel(s.duration??defaultMinutes,lang)}</small></div>
     </div>)}
-    {!periods?<p role="alert">{ar?"تعذّرت قراءة الفترات. أعد فتح التقويم.":"Cannot read periods. Reopen Calendar."}</p>:
+    {pair.every(s=>s.university)?<p>{ar?"موعدان جامعيان ثابتان. راجع التفاصيل لتصحيح التاريخ أو الساعة.":"Both appointments are fixed. Check their details to correct the date or time."}</p>:
+    !periods?<p role="alert">{ar?"تعذّرت قراءة الفترات. أعد فتح التقويم.":"Cannot read periods. Reopen Calendar."}</p>:
     choice?<div aria-live="polite">
       <strong>{action(choice.step,choice.target)}</strong>
       <p>{ar?"يبقى في موعده":"Stays scheduled"} · <bdi>{label(pair.find(s=>signature(s)!==signature(choice.step))!)}</bdi></p>
@@ -73,7 +74,7 @@ function Choice({pair,periods,rows,now,lang,saved,notify}:Props & {
       <p>{offer?(ar?"أوقات شاغرة خلال ٧ أيام":"Open times within 7 days"):
         declined?(ar?"اختر جلسة لتخطّيها.":"Choose a session to skip."):
         (ar?"لا وقت شاغر يكفي خلال ٧ أيام.":"No suitable opening within 7 days.")}</p>
-      {pair.map((s,i)=>offer && !targets[i]?null:
+      {pair.map((s,i)=>s.university || (offer && !targets[i])?null:
         <button key={signature(s)} className="period-add" onClick={()=>select({step:s,target:offer?targets[i]:undefined})}>
           {action(s,offer?targets[i]:undefined)}
         </button>)}

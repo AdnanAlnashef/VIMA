@@ -95,7 +95,7 @@ export function Completion({step,lang,state,onChange,onTimed}: {
         onClick={event=>{
           if (!done && event.detail) lastTap.current={x:event.clientX,y:event.clientY,at:performance.now()};
           onChange();
-        }}><Icon name={done ? "undo" : "check"}/>{done ? t.undo : t.confirm}</button>
+        }}><Icon name={done ? "undo" : "check"}/>{done ? t.undo : step.university==="submission"?(lang==="ar"?"تأكيد التسليم":"Confirm submission"):t.confirm}</button>
     </div>
     {done && <MemoryEntry step={step} lang={lang} first={first} saved={state.saved} lastTap={lastTap.current}/>}
     {step.memory && !done && <p className="memory-hint">{lang==="ar"?"الذكرى محفوظة وتظهر عند إعادة التأكيد.":"Memory retained. Confirm again to view it."}</p>}

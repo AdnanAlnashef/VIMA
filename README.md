@@ -97,3 +97,4 @@ npm run build
 - [28 · منبّه صوتي لموعد مختار](docs/implementation/28-alarm.md)
 - [29 · ساعات الهدوء وتجميع التنبيهات](docs/implementation/29-quiet.md)
 - [30 · اختيار مواعيد آيفون للتقويم](docs/implementation/30-iphone.md)
+- [31 · موعد امتحان أو تسليم مشروع](docs/implementation/31-university.md)

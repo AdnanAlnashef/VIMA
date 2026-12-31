@@ -8,7 +8,7 @@ export type BreakPreview={
 };
 
 export function previewBreak(row:Scheduled,first:string,last:string,now:string):BreakPreview|undefined{
-  if(row.isPrivate || first.length!==10 || last.length!==10 || first<now.slice(0,10) ||
+  if(row.university || row.isPrivate || first.length!==10 || last.length!==10 || first<now.slice(0,10) ||
      last<first || last>="9998-12-31" || last>datesFrom(first,365)) return;
   const slots:Slot[]=[];
   for(let week=weekOf(first);week<=last;week=datesFrom(week,7)){

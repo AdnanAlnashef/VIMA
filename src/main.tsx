@@ -1,3 +1,4 @@
+import {University,universityLabels} from "./University";
 import {CalendarExport} from "./CalendarExport";
 import {AlarmChoice} from "./AlarmChoice";
 import {useAndroidAlerts} from "./AndroidAlerts";
@@ -8,7 +9,7 @@ import {TemporaryPlan} from "./TemporaryPlan";
 import {Clashes} from "./ClashPanel";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import "@fontsource-variable/readex-pro";
 import { Completion, Tally, useCompletion } from "./Completion";
 import { PrivateShelf, VisibilityAction, privacy } from "./Privacy";
@@ -50,7 +51,8 @@ function App() {
   const { lang } = display;
   const text = copy[lang];
   const [active, setActive] = useState<Destination>("today");
-  const [allSteps, setAllSteps] = useState<Scheduled[]>();
+  const [storedSteps, setAllSteps] = useState<Scheduled[]>();
+  const allSteps=useMemo(()=>storedSteps && universityLabels(storedSteps,lang),[storedSteps,lang]);
   const steps = allSteps && publicSteps(allSteps);
   const [notice, setNotice] = useState<"hidden"|"visible">();
   const channel = useRef<BroadcastChannel>(null);
@@ -179,13 +181,13 @@ function App() {
           modal.current?.showModal();
         }}>
           {board && step.photo && <DreamPhoto image={step.photo} lang={lang} framed />}
-          <Icon name={board ? "goal" : "clock"} />
+          <Icon name={step.university?"university":board ? "goal" : "clock"} />
           <span id={stepActionId(step)}>
             {day && <span className="day-status">{plan.label(step)}</span>}
             <bdi>{board ? step.action : step.goal}</bdi>
             <strong dir="auto">{board ? step.goal : step.action}</strong>
             <When step={step} lang={lang} />
-            {step.duration && <small>{durationLabel(step.duration,lang)}</small>}
+            {step.duration && step.university!=="submission" && <small>{durationLabel(step.duration,lang)}</small>}
           </span>
           <Icon name="arrow" />
         </button>
@@ -245,6 +247,9 @@ function App() {
           {board && <PrivateShelf now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
+          {active==="calendar" && <University lang={lang} steps={steps} onSave={(appointment,rows)=>{
+            setSaved(false);setAllSteps(rows);setWeek(weekOf(appointment.date));channel.current?.postMessage("reminder");
+          }}/>}
           {active==="calendar" && /iPhone|iPad|iPod/.test(navigator.userAgent) &&
             <CalendarExport refresh={setAllSteps} rows={allSteps??[]} today={today} lang={lang}/>}
           {active==="calendar" && android.panel}
@@ -289,9 +294,13 @@ function App() {
     }}>
       {detail && (editingStep ? <>
         <h2 id="details-title">{text.edit}</h2>
-        <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} initial={steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
+        <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} initial={detail.university?detail:steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
           if(updated.isPrivate) return changed(rows,true);
           // Close only after the list reflects the new date, so focus never returns to a removed row.
+          if(updated.university){
+            setWeek(weekOf(updated.date));
+            channel.current?.postMessage("reminder");
+          }
           flushSync(() => setAllSteps(rows));
           modal.current?.close();
           setSaved("changed");

@@ -1,3 +1,4 @@
+import {UniversityForm} from "./University";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Impact,blankStage,StageFields,invalidStage,Choice, modeOf, type Mode } from "./Measurement";
 import { hasRecords,weekError,type WeekError } from "./weeks";
@@ -29,7 +30,12 @@ type Props = {
   cancel?: () => void;
 };
 
-export function Editor({ lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {
+export function Editor(props:Props){
+  if(props.initial?.university)return <UniversityForm {...props}/>;
+  return <StepEditor {...props}/>;
+}
+
+function StepEditor({ lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {
   const text = copy[lang];
   const [draft, setDraft] = useState<Step | undefined>(initial);
   const field = (name: string) => initial ? "edit-" + name : name;

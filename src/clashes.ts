@@ -23,6 +23,7 @@ export function calendarClashes(visible:Scheduled[],rows:Scheduled[],now:string,
 }
 
 export function alternative(step:Scheduled,rows:Scheduled[],periods:Period[],now:string){
+  if(step.university)return;
   const length=step.duration??defaultMinutes;
   for(let offset=0;offset<7;offset++){
     const date=datesFrom(step.date,offset);
@@ -37,6 +38,6 @@ export function alternative(step:Scheduled,rows:Scheduled[],periods:Period[],now
 }
 
 export function signature(step:Scheduled){
-  return JSON.stringify([step.id,step.date,step.time,step.duration,step.goal,step.action,step.originalAt,
+  return JSON.stringify([step.id,step.date,step.time,step.duration,step.goal,step.university??step.action,step.originalAt,
     step.weekly,step.isPrivate,step.pinned,step.completedAt,step.skippedAt]);
 }

@@ -7,7 +7,7 @@ import {Icon} from "./icons";
 import type {Language} from "./labels";
 
 type Mode="off"|"on"|"blocked";
-type Action={key:string;type:"done"|"later"|"dismiss"|"open";when:number;token:string;hidden:boolean};
+type Action={university?:string;subject?:string;key:string;type:"done"|"later"|"dismiss"|"open";when:number;token:string;hidden:boolean};
 declare global {
   interface Window {
     VimaAlerts?:{
@@ -39,7 +39,7 @@ function schedule(rows:Scheduled[],today:string){
         const delayed=state?.time===time;
         const at=delayed?state.wake:Date.parse(date+"T"+time);
         if(!at || (date<today && (!delayed || (state.until??"")<today)))return [];
-        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body:action})}];
+        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body:action,university:slot.university})}];
       });
   });
   return {slots,counts};
@@ -85,7 +85,8 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
         if(id==="summary" && event.type==="open")showSummary(event.token);
         const row=fresh.find(r=>r.id===Number(id));
         const slot=row && occurrence(row,date);
-        if(slot && slot.date===date && slot.time===time && !!slot.isPrivate===event.hidden &&
+        const matches=slot?.isPrivate || (slot?.university===event.university && (!slot?.university || slot.goal===event.subject));
+        if(matches && slot && slot.date===date && slot.time===time && !!slot.isPrivate===event.hidden &&
            !slot.completedAt && !slot.skippedAt && slot.reminders?.[date]?.revision!==event.token){
           if(event.type==="open")request({slot,token:event.token});
           else if(event.type==="done"){

@@ -62,7 +62,7 @@ export function Timing({step,lang,saved}:Props){
         <strong>{onTime(step)?(ar?"في الموعد":"On time"):(ar?"بعد الموعد":"Late")}</strong>
       </>}
       {!draft && <>
-        {!actual && !step.skippedAt && planned>now() && <button onClick={()=>begin(planned,true)}><Icon name="reschedule"/>{ar?"نقل الموعد":"Reschedule"}</button>}
+        {!step.university && !actual && !step.skippedAt && planned>now() && <button onClick={()=>begin(planned,true)}><Icon name="reschedule"/>{ar?"نقل الموعد":"Reschedule"}</button>}
         {!actual && planned<=now() && <button onClick={()=>begin(planned)}><Icon name="confirmed"/>{ar?"نفّذت في الموعد":"Performed as scheduled"}</button>}
         <button onClick={()=>begin(actual||now())}><Icon name="edit"/>{actual?
           (ar?"تصحيح وقت التنفيذ":"Correct execution time"):(ar?"تحديد وقت التنفيذ":"Set execution time")}</button>
