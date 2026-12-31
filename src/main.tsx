@@ -1,3 +1,4 @@
+import {ExamChange} from "./ExamChangePanel";
 import {StudyPlan} from "./StudyPlan";
 import {University,universityLabels} from "./University";
 import {CalendarExport} from "./CalendarExport";
@@ -64,6 +65,7 @@ function App() {
   const [selectedWeek,setWeek]=useState<string>();
   const week=selectedWeek ?? weekOf(today);
   const [creatingStep, setCreatingStep] = useState(false);
+  const [reviewExam,setReviewExam]=useState<number>();
   const [detail, setDetail] = useState<Scheduled>();
   const [saved, setSaved] = useState<false | "new" | "changed">(false);
   const [editingStep, setEditingStep] = useState(false);
@@ -248,6 +250,10 @@ function App() {
           {board && <PrivateShelf now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
+          {active==="calendar" && allSteps && <ExamChange rows={allSteps} lang={lang} now={now}
+            selected={reviewExam} select={setReviewExam} saved={rows=>{
+              setAllSteps(rows);setSaved(false);channel.current?.postMessage("refresh");
+            }}/>}
           {active==="calendar" && <University lang={lang} steps={steps} onSave={(appointment,rows)=>{
             setSaved(false);setAllSteps(rows);setWeek(weekOf(appointment.date));channel.current?.postMessage("reminder");
           }}/>}
@@ -303,6 +309,7 @@ function App() {
           // Close only after the list reflects the new date, so focus never returns to a removed row.
           if(updated.university){
             setWeek(weekOf(updated.date));
+            if(updated.reviewFrom){setActive("calendar");setReviewExam(updated.id);}
             channel.current?.postMessage("reminder");
           }
           flushSync(() => setAllSteps(rows));

@@ -1,3 +1,4 @@
+import {effectKey,revise,type Revision,type StudyEffect} from "./examChange";
 import {studyPlan,type StudyPreview} from "./study";
 import {occurrence,sameReminder,type AlertState} from "./reminderTimes";
 import {compareTime,AlreadyLinked,EvidenceChanged,type LinkedGoal} from "./timeEvidence";
@@ -37,6 +38,10 @@ type TimingData={activityBreak?:boolean;planned?:string;originalAt?:string;recor
 type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
+  studyEffects?:Record<string,StudyEffect>;
+  studySettings?:{margin:number;daily:boolean};
+  reviewFrom?:string;
+  studyPaused?:string;
   supporting?:LinkedGoal[];
   alarms?:Record<string,true>;
   reminders?:Record<string,AlertState>;
@@ -346,6 +351,13 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
       const data = {...value, alarms, reminders:previous?.reminders, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
+        if(previous.university && (previous.date!==value.date || previous.time!==value.time)){
+          data.reminders=undefined;
+          if(steps.some(s=>s.studyFor===previous.id && !s.isPrivate) ||
+             steps.some(s=>Object.values(s.studyEffects??{}).some(e=>e.exam===previous.id))){
+            previous.reviewFrom??=previous.date+"T"+previous.time;
+          }
+        }
         Object.assign(previous, data);
         for(const date of Object.keys(alarms)){
           if(occurrence(previous,date)?.date!==date)delete alarms[date];
@@ -457,6 +469,11 @@ export async function approvePlan(preview:Preview|StudyPreview){
           return;
         }
         const updated=new Set<number>();
+        if("estimate" in current){
+          const index=rows.findIndex(s=>s.id===current.estimate.id);
+          rows[index]={...rows[index],studySettings:{margin:current.estimate.margin,daily:!!current.estimate.days}};
+          updated.add(index);
+        }
         const days="estimate" in current?current.days:current.days.map(day=>({...day,slots:[newSession(current.draft,day.date)]}));
         for(const {date,changes,slots} of days){
           for(const change of changes){
@@ -468,6 +485,11 @@ export async function approvePlan(preview:Preview|StudyPreview){
               const record={...row.records?.[date],time:slot.time,duration:slot.duration!,skippedAt:instant,planned:instant};
               rows[index]={...row,records:{...row.records,[date]:record}};
             }else rows[index]={...row,skippedAt:instant,planned:instant};
+            if("estimate" in current){
+              const result=occurrence(rows[index],date)!;
+              rows[index].studyEffects={...row.studyEffects,[date]:{exam:current.estimate.id,
+                before:slot.time,originalAt:slot.originalAt,hadRecord:!!row.records?.[date],expected:effectKey(result)}};
+            }
             updated.add(index);
           }
           for(const slot of slots){
@@ -573,4 +595,29 @@ export function changeReminder(shown:Scheduled,mode:"later"|"dismiss"|"undo",pre
     }
     return {...row,reminders};
   });
+}
+
+export async function approveRevision(preview:Revision){
+  let stale=false;
+  const rows=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      try{
+        const instant=new Date().toISOString();
+        const result=revise(preview.exam,read.result,readPeriods(),localMinuteOf(instant),instant);
+        if(!result || JSON.stringify(result.revision)!==JSON.stringify(preview)){
+          stale=true;
+          return;
+        }
+        const rows:Scheduled[]=read.result;
+        for(const [id,row] of result.updates){
+          rows[rows.findIndex(r=>r.id===id)]=row;
+          store.put(row);
+        }
+      }catch{store.transaction.abort();}
+    };
+    return read;
+  });
+  if(stale)throw new ReviewConflict();
+  return rows as Scheduled[];
 }
