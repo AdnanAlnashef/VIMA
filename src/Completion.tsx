@@ -1,6 +1,6 @@
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { MemoryEntry } from "./Memory";
-import { skippedLabel } from "./labels";
+import { skipText } from "./labels";
 import { Icon } from "./icons";
 import type { Language } from "./labels";
 import { stepActionId,stepKey,history } from "./weeks";
@@ -20,7 +20,7 @@ export function Tally({steps, lang}: {steps:Scheduled[]; lang:Language}) {
   const number = new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en");
   const t = messages[lang];
   return <div className="tally"><span>{t.tally}</span>
-    <strong>{number.format(count)} {t.of} {number.format(steps.length)}</strong>
+    <strong>{number.format(count)} {t.of} {number.format(steps.filter(s=>!s.planned || !s.skippedAt).length)}</strong>
   </div>;
 }
 
@@ -89,7 +89,7 @@ export function Completion({step,lang,state,onChange,onTimed}: {
       <span className="step-state">
         {done && <Icon name={first ? "milestone" : "confirmed"}/>}
         {!done && <Icon name={step.skippedAt?"skipped":"orbit"}/>}
-        {first ? t.first : done ? t.done : step.skippedAt ? (skippedLabel[lang]) : t.pending}
+        {first ? t.first : done ? t.done : step.skippedAt ? (skipText(step.planned,lang)) : t.pending}
       </span>
       <button type="button" aria-describedby={label} aria-disabled={state.busy !== undefined}
         onClick={event=>{

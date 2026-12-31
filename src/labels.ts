@@ -82,3 +82,7 @@ export function timeLabel(time: string, lang: Language) {
   });
 }
 export const skippedLabel={ar:"لم تُنفّذ",en:"Not done"};
+
+export function skipText(planned:string|undefined,lang:Language){
+  return planned?(lang==="ar"?"توقّف مخطّط":"Planned break"):skippedLabel[lang];
+}

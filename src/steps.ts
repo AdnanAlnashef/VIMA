@@ -1,3 +1,4 @@
+import {propose,newSession,type Preview} from "./temporary";
 import {alternative,signature} from "./clashes";
 import {readPeriods} from "./freeTime";
 import { stillFree, TimeTaken } from "./freeTime";
@@ -7,6 +8,7 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 
 export type Stage={id:string;name:string;doneAt?:string};
 export interface Step {
+  temporary?:{first:string;last:string};
   duration?:number;
   stages?:Stage[];
   weekly?:Weekly;
@@ -24,7 +26,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type TimingData={originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type TimingData={planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
 type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
@@ -100,7 +102,7 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     const {completedAt,recordedAt,localTimes,skippedAt,memory}=patch(session);
     const records={...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
-    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
+    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -151,7 +153,7 @@ export function reviewStep(step:Scheduled,decision:Decision,execution?:string){
     return {...current,completedAt:decision==="done"?execution??current.completedAt??now:undefined,
       localTimes:decision==="done"?{actual,logged}:undefined,
       recordedAt:decision==="done"?recorded:undefined,
-      skippedAt:decision==="skipped"?current.skippedAt??now:undefined};
+      skippedAt:decision==="skipped"?current.skippedAt??now:decision==="pending"?current.planned:undefined};
   });
 }
 
@@ -392,4 +394,44 @@ export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:strin
     };
     return read;
   }) as Promise<Scheduled[]>;
+}
+
+// Apply only the displayed diff. One abort rolls back every insertion and exception.
+export async function approvePlan(preview:Preview){
+  let changed=false;
+  const rows=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      try{
+        const rows:Scheduled[]=read.result;
+        const instant=new Date().toISOString();
+        const current=propose(preview.draft,rows,readPeriods(),localMinuteOf(instant));
+        if(typeof current==="string" || JSON.stringify(current)!==JSON.stringify(preview)){
+          changed=true;
+          return;
+        }
+        const updated=new Set<number>();
+        for(const {date,changes} of current.days){
+          for(const change of changes){
+            const index=rows.findIndex(r=>r.id===change.id);
+            const row=rows[index];
+            const slot=sessions(row,weekOf(date)).find(s=>s.date===date)!;
+            if(change.after) rows[index]=relocate(row,slot,date+"T"+change.after);
+            else if(row.weekly){
+              const record={...row.records?.[date],time:slot.time,duration:slot.duration!,skippedAt:instant,planned:instant};
+              rows[index]={...row,records:{...row.records,[date]:record}};
+            }else rows[index]={...row,skippedAt:instant,planned:instant};
+            updated.add(index);
+          }
+          const data={...newSession(current.draft,date),startedOn:localDay()};
+          const add=store.add(data);
+          add.onsuccess=()=>rows.push({...data,id:Number(add.result)});
+        }
+        for(const index of updated) store.put(rows[index]);
+      }catch{store.transaction.abort();}
+    };
+    return read;
+  });
+  if(changed) throw new ReviewConflict();
+  return rows as Scheduled[];
 }

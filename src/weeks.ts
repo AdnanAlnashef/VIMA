@@ -94,5 +94,5 @@ export function dueSteps(rows:Scheduled[],now:string){
       for(const slot of sessions(row,week)) if(slot.date+"T"+slot.time<=now) due.push(slot);
     }
   }
-  return due.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  return due.filter(s=>!s.planned || !s.skippedAt).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
 }

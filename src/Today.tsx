@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { copy, type Language } from "./labels";
-import { skippedLabel } from "./labels";
+import { skipText } from "./labels";
 import { Icon } from "./icons";
 import { DreamPhoto } from "./PhotoPicker";
 import { pinDream, sameDream, type Scheduled } from "./steps";
@@ -48,7 +48,7 @@ export function todayPlan(rows:Scheduled[], now:string, lang:Language) {
   const priority = upcoming ?? pending.at(-1);
   function label(row:Scheduled) {
     const t = words[lang];
-    if(row.skippedAt) return skippedLabel[lang];
+    if(row.skippedAt) return skipText(row.planned,lang);
     if (row.completedAt) return t.done;
     if (past(row)) return row===priority ? t.priority : t.review;
     return row===upcoming ? t.next : t.later;

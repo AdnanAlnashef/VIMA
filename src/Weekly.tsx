@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { skippedLabel } from "./labels";
+import { skipText } from "./labels";
 import { Icon } from "./icons";
 import { dayLabel,locales,timeLabel,type Language } from "./labels";
 import type { Scheduled } from "./steps";
@@ -85,13 +85,14 @@ export function WeekStrip({rows,week,lang,move}:{rows:Scheduled[];week:string;la
     {rows.filter(row=>row.weekly).map(row=>{
       const list=sessions(row,week);
       const done=num(list.filter(s=>s.completedAt).length,lang);
-      const count=num(list.length,lang);
+      const active=list.filter(s=>!s.planned || !s.skippedAt);
+      const count=num(active.length,lang);
       return <div key={row.id} className="week-summary">
         <strong><Icon name="repeat"/><bdi>{row.goal}</bdi></strong>
         {move && list.length>0 && <ul className="week-rail">
           {list.map(session=>{
             const day=new Date(session.date+"T12:00").toLocaleDateString(locales[lang],{weekday:"short"});
-            const label=session.skippedAt?(skippedLabel[lang]):lang==="ar"?session.completedAt?"مكتملة":"بانتظار التأكيد":session.completedAt?"Completed":"Awaiting confirmation";
+            const label=session.skippedAt?(skipText(session.planned,lang)):lang==="ar"?session.completedAt?"مكتملة":"بانتظار التأكيد":session.completedAt?"Completed":"Awaiting confirmation";
             return <li key={session.date} className={session.completedAt?"checked":undefined}>
               <Icon name={session.completedAt?"check":session.skippedAt?"skipped":"clock"}/>{day}
               <span className="sr-complete">{label}</span>
@@ -99,7 +100,7 @@ export function WeekStrip({rows,week,lang,move}:{rows:Scheduled[];week:string;la
           })}
         </ul>}
         <span>{lang==="ar"?`المنجز · ${done} من ${count}`:`Completed · ${done} of ${count}`}</span>
-        <span>{durationLabel(list.reduce((sum,s)=>sum+s.duration!,0),lang)}</span>
+        <span>{durationLabel(active.reduce((sum,s)=>sum+s.duration!,0),lang)}</span>
       </div>;
     })}
   </div>;

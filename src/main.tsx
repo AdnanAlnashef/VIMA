@@ -1,3 +1,4 @@
+import {TemporaryPlan} from "./TemporaryPlan";
 import {Clashes} from "./ClashPanel";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -225,6 +226,9 @@ function App() {
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && <Availability appointments={allSteps??[]} date={today} lang={lang}/>}
+          {active==="calendar" && <TemporaryPlan lang={lang} now={now} saved={(rows,first)=>{
+            setSaved(false);setAllSteps(rows);setWeek(weekOf(first));channel.current?.postMessage("refresh");
+          }}/>}
           {active==="calendar" && <Clashes week={hasWeekly?week:undefined} visible={visible} rows={allSteps??[]} lang={lang} now={now}
             saved={rows=>{setSaved(false);setAllSteps(rows);channel.current?.postMessage("refresh");}}/>}
           {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}

@@ -140,7 +140,7 @@ test("private overnight appointments block only the remaining minutes",async({pa
   await field(page,"يوم التخطيط").fill("2031-06-02");
   await period(page,"00:00","01:00");
   await expect(page.getByText("المتاح ٢٠ دقيقة")).toBeVisible();
-  await expect(page.locator(".time-allocation:visible")).not.toContainText("خاص");
+  await expect(page.locator(".time-allocation:visible").filter({hasText:"خاص"})).toHaveCount(0);
 });
 
 for(const locale of ["ar","en"]) for(const colorScheme of ["light","dark"] as const){

@@ -89,3 +89,4 @@ npm run build
 - [20 · فصل وقت التنفيذ عن وقت التسجيل](docs/implementation/20-late.md)
 - [21 · توزيع الوقت المتاح بين الأهداف](docs/implementation/21-calendar.md)
 - [22 · حل تعارض جلستين بإذن المستخدم](docs/implementation/22-clash.md)
+- [23 · معاينة خطة مؤقتة واعتمادها دفعة واحدة](docs/implementation/23-temporary.md)
