@@ -91,3 +91,4 @@ npm run build
 - [22 · حل تعارض جلستين بإذن المستخدم](docs/implementation/22-clash.md)
 - [23 · معاينة خطة مؤقتة واعتمادها دفعة واحدة](docs/implementation/23-temporary.md)
 - [24 · توقّف مخطّط واستئناف تلقائي](docs/implementation/24-pause.md)
+- [25 · هدف مساند لعائق قابل للقياس](docs/implementation/25-support.md)

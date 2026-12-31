@@ -1,3 +1,4 @@
+import {compareTime,AlreadyLinked,EvidenceChanged,type LinkedGoal} from "./timeEvidence";
 import {applyBreak,type BreakPreview} from "./pause";
 import {propose,newSession,type Preview} from "./temporary";
 import {alternative,signature} from "./clashes";
@@ -31,6 +32,7 @@ type TimingData={activityBreak?:boolean;planned?:string;originalAt?:string;recor
 type SessionRecord=TimingData & {skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
+  supporting?:LinkedGoal[];
   moved?:Record<string,string>;
   skippedAt?:string;
   achievedAt?:string;
@@ -312,7 +314,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
-      const data = {...value, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         Object.assign(previous, data);
@@ -454,4 +456,45 @@ export async function saveBreak(preview:BreakPreview,paused:string[]){
   });
   if(failure) throw failure;
   return rows as Scheduled[];
+}
+
+function duplicateGoal(linked:LinkedGoal[],goal:LinkedGoal){
+  return linked.some(g=>!g.doneAt && g.path===goal.path && g.reason.first===goal.reason.first &&
+    g.reason.last===goal.reason.last && g.title===goal.title);
+}
+
+// Recheck the evidence with the latest appointments before linking an unscheduled goal.
+export async function linkGoal(parent:Scheduled,goal:LinkedGoal){
+  let failure:unknown;
+  const result=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const row=rows.find(r=>r.id===parent.id);
+      try{
+        if(!row || row.isPrivate || row.goal!==parent.goal || goal.parent!==row.id) throw new EvidenceChanged();
+        const {first,last,needed}=goal.reason;
+        const latest=compareTime({first,last,needed},rows,localMinuteOf(new Date().toISOString()));
+        if(typeof latest==="string" || latest.available>=needed ||
+            JSON.stringify(latest)!==JSON.stringify(goal.reason)) throw new EvidenceChanged();
+        const linked=row.supporting??[];
+        if(duplicateGoal(linked,goal)) throw new AlreadyLinked();
+        row.supporting=[...linked,goal];
+        store.put(row);
+      }catch(e){failure=e;}
+    };
+    return read;
+  });
+  if(failure) throw failure;
+  return (result as Scheduled[]).find(row=>row.id===parent.id)!;
+}
+
+export function toggleLinkedGoal(parent:Scheduled,goal:LinkedGoal){
+  return updateStep(parent.id,row=>{
+    const current=row.supporting?.find(g=>g.id===goal.id);
+    if(row.isPrivate || !current || current.doneAt!==goal.doneAt) throw new EvidenceChanged();
+    if(current.doneAt && duplicateGoal(row.supporting!,current)) throw new AlreadyLinked();
+    return {...row,supporting:row.supporting?.map(g=>g.id===goal.id?
+      {...g,doneAt:g.doneAt?undefined:new Date().toISOString()}:g)};
+  });
 }

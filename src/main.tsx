@@ -1,3 +1,4 @@
+import {Supporting,LinkedGoals} from "./Supporting";
 import {ActivityBreak} from "./ActivityBreak";
 import {TemporaryPlan} from "./TemporaryPlan";
 import {Clashes} from "./ClashPanel";
@@ -190,9 +191,15 @@ function App() {
           if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");
         }}/>
+        {board && <LinkedGoals parent={step} lang={lang}/>}
         {board && !step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
       </div>
     );
+  }
+  function linkedChanged(row:Scheduled){
+    setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,supporting:row.supporting}:r));
+    setDetail(current=>current?.id===row.id?{...current,supporting:row.supporting}:current);
+    channel.current?.postMessage("refresh");
   }
   const empty = { board: text.noPlans, today: text.noToday, calendar: text.noEvents, harvest: text.noHarvest };
   return <>
@@ -284,6 +291,8 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
+        <Supporting key={detail.id} parent={detail} lang={lang} today={today} saved={linkedChanged}/>
+        <LinkedGoals parent={detail} lang={lang} update={linkedChanged}/>
         <PinControl lang={lang} step={steps?.find(row=>row.id===detail.id) ?? detail} update={setAllSteps}/>
         <VisibilityAction lang={lang} steps={steps?.filter(row=>sameDream(row,detail)) ?? []} hide changed={changed}/>
         <button className="cancel" onClick={() => modal.current?.close()}>{text.close}</button>
