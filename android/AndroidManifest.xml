@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="me.adnanalnashef.vima.preview" android:versionCode="40" android:versionName="0.1.0-preview.40">
+    package="me.adnanalnashef.vima.preview" android:versionCode="41" android:versionName="0.1.0-preview.41">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

@@ -1,5 +1,6 @@
 import {BookDates} from "./BookDatesPanel";
 import {Editions} from "./Editions";
+import {LanguageResult,readingTotals} from "./LanguageResult";
 import {BookProgress} from "./BookEditor";
 import {ExamChange} from "./ExamChangePanel";
 import {StudyPlan} from "./StudyPlan";
@@ -77,6 +78,7 @@ function App() {
   const trigger = useRef<HTMLButtonElement>(null);
 
   const readingGoal=detail?.reading?(steps?.find(s=>s.id===detail.id)??detail):undefined;
+  const totals=useMemo(()=>readingTotals(publicSteps(allSteps??[])),[allSteps]);
   const pin = steps?.find(row=>row.pinned);
   const android=useAndroidAlerts(allSteps,lang,today,setAllSteps);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
@@ -210,6 +212,7 @@ function App() {
           if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");
         }}/>
+        <LanguageResult key={stepKey(step)} step={step} lang={lang} totals={totals} saved={editionSaved}/>
         {board && <LinkedGoals parent={step} lang={lang}/>}
         {board && !step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
       </div>

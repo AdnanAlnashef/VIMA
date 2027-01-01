@@ -39,7 +39,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type TimingData={recovery?:string;extras?:Record<string,number>;pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type TimingData={languageResult?:{target:number;words:number;revision:string};recovery?:string;extras?:Record<string,number>;pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
@@ -120,11 +120,13 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
     if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw new ReviewConflict();
     const {completedAt,recordedAt,localTimes,skippedAt,memory,pageRequest}=patch(session);
+    if(!completedAt && session.languageResult?.revision!==step.languageResult?.revision)throw new ReviewConflict();
     if(session.recovery!==step.recovery)throw new ReviewConflict();
     const records=session.recovery && !skippedAt?
       removeExtensions(row,step.date,localMinuteOf(new Date().toISOString())):{...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
     if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={
+      ...(session.languageResult && completedAt?{languageResult:session.languageResult}:{}),
       ...(session.extras?{extras:session.extras}:{}),
       ...(session.recovery && skippedAt?{recovery:session.recovery}:{}),
       ...(pageRequest?{pageRequest}:{}),bookAction:row.reading?session.action:undefined,activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
@@ -745,4 +747,42 @@ export function undoReadingRecovery(slot:Scheduled){
     records[slot.date]={...record,recovery:undefined};
     return {...row,records};
   });
+}
+
+export function languageTarget(row:Scheduled){
+  return !row.reading && !row.university && !row.studyFor && !row.temporary;
+}
+
+// The only persisted result belongs to the confirmed occurrence. Never create
+// another appointment, modify a book position, or increment a manual measure.
+export async function saveLanguageResult(shown:Scheduled,target?:Scheduled,words?:number){
+  let updated:Scheduled|undefined;
+  let conflict=false;
+  await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const row=rows.find(r=>r.id===shown.id);
+      const record=row?.records?.[shown.date];
+      const destination=target && rows.find(r=>r.id===target.id);
+      if(!row?.reading || !record?.completedAt || record.completedAt!==shown.completedAt ||
+        record.languageResult?.revision!==shown.languageResult?.revision ||
+        !!row.isPrivate!==!!shown.isPrivate || record.time!==shown.time || record.duration!==shown.duration ||
+        (target && (!destination || !languageTarget(destination) || destination.goal!==target.goal ||
+          destination.action!==target.action || destination.date!==target.date || destination.time!==target.time ||
+          !!destination.isPrivate!==!!row.isPrivate ||
+          !words || !Number.isSafeInteger(words) || words<1))){
+        conflict=true;return;
+      }
+      const next={...record};
+      if(destination && words)next.languageResult={target:destination.id,words,revision:crypto.randomUUID()};
+      else delete next.languageResult;
+      updated={...row,records:{...row.records,[shown.date]:next}};
+      store.put(updated);
+    };
+    return read;
+  });
+  if(conflict)throw new OutcomeConflict();
+  if(!updated)throw Error("Missing reading session");
+  return updated;
 }

@@ -1,3 +1,4 @@
+import {LanguageResult,readingTotals} from "./LanguageResult";
 import {BookProgress} from "./BookEditor";
 import {BookDates} from "./BookDatesPanel";
 import {Editions} from "./Editions";
@@ -172,6 +173,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const completion = useCompletion(all,update,heading,lang);
+  const totals=readingTotals(all.filter(r=>r.isPrivate));
   const weekly=steps.some(row=>row.weekly);
   const [week,setWeek]=useState(()=>weekOf(steps.filter(s=>s.weekly).map(s=>s.date).sort()[0] > localDay()
     ? steps.filter(s=>s.weekly).map(s=>nextSession(s,s.date).date).sort()[0] : localDay()));
@@ -199,6 +201,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
       <Completion lang={lang} step={row} state={completion} onChange={()=>completion.change(row,false)}/>
+      <LanguageResult step={row} lang={lang} totals={totals} saved={editionSaved}/>
       <button className="privacy-control" disabled={completion.busy!==undefined} aria-describedby={stepActionId(row)}
         onClick={()=>edit(steps.find(s=>s.id===row.id)!)}><Icon name="edit"/>{copy[lang].edit}</button>
     </article>)}
