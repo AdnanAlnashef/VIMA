@@ -21,18 +21,19 @@ const words={
 import {integer,editionPercent} from "./editionValues";
 import {FinishBook} from "./FinishBook";
 import {PageLog} from "./PageLog";
-type Props={step:Scheduled;lang:Language;saved:(row:Scheduled)=>void};
+type Props={reminderTitle?:string;step:Scheduled;lang:Language;saved:(row:Scheduled)=>void};
 export function Editions(props:Props){
   const {step,lang}=props;
   const reading=step.reading!;
+  const only=props.reminderTitle && reading.titles.includes(props.reminderTitle)?props.reminderTitle:undefined;
   return <section className="editions" aria-label={words[lang].heading}>
     <h3><Icon name="books"/>{words[lang].heading}</h3>
     {!reading.titles.length && <small>{words[lang].empty}</small>}
-    {reading.titles.map(title=><Book key={title} {...props} title={title}
+    {reading.titles.filter(title=>!only || title===only).map(title=><Book key={title} {...props} title={title}
       entry={reading.editions?.find(e=>e.title===title)}/>)}
   </section>;
 }
-function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition}){
+function Book({step,lang,saved,title,entry,reminderTitle}:Props & {title:string;entry?:Edition}){
   const t=words[lang],num=(n:number)=>n.toLocaleString(locales[lang]);
   const [logging,log]=useState<{step:Scheduled;entry:Edition}>();
   const reviews=entry?.log?.filter(item=>item.added===0).length??0;
@@ -103,7 +104,7 @@ function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition
       {reviews>0 && <small>{lang==="ar"?"المراجعات":"Reviews"} · {num(reviews)}</small>}
     </>}
     <div role="status">{done && <small>{t[done]}</small>}</div>
-    {logging?<PageLog entry={logging.entry}
+    {logging?<PageLog entry={logging.entry} reminderTitle={reminderTitle}
       step={logging.step} lang={lang} saved={saved} close={result=>{restore.current=true;notice(result);log(undefined);}}/>:
     !editing?<>
     {entry && entry.position===entry.pages && entry.position>entry.baseline &&

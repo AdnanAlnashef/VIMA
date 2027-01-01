@@ -1,3 +1,4 @@
+import {addressedRequests} from "./pageRequests";
 import {readingWindow,validDates,type BookPlan} from "./bookDates";
 import {effectKey,revise,type Revision,type StudyEffect} from "./examChange";
 import {studyPlan,type StudyPreview} from "./study";
@@ -14,7 +15,7 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 
 export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
-export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number}[]};
+export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number;requests?:string[]}[]};
 export interface Step {
   reading?:{target:number;titles:string[];editions?:Edition[];plan?:BookPlan};
   studyFor?:number;
@@ -37,7 +38,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type TimingData={activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type TimingData={pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
@@ -117,10 +118,10 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     if(!row.weekly && !step.weekly) return patch(row);
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
     if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw new ReviewConflict();
-    const {completedAt,recordedAt,localTimes,skippedAt,memory}=patch(session);
+    const {completedAt,recordedAt,localTimes,skippedAt,memory,pageRequest}=patch(session);
     const records={...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
-    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={bookAction:row.reading?session.action:undefined,activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
+    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={...(pageRequest?{pageRequest}:{}),bookAction:row.reading?session.action:undefined,activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -169,7 +170,9 @@ export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fr
     const logged=current.localTimes?.logged??localMinuteOf(recorded);
     const actual=execution?localMinuteOf(execution):current.localTimes?.actual??localMinuteOf(current.completedAt??now);
     if(actual>logged) throw Error("After registration");
-    return {...current,completedAt:decision==="done"?execution??current.completedAt??now:undefined,
+    return {...current,pageRequest:decision==="done" && current.reading?
+        current.pageRequest??(fromReminder?crypto.randomUUID():undefined):undefined,
+      completedAt:decision==="done"?execution??current.completedAt??now:undefined,
       localTimes:decision==="done"?{actual,logged}:undefined,
       recordedAt:decision==="done"?recorded:undefined,
       skippedAt:decision==="skipped"?current.skippedAt??now:decision==="pending"?current.planned:undefined};
@@ -662,7 +665,7 @@ export function approveBookDates(id:number,source:string,plan:Omit<BookPlan,"fro
   });
 }
 
-export function recordPages(step:Scheduled,entry:Edition,action:number|"review"|"undo"){
+export function recordPages(step:Scheduled,entry:Edition,action:number|"review"|"undo",reminderTitle?:string){
   return updateStep(step.id,current=>{
     const {reading,editions,latest}=checkedEdition(current,step,entry.title,entry);
     if(!latest)throw new OutcomeConflict();
@@ -677,7 +680,8 @@ export function recordPages(step:Scheduled,entry:Edition,action:number|"review"|
       if(action==="review"?position===0:!Number.isSafeInteger(added) || added<=0 || added>latest.pages-position)
         throw new RangeError("Invalid page count");
       position+=added;
-      log.push({at:new Date().toISOString(),added});
+      const requests=addressedRequests(step,current,reminderTitle??entry.title);
+      log.push({at:new Date().toISOString(),added,...(requests.length?{requests}:{})});
     }
     const updated={...latest,log,position};
     return {...current,reading:{...reading,editions:editions.map(e=>e===latest?updated:e)}};

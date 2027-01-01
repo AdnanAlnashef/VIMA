@@ -105,3 +105,4 @@ npm run build
 - [36 · مواعيد الكتب وتقدير وتيرة القراءة](docs/implementation/36-book-dates.md)
 - [37 · تحديث الصفحات أو تسجيل مراجعة](docs/implementation/37-pages.md)
 - [38 · إنهاء كتاب وفصل النتيجة عن الجهد](docs/implementation/38-finish-book.md)
+- [39 · تأكيد جلسة من التذكير واستكمال الصفحات](docs/implementation/39-read-remind.md)

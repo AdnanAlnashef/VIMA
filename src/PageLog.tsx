@@ -11,8 +11,8 @@ const copy={
     remaining:"Remaining",of:"of",save:"Save progress",cancel:"Cancel",invalid:"Enter a whole number in the range shown.",
     stale:"Book details changed. Reopen the goal.",failed:"Could not save. Try again."}
 };
-type Props={step:Scheduled;entry:Edition;lang:Language;saved:(row:Scheduled)=>void;close:(result?:"reviewed"|"updated")=>void};
-export function PageLog({step,entry,lang,saved,close}:Props){
+type Props={reminderTitle?:string;step:Scheduled;entry:Edition;lang:Language;saved:(row:Scheduled)=>void;close:(result?:"reviewed"|"updated")=>void};
+export function PageLog({step,entry,lang,saved,close,reminderTitle}:Props){
   const t=copy[lang],num=(n:number)=>n.toLocaleString(locales[lang]);
   const full=entry.position===entry.pages;
   const [mode,choose]=useState<"delta"|"position"|"review">(full?"review":"position");
@@ -37,7 +37,7 @@ export function PageLog({step,entry,lang,saved,close}:Props){
     if(!valid && !review){warn("invalid");input.current?.focus();return;}
     lock(true);
     try{
-      saved(await recordPages(step,entry,review?"review":added));
+      saved(await recordPages(step,entry,review?"review":added,reminderTitle));
       close(review?"reviewed":"updated");
     }catch(e){warn(e instanceof OutcomeConflict?"stale":"failed");}
     finally{lock(false);}

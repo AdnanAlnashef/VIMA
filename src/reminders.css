@@ -15,3 +15,9 @@
 .reminder-actions .primary { color:var(--on); background:var(--accent); margin:0 }
 .reminder-detail { margin-top:8px; padding-inline-start:10px; border-inline-start:3px solid var(--accent) }
 .reminder-sheet [tabindex]:focus { outline:none }
+
+.page-followup { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:16px; overflow-wrap:anywhere }
+.page-followup>button { margin-top:10px; width:100%; background:var(--wash); flex-wrap:wrap }
+.page-followup>button bdi { min-width:0 }
+.page-followup .edition button.primary { background:var(--accent); color:var(--on) }
+.page-followup .editions { margin-bottom:0 }

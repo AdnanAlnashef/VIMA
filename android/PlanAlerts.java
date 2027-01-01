@@ -310,12 +310,19 @@ public final class PlanAlerts extends BroadcastReceiver {
                     if(item.has("university") && !item.getBoolean("hidden")){
                         event.put("university",item.getString("university")).put("subject",item.getString("title"));
                     }
+                    if(item.has("book") && !item.getBoolean("hidden")){
+                        event.put("book",item.getString("book")).put("minutes",item.getInt("minutes"));
+                    }
                     if("done".equals(name))removeFromSummary(items,item);
                     events.put(event);
                     consumed=item.optString("batch",token);
                     boolean ar=plan.getBoolean("ar");
                     if("later".equals(name)) feedback=ar?"سنذكّرك بعد ١٥ دقيقة":"Snoozed for 15 minutes";
-                    if("done".equals(name)) feedback=ar?"تم تسجيل الإنجاز":"Completion recorded";
+                    if("done".equals(name)){
+                        feedback=item.has("book")?
+                            (ar?"تأكّدت الجلسة. استكمل الصفحات لاحقًا":"Session confirmed. Update pages later"):
+                            (ar?"تم تسجيل الإنجاز":"Completion recorded");
+                    }
 
                     item.put("token",UUID.randomUUID().toString());
                     if("later".equals(name)){

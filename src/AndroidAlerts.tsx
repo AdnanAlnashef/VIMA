@@ -8,7 +8,7 @@ import {Icon} from "./icons";
 import type {Language} from "./labels";
 
 type Mode="off"|"on"|"blocked";
-type Action={university?:string;subject?:string;key:string;type:"done"|"later"|"dismiss"|"open";when:number;token:string;hidden:boolean};
+type Action={book?:string;minutes?:number;university?:string;subject?:string;key:string;type:"done"|"later"|"dismiss"|"open";when:number;token:string;hidden:boolean};
 declare global {
   interface Window {
     VimaAlerts?:{
@@ -41,7 +41,8 @@ function schedule(rows:Scheduled[],today:string,lang:Language){
         const at=delayed?state.wake:Date.parse(date+"T"+time);
         if(!at || (date<today && (!delayed || (state.until??"")<today)))return [];
         const body=slot.reading && slot.duration?action+" · "+durationLabel(slot.duration,lang):action;
-        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body,university:slot.university})}];
+        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body,university:slot.university,
+          ...(slot.reading?{book:action,minutes:slot.duration}:{})})}];
       });
   });
   return {slots,counts};
@@ -87,7 +88,11 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
         if(id==="summary" && event.type==="open")showSummary(event.token);
         const row=fresh.find(r=>r.id===Number(id));
         const slot=row && occurrence(row,date);
-        const matches=slot?.isPrivate || (slot?.university===event.university && (!slot?.university || slot.goal===event.subject));
+        const matchesBook=event.book===undefined?
+          !(slot?.reading && event.type==="done"):
+          slot?.reading && slot.action===event.book && slot.duration===event.minutes;
+        const matches=slot?.isPrivate || (matchesBook && slot?.university===event.university &&
+          (!slot?.university || slot.goal===event.subject));
         if(matches && slot && slot.date===date && slot.time===time && !!slot.isPrivate===event.hidden &&
            !slot.completedAt && !slot.skippedAt && slot.reminders?.[date]?.revision!==event.token){
           if(event.type==="open")request({slot,token:event.token});

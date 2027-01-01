@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {changeReminder,reviewStep,ReviewConflict,type Scheduled} from "./steps";
 import {occurrence,reminderList,type AlertState} from "./reminderTimes";
 import {copy,dayLabel,locales,timeLabel,type Language} from "./labels";
+import {ReadingFollowups,followups} from "./ReadingFollowups";
 import {durationLabel} from "./Weekly";
 import {stepKey} from "./weeks";
 import {Icon} from "./icons";
@@ -33,6 +34,7 @@ export function Reminders({requested,rows,now,lang,saved,refresh}:Props){
   },[requested]);
   const [,tick]=useState(0);
   const epoch=Date.now();
+  const pending=followups(rows);
   const items=reminderList(rows,now,epoch);
   const chosen=selection?.slot;
   const source=chosen && rows.find(row=>row.id===chosen.id);
@@ -58,16 +60,17 @@ export function Reminders({requested,rows,now,lang,saved,refresh}:Props){
   const t=words[lang];
   return <>
     <div className="reminder-bar" aria-live="polite">
-      {!!items.length && <button className="reminder-trigger" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
-        <Icon name="bell"/>{t.title} · {items.length.toLocaleString(locales[lang])}<Icon name="arrow"/>
+      {(!!items.length || !!pending.length) && <button className="reminder-trigger" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
+        <Icon name="bell"/>{items.length?t.title+" · "+items.length.toLocaleString(locales[lang]):pending.some(p=>!p.step.isPrivate)?
+          (lang==="ar"?"استكمال الصفحات":"Update reading"):t.private}<Icon name="arrow"/>
       </button>}
     </div>
-    {open && <ReminderSheet key={selection?.token} target={target} items={items} lang={lang} saved={saved} refresh={refresh} close={()=>{setOpen(false);select(undefined);}}/>}
+    {open && <ReminderSheet rows={rows} pending={pending} key={selection?.token} target={target} items={items} lang={lang} saved={saved} refresh={refresh} close={()=>{setOpen(false);select(undefined);}}/>}
   </>;
 }
 
-function ReminderSheet({target,items,lang,saved,refresh,close}:Pick<Props,"lang"|"saved"|"refresh"> & {
-  target:string;items:ReturnType<typeof reminderList>;close:()=>void
+function ReminderSheet({rows,pending,target,items,lang,saved,refresh,close}:Pick<Props,"lang"|"saved"|"refresh"> & {
+  rows:Scheduled[];pending:ReturnType<typeof followups>;target:string;items:ReturnType<typeof reminderList>;close:()=>void
 }){
   const dialog=useRef<HTMLDialogElement>(null);
   const [expanded,expand]=useState(target);
@@ -109,7 +112,7 @@ function ReminderSheet({target,items,lang,saved,refresh,close}:Pick<Props,"lang"
       <h2 id="reminder-title"><Icon name="bell"/>{t.title}</h2>
       <button aria-label={copy[lang].close} onClick={()=>dialog.current?.close()}><Icon name="dismiss"/></button>
     </div>
-    <small>{t.hint}</small>
+    {!!items.length && <small>{t.hint}</small>}
     <div ref={feedback} tabIndex={-1} aria-live="polite">
       {error && <p role="alert">{t[error]}</p>}
       {undone && <p>{t.restored}</p>}
@@ -119,7 +122,8 @@ function ReminderSheet({target,items,lang,saved,refresh,close}:Pick<Props,"lang"
         <button disabled={busy} onClick={()=>act(result.slot,result.action,true)}><Icon name="undo"/>{t.undo}</button>
       </div>}
     </div>
-    {!result && !items.length && <p>{t.empty}</p>}
+    <ReadingFollowups rows={rows} pending={pending} lang={lang} saved={saved}/>
+    {!result && !pending.length && !items.length && <p>{t.empty}</p>}
     {items.map(({slot,at})=>{
       const key=stepKey(slot)+"-"+slot.time;
       const show=expanded===key;
