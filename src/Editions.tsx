@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState,type FormEvent} from "react";
-import {OutcomeConflict,saveEdition,type Edition,type Scheduled} from "./steps";
+import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from "react";
+import {OutcomeConflict,recordPages,saveEdition,type Edition,type Scheduled} from "./steps";
 import {locales,type Language} from "./labels";
 import {Icon} from "./icons";
 import "./editions.css";
@@ -9,21 +9,17 @@ const words={
     hint:"العدد المقترح مثال. راجعه في نسختك قبل الحفظ.",help:"أدخل صفرًا إذا لم تبدأ. الصفحات السابقة لا تُحسب في الفترة.",
     save:"حفظ البداية",cancel:"إلغاء",total:"أدخل عددًا صحيحًا أكبر من صفر.",position:"أدخل آخر صفحة مكتملة أو صفرًا.",
     overflow:"لا يمكن أن تتجاوز الصفحة عدد صفحات الطبعة.",newPages:"صفحات جديدة في الفترة",of:"من",saved:"حُفظت البداية",
+    reviewed:"حُفظت المراجعة",updated:"حُفظ التقدّم",undone:"تم التراجع عن آخر تسجيل",
     stale:"تغيّرت بيانات الكتاب. أعد فتح الهدف.",failed:"تعذّر الحفظ. أعد المحاولة.",empty:"اختر عنوانًا من تعديل الهدف لتبدأ القراءة."},
   en:{heading:"Reading list",start:"Start",edit:"Correct starting point",pages:"Pages in your edition",last:"Last page completed",
     hint:"This count is an example. Check your copy before saving.",help:"Enter zero if you haven’t started. Earlier pages do not count toward this period.",
     save:"Save starting point",cancel:"Cancel",total:"Enter a positive whole number.",position:"Enter the last completed page or zero.",
     overflow:"The page cannot exceed the length of your edition.",newPages:"New pages this period",of:"of",saved:"Starting point saved",
+    reviewed:"Review saved",updated:"Progress saved",undone:"Last entry undone",
     stale:"Book details changed. Reopen the goal.",failed:"Could not save. Try again.",empty:"Edit the goal to choose a title and start reading."}
 };
-function integer(value:string){
-  const digits=value.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
-  return /^\d+$/.test(digits) && Number.isSafeInteger(Number(digits))?Number(digits):-1;
-}
-export function editionPercent(entry:Edition,lang:Language){
-  const fraction=entry.position/entry.pages;
-  return (entry.position<entry.pages?Math.min(fraction,0.9999):1).toLocaleString(locales[lang],{style:"percent",maximumFractionDigits:2});
-}
+import {integer,editionPercent} from "./editionValues";
+import {PageLog} from "./PageLog";
 type Props={step:Scheduled;lang:Language;saved:(row:Scheduled)=>void};
 export function Editions(props:Props){
   const {step,lang}=props;
@@ -37,12 +33,35 @@ export function Editions(props:Props){
 }
 function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition}){
   const t=words[lang],num=(n:number)=>n.toLocaleString(locales[lang]);
+  const [logging,log]=useState<{step:Scheduled;entry:Edition}>();
+  const reviews=entry?.log?.filter(item=>item.added===0).length??0;
+  const undoLabel=lang==="ar"?"تراجع عن آخر تسجيل":"Undo last entry";
+  const updateLabel=entry?.position===entry?.pages?(lang==="ar"?"إعادة قراءة":"Reread"):
+    (lang==="ar"?"تحديث الصفحات":"Update pages");
+  async function undo(){
+    if(!entry || busy)return;
+    lock(true);warn(undefined);notice(undefined);
+    try{
+      saved(await recordPages(step,entry,"undo"));
+      notice("undone");
+      restore.current=true;
+    }catch(e){warn(e instanceof OutcomeConflict?"stale":"failed");}
+    finally{lock(false);}
+  }
   const [editing,edit]=useState(false);
   const [pages,setPages]=useState("");
   const [last,setLast]=useState("");
   const [busy,lock]=useState(false);
   const [error,warn]=useState<"total"|"position"|"overflow"|"failed"|"stale">();
-  const [done,notice]=useState(false);
+  const [done,notice]=useState<"saved"|"undone"|"reviewed"|"updated">();
+  const progress=useRef<HTMLButtonElement>(null);
+  const restore=useRef(false);
+  useLayoutEffect(()=>{
+    if(restore.current && !busy && !logging){
+      restore.current=false;
+      progress.current?.focus();
+    }
+  },[busy,logging]);
   const trigger=useRef<HTMLButtonElement>(null);
   const first=useRef<HTMLInputElement>(null);
   const baseline=useRef<HTMLInputElement>(null);
@@ -63,7 +82,7 @@ function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition
     lock(true);
     try{
       saved(await saveEdition(original.current,title,total,previous));
-      notice(true);close();
+      notice("saved");close();
     }catch(e){warn(e instanceof OutcomeConflict?"stale":"failed");}
     finally{lock(false);}
   }
@@ -79,16 +98,28 @@ function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition
         <span style={{width:100*entry.position/entry.pages+"%"}}/>
       </div>
       <small>{t.newPages} · {num(entry.position-entry.baseline)}</small>
+      <small>{lang==="ar"?"المتبقي":"Remaining"} · {num(entry.pages-entry.position)}</small>
+      {reviews>0 && <small>{lang==="ar"?"المراجعات":"Reviews"} · {num(reviews)}</small>}
     </>}
-    {done && <small role="status">{t.saved}</small>}
-    {!editing?<button type="button" ref={trigger} aria-label={(entry?t.edit:t.start)+" "+title}
+    <div role="status">{done && <small>{t[done]}</small>}</div>
+    {logging?<PageLog entry={logging.entry}
+      step={logging.step} lang={lang} saved={saved} close={result=>{restore.current=true;notice(result);log(undefined);}}/>:
+    !editing?<>
+    {entry && <button ref={progress} className="primary" type="button"
+      disabled={busy} aria-label={updateLabel+" "+title}
+      onClick={()=>{notice(undefined);warn(undefined);log({step,entry});}}>
+      <Icon name="bookmark"/>{updateLabel}
+    </button>}
+    {!!entry?.log?.length && <button type="button" disabled={busy} aria-label={undoLabel+" "+title} onClick={undo}>{undoLabel}</button>}
+    {error && <p role="alert">{t[error]}</p>}
+    {!entry?.log?.length && <button type="button" ref={trigger} aria-label={(entry?t.edit:t.start)+" "+title}
       onClick={()=>{
         original.current=step;
         setPages(String(entry?.pages??200));setLast(entry?String(entry.baseline):"");
-        notice(false);edit(true);
+        notice(undefined);edit(true);
       }}>
       <Icon name={entry?"edit":"bookmark"}/>{entry?t.edit:t.start}
-    </button>:<form onSubmit={submit} noValidate>
+    </button>}</>:<form onSubmit={submit} noValidate>
       <fieldset disabled={busy} onChange={()=>warn(undefined)}>
         <label>{t.pages}<input ref={first} inputMode="numeric" value={pages} onChange={e=>setPages(e.target.value)}
           aria-invalid={error==="total"}/></label>

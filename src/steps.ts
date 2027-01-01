@@ -14,7 +14,7 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 
 export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
-export type Edition={title:string;pages:number;baseline:number;position:number};
+export type Edition={title:string;pages:number;baseline:number;position:number;log?:{at:string;added:number}[]};
 export interface Step {
   reading?:{target:number;titles:string[];editions?:Edition[];plan?:BookPlan};
   studyFor?:number;
@@ -629,15 +629,20 @@ export async function approveRevision(preview:Revision){
 }
 
 // The baseline is not a reading event. A correction cannot replace later page logs.
+function checkedEdition(current:Scheduled,step:Scheduled,title:string,before:Edition|undefined){
+  const reading=current.reading;
+  const editions=reading?.editions??[];
+  const latest=editions.find(e=>e.title===title);
+  if(!reading?.titles.includes(title) || !!current.isPrivate!==!!step.isPrivate ||
+     JSON.stringify(latest)!==JSON.stringify(before))
+    throw new OutcomeConflict();
+  return {reading,editions,latest};
+}
 export function saveEdition(step:Scheduled,title:string,pages:number,baseline:number){
   return updateStep(step.id,current=>{
-    const reading=current.reading;
-    const editions=reading?.editions??[];
     const before=step.reading?.editions?.find(e=>e.title===title);
-    const latest=editions.find(e=>e.title===title);
-    if(!reading?.titles.includes(title) || !!current.isPrivate!==!!step.isPrivate ||
-       JSON.stringify(before)!==JSON.stringify(latest) || latest?.position!==latest?.baseline)
-      throw new OutcomeConflict();
+    const {reading,editions,latest}=checkedEdition(current,step,title,before);
+    if(latest?.log?.length || latest?.position!==latest?.baseline)throw new OutcomeConflict();
     if(!Number.isSafeInteger(pages) || pages<=0 || !Number.isSafeInteger(baseline) || baseline<0 || baseline>pages)
       throw new RangeError("Invalid book position");
     const entry:Edition={title,pages,baseline,position:baseline};
@@ -653,5 +658,27 @@ export function approveBookDates(id:number,source:string,plan:Omit<BookPlan,"fro
       throw new OutcomeConflict();
     return {...current,reading:{...current.reading,plan:{...plan,
       dates:[...window.elapsed,...plan.dates],from:current.reading.plan?.from??now}}};
+  });
+}
+
+export function recordPages(step:Scheduled,entry:Edition,action:number|"review"|"undo"){
+  return updateStep(step.id,current=>{
+    const {reading,editions,latest}=checkedEdition(current,step,entry.title,entry);
+    if(!latest)throw new OutcomeConflict();
+    const log=[...latest.log??[]];
+    let position=latest.position;
+    if(action==="undo"){
+      const last=log.pop();
+      if(!last)throw new OutcomeConflict();
+      position-=last.added;
+    }else{
+      const added=action==="review"?0:action;
+      if(action==="review"?position===0:!Number.isSafeInteger(added) || added<=0 || added>latest.pages-position)
+        throw new RangeError("Invalid page count");
+      position+=added;
+      log.push({at:new Date().toISOString(),added});
+    }
+    const updated={...latest,log,position};
+    return {...current,reading:{...reading,editions:editions.map(e=>e===latest?updated:e)}};
   });
 }

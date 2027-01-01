@@ -1,4 +1,4 @@
-import {editionPercent} from "./Editions";
+import {editionPercent} from "./editionValues";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {localDay,OutcomeConflict,schedule,WeeklyConflict,type Scheduled,type Step} from "./steps";
 import {Availability} from "./Availability";

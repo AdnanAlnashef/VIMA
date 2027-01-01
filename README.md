@@ -103,3 +103,4 @@ npm run build
 - [34 · قالب قراءة ومكتبة عناوين محلية](docs/implementation/34-books.md)
 - [35 · تحديد الطبعة وموضع البداية](docs/implementation/35-edition.md)
 - [36 · مواعيد الكتب وتقدير وتيرة القراءة](docs/implementation/36-book-dates.md)
+- [37 · تحديث الصفحات أو تسجيل مراجعة](docs/implementation/37-pages.md)
