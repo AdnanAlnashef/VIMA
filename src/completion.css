@@ -1,0 +1,17 @@
+.tally,.step-actions,.step-state,.step-actions button { display:flex; align-items:center; gap:8px }
+.tally { justify-content:space-between; margin-block:0 12px; color:var(--muted); font-size:.9rem; flex-wrap:wrap }
+.tally strong { color:var(--accent); background:var(--wash); padding:4px 12px; border-radius:20px }
+.step-card { border:1px solid var(--line); border-radius:20px; background:var(--paper); padding:0 12px 10px }
+.step-card .entry { padding-inline:2px; border-color:transparent }
+.step-actions { border-top:1px solid var(--line); padding-top:10px; justify-content:space-between; flex-wrap:wrap }
+.step-state { color:var(--muted); font-size:.83rem; flex:1 1 7rem }
+.step-actions button { min-height:48px; border-radius:15px; padding:8px 16px; font-size:.94rem; font-weight:580; background:var(--accent); color:var(--on); justify-content:center }
+.step-actions.finished { flex-direction:row-reverse }
+.finished .step-state { justify-content:flex-end; color:var(--accent); font-weight:560 }
+.finished button { background:var(--wash); color:var(--accent) }
+.step-card > p { padding:8px; margin:0 }
+.sr-complete { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media (prefers-reduced-motion:no-preference) {
+  .step-state .milestone { animation:bloom .38s ease-out }
+  @keyframes bloom { from { transform:scale(.6) rotate(-35deg) } 60% { transform:scale(1.18) } }
+}

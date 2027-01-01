@@ -1,0 +1,5 @@
+.funding-summary { display:grid; gap:6px; min-width:0; margin-block:12px; border-inline-start:3px solid var(--accent); border-radius:10px; background:var(--wash); padding:12px; overflow-wrap:anywhere; line-height:1.5 }
+.funding-summary strong { color:var(--accent); margin:0 }
+.funding-summary small { font-size:.9rem; color:var(--muted); margin:0 }
+.funding [role=alert] { margin-top:6px }
+.funding input[type=date] { appearance:none; min-width:0; max-width:100% }
