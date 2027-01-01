@@ -1,0 +1,15 @@
+:is(.temporary,.activity-break) input,.activity-break select { display:block; min-height:48px; width:100%; min-width:0; color:inherit; background:var(--bg); border:1px solid var(--line); padding:8px; border-radius:12px; margin-top:5px; font-size:1rem }
+:is(.temporary,.activity-break) label { display:block; min-width:0 }
+:is(.temporary,.activity-break) .slot { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr)); margin-top:0 }
+:is(.temporary,.activity-break) h2 { font-size:1.04rem; margin-block:8px }
+:is(.temporary,.activity-break) .availability-toggle:disabled { opacity:1 }
+.temporary .plan-change { border-top:1px solid var(--line); padding-top:8px; margin-top:8px }
+.temporary .plan-change b { color:var(--accent) }
+:is(.temporary,.activity-break) small { margin-top:4px }
+.activity-break select { font-family:inherit; max-width:100%; text-overflow:ellipsis }
+.break-slots button { margin-top:10px; border:1px solid var(--line); justify-content:flex-start }
+.activity-break .primary { margin-top:12px }
+.activity-break .primary:disabled { background:var(--wash); color:var(--muted) }
+.break-slots span { min-width:0 }
+
+.activity-break .break-slots + p { margin-block:10px }
