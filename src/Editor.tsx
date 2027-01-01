@@ -1,3 +1,4 @@
+import {exchangeError,rebase,savedExchange} from "./exchange";
 import {FundingFields} from "./FundingFields";
 import {BalanceAllocated,FundingConflict,cleanFunding,fundingError,type FundingError} from "./funding";
 import {MoneyFields} from "./MoneyFields";
@@ -114,7 +115,8 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
     const required = ["goal", "action", "date", "time"] as const;
     const invalid = (values.finance && !values.finance.currency ? "currency" : undefined) ??
       (values.finance && !amount(values.finance.income) ? "income" : undefined) ??
-      (!initial?.goalCurrency && values.funding && values.goalCurrency!==values.finance?.currency?"fundingCurrency":undefined) ??
+      (!initial?.goalCurrency && values.funding && values.goalCurrency!==values.finance?.currency && values.funding.exchange?.base!==values.finance?.currency?"fundingCurrency":undefined) ??
+      (values.funding?.exchange?.base===values.finance?.currency?exchangeError(values.funding?.exchange):undefined) ??
       fundingError(values.funding) ?? invalidStage(values.stages) ?? measureError(values.measure) ?? required.find(name => !values[name].trim()) ?? weekError(values.weekly) ??
       (dream === "" ? "dream" : Number.isNaN(goalProgress) ? "estimate" : undefined);
     if (invalid) {
@@ -125,7 +127,11 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, funding:values.funding && cleanFunding(values.funding), finance:values.finance && {...values.finance,income:amount(values.finance.income)!}, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline,selectedDates.current);
+      const funding=values.funding && cleanFunding(values.funding);
+      if(funding)funding.exchange=savedExchange(funding.exchange,values.goalCurrency,values.finance?.currency);
+      const finance=values.finance && {...values.finance,income:amount(values.finance.income)!};
+      const result = await schedule({...values,funding,finance,dream,goalProgress,
+        goal:values.goal.trim(),action:values.action.trim()},baseline,selectedDates.current);
       choices.current={};
       selectedDates.current=[];otherBooking.current={dates:[]};setCalendar(undefined);
       setDraft(undefined);
@@ -196,15 +202,15 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
         }}>{lang==="ar"?"هدف مالي":"Financial goal"}</button>}
       {values.finance && <MoneyFields lang={lang} value={values.finance} error={error==="income" || error==="currency"?error:undefined}
         change={finance=>{
-          setDraft({...values,finance});
+          setDraft({...values,finance,funding:rebase(values.funding,finance.currency)});
           setError(undefined);
         }}/>}
       {error==="funding-conflict" && <p role="alert">{lang==="ar"?"تغيّر التمويل في نافذة أخرى. أعد فتح الهدف قبل التعديل.":"Funding changed in another tab. Reopen the goal before editing."}</p>}
-      {values.finance && <FundingFields lang={lang} value={values.funding} existing={!!initial?.funding}
+      {values.finance && <FundingFields lang={lang} value={values.funding} existing={!!initial?.funding} locked={!!initial?.goalCurrency} base={values.finance.currency}
         currency={values.goalCurrency??values.finance.currency}
-        error={error==="fundingCurrency" || error==="allocated" || error==="cost" || error==="previous" || error==="source" || error==="extra"?error:undefined}
-        change={funding=>{
-          const goalCurrency=funding?values.goalCurrency??values.finance?.currency:initial?.goalCurrency;
+        error={error==="rate" || error==="rateDate" || error==="fundingCurrency" || error==="allocated" || error==="cost" || error==="previous" || error==="source" || error==="extra"?error:undefined}
+        change={(funding,choice)=>{
+          const goalCurrency=funding?choice??values.goalCurrency??values.finance?.currency:initial?.goalCurrency;
           setDraft({...values,funding,goalCurrency});
           setError(undefined);
         }}/>}

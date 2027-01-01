@@ -1,3 +1,5 @@
+import {CostTotal,Equivalent} from "./ExchangeFields";
+import {latestFinance} from "./money";
 import {FundingSummary} from "./FundingFields";
 import {BookDates} from "./BookDatesPanel";
 import {Editions} from "./Editions";
@@ -60,6 +62,7 @@ function App() {
   const [active, setActive] = useState<Destination>("today");
   const [storedSteps, setAllSteps] = useState<Scheduled[]>();
   const allSteps=useMemo(()=>storedSteps && universityLabels(storedSteps,lang),[storedSteps,lang]);
+  const base=latestFinance(allSteps??[])?.currency??"";
   const steps = allSteps && publicSteps(allSteps);
   const [notice, setNotice] = useState<"hidden"|"visible">();
   const channel = useRef<BroadcastChannel>(null);
@@ -69,6 +72,7 @@ function App() {
   const [boardDates,setBoardDates]=useState<Record<number,string>>({});
   const [selectedWeek,setWeek]=useState<string>();
   const week=selectedWeek ?? weekOf(today);
+  const firstDraft=useRef(false);
   const [creatingStep, setCreatingStep] = useState(false);
   const [reviewExam,setReviewExam]=useState<number>();
   const [detail, setDetail] = useState<Scheduled>();
@@ -112,7 +116,13 @@ function App() {
     window.addEventListener("pageshow",resume);
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel("vima-privacy");
-      channel.current.onmessage = event=>event.data==="reminder" || event.data==="edition"?refresh():invalidate();
+      channel.current.onmessage = event=>{
+        // When another tab creates the first goal, keep this draft open so
+        // validation and transaction conflicts remain visible.
+        if(event.data==="finance" && firstDraft.current)setCreatingStep(true);
+        if(["reminder","edition","finance"].includes(event.data))refresh();
+        else invalidate();
+      };
     }
     const updateClock = () => setNow(localMinute());
     const timer = window.setInterval(updateClock, 1000);
@@ -127,6 +137,7 @@ function App() {
 
   const first = active === "today" && allSteps?.length === 0;
   const showForm = first || creatingStep;
+  useEffect(()=>{if(!first)firstDraft.current=false;},[first]);
   function navigate(section: Destination) {
     completion.reset();
     setNotice(undefined);
@@ -155,7 +166,11 @@ function App() {
     requestAnimationFrame(()=>heading.current?.focus());
   }
 
+  function financialSaved(step:Scheduled){
+    if(step.finance)channel.current?.postMessage("finance");
+  }
   function onSave(step: Scheduled, rows:Scheduled[]) {
+    financialSaved(step);
     setAllSteps(rows);
     const date = localDay();
     setNow(localMinute());
@@ -205,6 +220,7 @@ function App() {
         {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
         {step.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {step.goalCurrency}</small>}
         {step.goalCurrency && step.funding && <FundingSummary value={step.funding} currency={step.goalCurrency} lang={lang}/>}
+        {step.goalCurrency && step.funding && <Equivalent value={step.funding} currency={step.goalCurrency} base={base} lang={lang}/>}
         {step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
         <Quantity step={step} saved={completion.saved} lang={lang}/>
         <Completion lang={lang} step={step} state={completion} onTimed={()=>{
@@ -256,14 +272,15 @@ function App() {
         {unavailable && <div role="alert">{text.unavailable}
           <button className="primary" onClick={refresh}>{text.retry}</button>
         </div>}
-        {steps && <div hidden={!showForm}>
+        {steps && <div hidden={!showForm} onChangeCapture={()=>{if(first)firstDraft.current=true;}}>
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
           <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
-          {board && <PrivateShelf editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
+          {(day || board) && <CostTotal rows={steps} base={base} lang={lang}/>}
+          {board && <PrivateShelf financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && allSteps && <ExamChange rows={allSteps} lang={lang} now={now}
@@ -328,6 +345,7 @@ function App() {
             if(updated.reviewFrom){setActive("calendar");setReviewExam(updated.id);}
             channel.current?.postMessage("reminder");
           }
+          financialSaved(updated);
           flushSync(() => setAllSteps(rows));
           modal.current?.close();
           setSaved("changed");

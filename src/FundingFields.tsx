@@ -1,3 +1,4 @@
+import {ExchangeFields} from "./ExchangeFields";
 import {useId,useEffect,useRef} from "react";
 import {dayLabel,locales,type Language} from "./labels";
 import {needsSource,cleanFunding,emptyFunding,fundingError,totals,type Funding,type FundingError} from "./funding";
@@ -36,8 +37,8 @@ export function FundingSummary({value,currency,lang}:{value:Funding;currency:str
   </div>;
 }
 
-type Props={lang:Language;value?:Funding;currency:string;error:FundingError;existing:boolean;change:(next?:Funding)=>void};
-export function FundingFields({lang,value,currency,error,existing,change}:Props){
+type Props={lang:Language;value?:Funding;currency:string;error:FundingError;base:string;locked:boolean;existing:boolean;change:(next?:Funding,currency?:string)=>void};
+export function FundingFields({lang,value,currency,base,locked,error,existing,change}:Props){
   const id=useId(),t=copy[lang];
   const source=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(error==="allocated")source.current?.focus();},[error]);
@@ -61,6 +62,7 @@ export function FundingFields({lang,value,currency,error,existing,change}:Props)
   }
   return <section className="money funding">
     <strong>{t.title} · <bdi>{currency}</bdi></strong>
+    <ExchangeFields lang={lang} value={value} base={base} currency={currency} locked={locked} error={error} change={change}/>
     {error==="fundingCurrency" && <p role="alert" id={id+"-currency"}>
       {lang==="ar"?"أعد اختيار عملة المسودة أو ألغِ إعداد التمويل لإدخال مبالغ جديدة.":"Restore the draft currency or cancel funding setup to enter new amounts."} <bdi>{currency}</bdi>
     </p>}

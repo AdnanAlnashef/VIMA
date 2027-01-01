@@ -110,3 +110,4 @@ npm run build
 - [41 · نتيجتان لجلسة واحدة](docs/implementation/41-linked.md)
 - [42 · الدخل والعملة لأول هدف مالي](docs/implementation/42-money-start.md)
 - [43 · حساب المتبقي لكل هدف مالي](docs/implementation/43-funding.md)
+- [44 · عملة هدف مختلفة بسعر يدوي مؤرّخ](docs/implementation/44-exchange.md)

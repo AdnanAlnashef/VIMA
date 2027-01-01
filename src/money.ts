@@ -71,3 +71,9 @@ export function normalize(input:string){
   return input.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu,"").trim().toLowerCase();
 }
 export class FinanceConflict extends Error {}
+
+// Scale validated decimal strings without passing through floating point.
+export function scaled(value:string,places=4){
+  const [whole,fraction=""]=value.split(".");
+  return BigInt(whole+fraction.padEnd(places,"0"));
+}

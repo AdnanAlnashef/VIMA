@@ -291,7 +291,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
       if(value.finance){
         // Check all allocations, including hidden goals, in the same write transaction.
         const source=value.funding?.source;
-        const currency=previous?.goalCurrency??value.finance.currency;
+        const currency=previous?.goalCurrency??value.goalCurrency??value.finance.currency;
         if(source && steps.some(row=>row.id!==existingId && row.goalCurrency===currency &&
           row.funding?.source && balanceKey(row.funding.source)===balanceKey(source))){
           conflict=new BalanceAllocated();return;
@@ -304,7 +304,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         // together so an aborted save never changes the next default.
         const same=current && current.currency===value.finance.currency &&
           current.income===value.finance.income && current.variable===value.finance.variable;
-        value={...value,goalCurrency:previous?.goalCurrency??value.finance.currency,
+        value={...value,goalCurrency:previous?.goalCurrency??value.goalCurrency??value.finance.currency,
           finance:same?current:{...value.finance,version:value.finance.version+1}};
       }
       if(previous && (JSON.stringify(previous.reading)!==JSON.stringify(initial?.reading) ||

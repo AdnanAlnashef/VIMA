@@ -1,3 +1,5 @@
+import {CostTotal,Equivalent} from "./ExchangeFields";
+import {latestFinance} from "./money";
 import {FundingSummary} from "./FundingFields";
 import {LanguageResult,readingTotals} from "./LanguageResult";
 import {BookProgress} from "./BookEditor";
@@ -84,7 +86,7 @@ export function VisibilityAction({lang, steps, changed, hide}:Props & {hide:bool
   </div>;
 }
 
-export function PrivateShelf({now,lang,steps,changed,update,editionSaved}:Props & {now:string;editionSaved:(row:Scheduled)=>void} & Update) {
+export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financialSaved}:Props & {financialSaved:(row:Scheduled)=>void;now:string;editionSaved:(row:Scheduled)=>void} & Update) {
   const [open,setOpen] = useState(false);
   const [editing,setEditing] = useState<Scheduled>();
   const [masked,setMasked] = useState(false);
@@ -154,7 +156,7 @@ export function PrivateShelf({now,lang,steps,changed,update,editionSaved}:Props 
       {editing ? <>
         <div hidden={masked}>
           <Editor appointments={steps} initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
-            onSave={(_,rows)=>{update(rows);setEditing(undefined);}}/>
+            onSave={(row,rows)=>{update(rows);financialSaved(row);setEditing(undefined);}}/>
         </div>
       </> : group ? <div hidden={masked}><PrivateDream editionSaved={editionSaved} now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
         <>
@@ -174,12 +176,14 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const completion = useCompletion(all,update,heading,lang);
+  const base=latestFinance(all)?.currency??"";
   const totals=readingTotals(all.filter(r=>r.isPrivate));
   const weekly=steps.some(row=>row.weekly);
   const [week,setWeek]=useState(()=>weekOf(steps.filter(s=>s.weekly).map(s=>s.date).sort()[0] > localDay()
     ? steps.filter(s=>s.weekly).map(s=>nextSession(s,s.date).date).sort()[0] : localDay()));
   const rows=steps.flatMap(row=>weekly && !row.weekly && weekOf(row.date)!==week?[]:sessions(row,week));
   return <>
+    <CostTotal rows={steps} base={base} lang={lang} privateView/>
     <h3 dir="auto">{steps[0].dream ?? words[lang].generic}</h3>
     <div className="sr-complete" aria-live="polite">{completion.notice}</div>
     {steps.map(s=>s.reading && <BookProgress key={"progress"+s.id} reading={s.reading} lang={lang} details={{step:s,now}}/>)}
@@ -200,6 +204,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
         update(rows=>rows?.map(r=>r.id===saved.id?{...r,alarms:saved.alarms}:r))}/>
       {row.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {row.goalCurrency}</small>}
         {row.goalCurrency && row.funding && <FundingSummary value={row.funding} currency={row.goalCurrency} lang={lang}/>}
+      {row.goalCurrency && row.funding && <Equivalent value={row.funding} currency={row.goalCurrency} base={base} lang={lang}/>}
       <Outcome step={row} lang={lang} saved={completion.saved}/>
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
