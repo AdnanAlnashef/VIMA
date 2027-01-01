@@ -1,3 +1,4 @@
+import {Scenarios} from "./Scenarios";
 import {useId,useState} from "react";
 import {moneyText,type BudgetPlan} from "./budget";
 import {dayLabel,locales,type Language} from "./labels";
@@ -59,6 +60,8 @@ function GapDetails({rows,finance,plan,today,lang,all}:Props){
           </div>}
         {start!==today && <button type="button" className="dream-toggle" onClick={()=>setStart(today)}>{ar?"العودة إلى اليوم":"Reset to today"}</button>}
       </>}
+      {gap>0n && <Scenarios key={due} goals={goals} plan={plan} income={finance.income} currency={finance.currency}
+        today={today} due={due} start={start} eligible={invalid?undefined:window} lang={lang} required={required}/>}
       <details>
         <summary>{ar?"كيف حسبنا الفجوة؟":"How is the gap calculated?"}</summary>
         {amounts.map(g=>g && <p key={g.id}><bdi>{g.title}</bdi> · {dayLabel(g.deadline,lang)} · {money(g.need)}

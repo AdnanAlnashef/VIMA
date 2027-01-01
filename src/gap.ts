@@ -37,6 +37,10 @@ export function capacity(plan:BudgetPlan,income:string,today:string,start:string
   return {available,count,months};
 }
 
+export function additionalFunds(months:Month[],increase:bigint){
+  return months.reduce((n,m)=>n+(positive(m.room+increase*m.count)-positive(m.room))*m.repeat,0n);
+}
+
 // Find the smallest equal top-up that actually closes the gap after protection.
 // Integer units are 1/10000 of the base currency.
 export function estimate(required:bigint,window:ReturnType<typeof capacity>){
@@ -47,7 +51,7 @@ export function estimate(required:bigint,window:ReturnType<typeof capacity>){
   let low=net,high=net+months.reduce((largest,m)=>positive(-m.room)>largest?-m.room:largest,0n);
   while(low<high){
     const mid=(low+high)/2n;
-    const added=months.reduce((n,m)=>n+(positive(m.room+mid*m.count)-positive(m.room))*m.repeat,0n);
+    const added=additionalFunds(months,mid);
     if(added>=gap)high=mid;
     else low=mid+1n;
   }
