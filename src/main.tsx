@@ -242,7 +242,7 @@ function App() {
         }}/>
         {step.jobSites && <JobResult key={stepKey(step)+'-job-'+(step.completedAt??'')} step={step} lang={lang} saved={completion.saved}/>}
         <LanguageResult key={stepKey(step)} step={step} lang={lang} totals={totals} saved={editionSaved}/>
-        {board && <IncomeGoalCard saved={budgetSaved} row={step} lang={lang}/> }
+        {board && <IncomeGoalCard rows={allSteps??[]} saved={budgetSaved} row={step} lang={lang}/> }
         {board && <LinkedGoals parent={step} lang={lang}/>}
         {board && !step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
       </div>

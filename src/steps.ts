@@ -11,9 +11,9 @@ import {compareTime,AlreadyLinked,EvidenceChanged,type LinkedGoal} from "./timeE
 import {applyBreak,type BreakPreview} from "./pause";
 import {propose,newSession,type Preview} from "./temporary";
 import {alternative,signature} from "./clashes";
-import {readPeriods} from "./freeTime";
+import {clock,gaps,minute,periodsFor,readPeriods,reservations} from "./freeTime";
 import { stillFree, TimeTaken } from "./freeTime";
-import { hasRecords, sessions, weekOf, type Weekly } from "./weeks";
+import { datesFrom,minutes,hasRecords, sessions, weekOf, type Weekly } from "./weeks";
 
 export type Measure = {name:string; unit:string; amount:string; target?:string; targetName?:string; rule?:"minimum"|"maximum"|"interval"; upper?:string};
 
@@ -22,6 +22,7 @@ export type UniversityKind="exam"|"submission";
 export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number;requests?:string[]}[]};
 export interface Step {
   jobSites?:string[];
+  jobWeek?:{link:string;path:WorkPath};
   finance?:Finance;
   funding?:Funding;
   goalCurrency?:string;
@@ -882,4 +883,80 @@ export function saveJobResult(shown:Scheduled,count?:number){
       (count!==undefined && (!Number.isInteger(count) || count<0 || count>999999999)))throw new ReviewConflict();
     return {...current,jobResult:count===undefined?undefined:{count,revision:crypto.randomUUID()}};
   });
+}
+export type WorkPath="better"|"side"|"freelance";
+export type WorkSlot={date:string;time:string;length:string};
+
+export async function approveJobWeek(parent:Scheduled,path:WorkPath,title:string,action:string,choices:WorkSlot[]){
+  let conflict=false;
+  const added:Scheduled[]=[];
+  const rows=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const all:Scheduled[]=read.result;
+      const source=all.find(r=>r.id===parent.id);
+      const link=source?.incomeGoal?.id;
+      const now=localMinuteOf(new Date().toISOString());
+      const until=datesFrom(now.slice(0,10),6);
+      if(!source || !link || source.achievedAt || link!==parent.incomeGoal?.id ||
+        source.isPrivate!==parent.isPrivate || source.goal!==parent.goal || all.some(r=>r.jobWeek?.link===link) ||
+        !choices.length){
+        conflict=true;return;
+      }
+      const groups:{first:WorkSlot;weekly:Weekly}[]=[];
+      const periods=readPeriods();
+      let previousEnd="";
+      for(const c of choices){
+        const day=new Date(c.date).getUTCDay();
+        const start=minute(c.time),size=minutes(c.length);
+        if(c.date+"T"+c.time<previousEnd || c.date+"T"+c.time<=now || c.date>until || !size ||
+          !gaps(periodsFor(periods,c.date),reservations(all,c.date)).some(f=>f.start<=start && start+size<=f.end)){
+          conflict=true;return;
+        }
+        previousEnd=c.date+"T"+(start+size===1440?"24:00":clock(start+size));
+        let group=groups.find(g=>!g.weekly.days.includes(day));
+        if(!group){
+          group={first:c,weekly:{until,days:[],minutes:c.length,exceptions:{}}};
+          groups.push(group);
+        }
+        const {weekly}=group;
+        weekly.days.push(day);
+        weekly.exceptions[day]={time:c.time,minutes:c.length};
+      }
+      for(const {first,weekly} of groups){
+        const value={goal:title,action,date:first.date,time:first.time,weekly,jobSites:[],
+          jobWeek:{link,path},isPrivate:!!source.isPrivate,startedOn:now.slice(0,10)};
+        const insert=store.add(value);
+        insert.onsuccess=()=>{
+          const created={...value,id:Number(insert.result)};
+          added.push(created);all.push(created);
+        };
+      }
+    };
+    return read;
+  });
+  if(conflict || !added.length)throw new TimeTaken(rows as Scheduled[]);
+  return {rows:rows as Scheduled[],added};
+}
+
+export async function undoJobWeek(added:Scheduled[]){
+  let removed=false;
+  const rows=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const all:Scheduled[]=read.result;
+      const now=localMinuteOf(new Date().toISOString());
+      // Only undo the entire untouched batch before its first reminder.
+      if(!added.length || added.some(r=>!r.jobWeek || r.date+"T"+r.time<=now ||
+        JSON.stringify(all.find(s=>s.id===r.id))!==JSON.stringify(r)))return;
+      for(const row of added){
+        store.delete(row.id);
+        all.splice(all.findIndex(s=>s.id===row.id),1);
+      }
+      removed=true;
+    };
+    return read;
+  });
+  if(!removed)throw new TimeTaken(rows as Scheduled[]);
+  return rows as Scheduled[];
 }

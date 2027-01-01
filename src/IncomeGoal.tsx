@@ -1,3 +1,4 @@
+import {JobWeek} from './JobWeek';
 import {useId,useState} from "react";
 import {moneyText} from "./budget";
 import {dayLabel,type Language} from "./labels";
@@ -70,7 +71,7 @@ export function JobOffer({gap,finance,due,today,lang,goals,all,saved}:Props){
   </div>;
 }
 
-export function IncomeGoalCard({row,lang,saved}:{row:Scheduled;lang:Language;saved:Saved}){
+export function IncomeGoalCard({row,lang,saved,rows}:{rows:Scheduled[];row:Scheduled;lang:Language;saved:Saved}){
   const [confirm,ask]=useState(false);
   const [busy,lock]=useState(false);
   const [error,warn]=useState("");
@@ -89,6 +90,7 @@ export function IncomeGoalCard({row,lang,saved}:{row:Scheduled;lang:Language;sav
     <strong>{ar?"هدف مساند · زيادة الدخل بالبحث عن عمل":"Supporting goal · Increase income by looking for work"}</strong>
     <small>{ar?"الهدف المالي":"Financial goal"} · <bdi>{row.goal}</bdi></small>
     {(!reason.all || row.isPrivate) && <small>{ar?"الفجوة عند الربط":"Gap when linked"} · <bdi dir="ltr">{moneyText(BigInt(reason.gap),reason.currency,lang)}</bdi> · {dayLabel(reason.due,lang)}</small>}
+    {!row.achievedAt && <div hidden={confirm}><JobWeek key={goal.id} parent={row} rows={rows} lang={lang} saved={saved}/></div>}
     {confirm?<div>
       <p>{ar?"هل تريد إزالة الهدف المساند؟ سيبقى الهدف المالي ومدّخراته.":"Remove the supporting goal? The financial goal and savings will stay."}</p>
       <button type="button" className="dream-toggle" disabled={busy} onClick={remove}>{ar?"تأكيد فك الارتباط":"Confirm unlink"}</button>

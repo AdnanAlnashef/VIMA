@@ -1,3 +1,16 @@
 .job-offer,.income-goal { min-width:0; overflow-wrap:anywhere; padding:12px; border:1px solid var(--line); border-radius:14px; margin-top:12px }
 .job-offer button,.income-goal button { white-space:normal; max-width:100%; margin-top:8px }
 .income-goal small { display:block; margin-block:6px }
+
+.job-week { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:12px }
+.job-week label,.job-week li { display:block; margin-block:8px }
+.job-week input,.job-week select,.job-week button { min-height:48px; width:100%; min-width:0; box-sizing:border-box; font:inherit }
+.job-week input[type=checkbox] { width:24px; vertical-align:middle; margin-inline-end:10px }
+.job-day { border-top:1px solid var(--line) }
+.job-week ol { padding-inline-start:20px }
+
+.collection > .tile:has(.job-week) { flex-basis:100%; min-width:0 }
+.job-week input:not([type=checkbox]),.job-week select { padding:8px; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:12px }
+.job-week li { padding-block:8px; border-bottom:1px solid var(--line) }
+.job-day label:has(input[type=checkbox]) { cursor:pointer }
+.job-week :is(input,select,button) { scroll-margin-block:1.5rem }

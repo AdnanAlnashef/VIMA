@@ -204,7 +204,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved,budge
       </div>
       <AlarmChoice slot={row} lang={lang} now={now} saved={saved=>
         update(rows=>rows?.map(r=>r.id===saved.id?{...r,alarms:saved.alarms}:r))}/>
-      <IncomeGoalCard saved={budgetSaved} row={row} lang={lang}/>
+      <IncomeGoalCard rows={all} saved={budgetSaved} row={row} lang={lang}/>
       {row.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {row.goalCurrency}</small>}
         {row.goalCurrency && row.funding && <FundingSummary value={row.funding} currency={row.goalCurrency} lang={lang}/>}
       {row.goalCurrency && row.funding && <Equivalent value={row.funding} currency={row.goalCurrency} base={base} lang={lang}/>}
