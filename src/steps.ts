@@ -14,7 +14,7 @@ export type Measure = {name:string; unit:string; amount:string; target?:string; 
 
 export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
-export type Edition={title:string;pages:number;baseline:number;position:number;log?:{at:string;added:number}[]};
+export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number}[]};
 export interface Step {
   reading?:{target:number;titles:string[];editions?:Edition[];plan?:BookPlan};
   studyFor?:number;
@@ -266,7 +266,8 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         store.transaction.abort();
         return;
       }
-      if(previous && JSON.stringify(previous.reading)!==JSON.stringify(initial?.reading)){
+      if(previous && (JSON.stringify(previous.reading)!==JSON.stringify(initial?.reading) ||
+         previous.reading?.editions?.some(e=>e.finishedAt && !value.reading?.titles.includes(e.title)))){
         conflict=new OutcomeConflict();return;
       }
       if(previous?.university && (!value.university || previous.university!==initial?.university ||
@@ -669,7 +670,7 @@ export function recordPages(step:Scheduled,entry:Edition,action:number|"review"|
     let position=latest.position;
     if(action==="undo"){
       const last=log.pop();
-      if(!last)throw new OutcomeConflict();
+      if(!last || (latest.finishedAt && last.added>0))throw new OutcomeConflict();
       position-=last.added;
     }else{
       const added=action==="review"?0:action;
@@ -679,6 +680,16 @@ export function recordPages(step:Scheduled,entry:Edition,action:number|"review"|
       log.push({at:new Date().toISOString(),added});
     }
     const updated={...latest,log,position};
+    return {...current,reading:{...reading,editions:editions.map(e=>e===latest?updated:e)}};
+  });
+}
+
+export function setBookFinished(step:Scheduled,entry:Edition,finished:boolean){
+  return updateStep(step.id,current=>{
+    const {reading,editions,latest}=checkedEdition(current,step,entry.title,entry);
+    if(!latest || latest.position!==latest.pages || latest.position<=latest.baseline ||
+       !!latest.finishedAt===finished)throw new OutcomeConflict();
+    const updated={...latest,finishedAt:finished?new Date().toISOString():undefined};
     return {...current,reading:{...reading,editions:editions.map(e=>e===latest?updated:e)}};
   });
 }

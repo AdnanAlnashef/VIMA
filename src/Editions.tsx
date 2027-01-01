@@ -19,6 +19,7 @@ const words={
     stale:"Book details changed. Reopen the goal.",failed:"Could not save. Try again.",empty:"Edit the goal to choose a title and start reading."}
 };
 import {integer,editionPercent} from "./editionValues";
+import {FinishBook} from "./FinishBook";
 import {PageLog} from "./PageLog";
 type Props={step:Scheduled;lang:Language;saved:(row:Scheduled)=>void};
 export function Editions(props:Props){
@@ -59,9 +60,9 @@ function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition
   useLayoutEffect(()=>{
     if(restore.current && !busy && !logging){
       restore.current=false;
-      progress.current?.focus();
+      if(done!=="updated" || entry?.position!==entry?.pages)progress.current?.focus();
     }
-  },[busy,logging]);
+  },[busy,logging,done,entry]);
   const trigger=useRef<HTMLButtonElement>(null);
   const first=useRef<HTMLInputElement>(null);
   const baseline=useRef<HTMLInputElement>(null);
@@ -105,12 +106,14 @@ function Book({step,lang,saved,title,entry}:Props & {title:string;entry?:Edition
     {logging?<PageLog entry={logging.entry}
       step={logging.step} lang={lang} saved={saved} close={result=>{restore.current=true;notice(result);log(undefined);}}/>:
     !editing?<>
+    {entry && entry.position===entry.pages && entry.position>entry.baseline &&
+      <FinishBook step={step} entry={entry} lang={lang} ask={done==="updated"} dismiss={()=>notice(undefined)} saved={saved}/>}
     {entry && <button ref={progress} className="primary" type="button"
       disabled={busy} aria-label={updateLabel+" "+title}
       onClick={()=>{notice(undefined);warn(undefined);log({step,entry});}}>
       <Icon name="bookmark"/>{updateLabel}
     </button>}
-    {!!entry?.log?.length && <button type="button" disabled={busy} aria-label={undoLabel+" "+title} onClick={undo}>{undoLabel}</button>}
+    {!!entry?.log?.length && (!entry.finishedAt || entry.log[entry.log.length-1].added===0) && <button type="button" disabled={busy} aria-label={undoLabel+" "+title} onClick={undo}>{undoLabel}</button>}
     {error && <p role="alert">{t[error]}</p>}
     {!entry?.log?.length && <button type="button" ref={trigger} aria-label={(entry?t.edit:t.start)+" "+title}
       onClick={()=>{

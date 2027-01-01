@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from "react";
 import {localDay,OutcomeConflict,schedule,WeeklyConflict,type Scheduled,type Step} from "./steps";
 import {Availability} from "./Availability";
 import {TimeTaken,minute} from "./freeTime";
-import {datesFrom,minutes,weekError,type Weekly} from "./weeks";
+import {dueSteps,datesFrom,minutes,weekError,type Weekly} from "./weeks";
 import {WeeklyFields} from "./Weekly";
 import {locales,copy,type Language} from "./labels";
 import {Icon} from "./icons";
@@ -37,13 +37,23 @@ function library():string[]{
   return saved;
 }
 type Reading=NonNullable<Step["reading"]>;
-export function BookProgress({lang,reading,details,title}:{lang:Language;reading:Reading;details?:boolean;title?:string}){
+export function BookProgress({lang,reading,details,title}:{lang:Language;reading:Reading;details?:{step:Scheduled;now:string};title?:string}){
   const t=words[lang],num=(n:number)=>n.toLocaleString(locales[lang]);
   const current=reading.editions?.find(e=>e.title===(title??reading.titles[0]));
+  const finished=reading.editions?.filter(e=>e.finishedAt && reading.titles.includes(e.title)).length??0;
+  // Count early confirmations too, without including future unanswered sessions.
+  const confirmed=Object.values(details?.step.records??{}).filter(r=>r.completedAt).length;
+  const pending=details?dueSteps([details.step],details.now).filter(s=>!s.completedAt).length:0;
   return <small className="book-progress">
     {!details && current && <span>{lang==="ar"?"تقدّم الكتاب":"Book progress"} · {editionPercent(current,lang)}</span>}
-    {t.done} · {num(0)} {t.of} {num(reading.target)}
-    {details && <><br/>{t.open} · {num(reading.target-reading.titles.length)}</>}
+    {t.done} · {num(finished)} {t.of} {num(reading.target)}
+    {details && <>
+      <span>{lang==="ar"?"الجلسات المؤكدة":"Confirmed sessions"} · {num(confirmed)} {t.of} {num(confirmed+pending)}</span>
+      <span>{lang==="ar"?"تشمل الجلسات المستحقة وما أكّدته مبكرًا.":"Includes sessions due and those confirmed early."}</span>
+      <span>{t.open} · {num(reading.target-reading.titles.length)}</span>
+      <span>{finished<reading.target?(lang==="ar"?"هدف القراءة مستمر":"Reading goal in progress"):
+        (lang==="ar"?"اكتمل عدد الكتب المطلوب":"Book target reached")}</span>
+    </>}
   </small>;
 }
 
@@ -94,6 +104,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
   function options(list:string[]){
     return list.map(title=><label className="book-choice" key={title}>
       <input type="checkbox" checked={titles.includes(title)}
+        disabled={initial?.reading?.editions?.some(e=>e.title===title && !!e.finishedAt)}
         onChange={e=>select(e.target.checked?[...titles,title]:titles.filter(s=>s!==title))}/>
       <bdi>{title}</bdi>
     </label>);
@@ -136,6 +147,8 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
         <button type="button" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{t.pick}<Icon name="down"/></button>
       </div>
       {expanded && <div className="book-list">
+        {initial?.reading?.editions?.some(e=>e.finishedAt) && <small>{lang==="ar"?
+          "لإزالة عنوان منتهٍ، تراجع عن إنهائه من بطاقة الكتاب أولًا.":"Undo completion on the book card before removing a finished title."}</small>}
         <label>{t.new}<input dir="auto" value={custom} onChange={e=>setCustom(e.target.value)}
           onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();add();}}}/></label>
         {!initial?.isPrivate && <small>{t.local}</small>}

@@ -76,6 +76,7 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const readingGoal=detail?.reading?(steps?.find(s=>s.id===detail.id)??detail):undefined;
   const pin = steps?.find(row=>row.pinned);
   const android=useAndroidAlerts(allSteps,lang,today,setAllSteps);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
@@ -328,7 +329,7 @@ function App() {
       </> : <>
         <h2 id="details-title">{text.details}</h2>
         {detail.photo && <DreamPhoto image={detail.photo} lang={lang} />}
-        {detail.reading && <BookProgress reading={detail.reading} lang={lang} details/>}
+        {readingGoal?.reading && <BookProgress reading={readingGoal.reading} lang={lang} details={{step:readingGoal,now}}/>}
         <dl>
           <dt>{text.goal}</dt><dd dir="auto">{detail.goal}</dd>
           <dt>{text.step}</dt><dd dir="auto">{detail.action}</dd>
@@ -337,8 +338,8 @@ function App() {
         <button autoFocus className="primary" onClick={() => { setSaved(false); setEditingStep(true); }}>
           <Icon name="edit"/>{text.edit}
         </button>
-        {detail.reading && <BookDates step={steps?.find(row=>row.id===detail.id)??detail} lang={lang} saved={editionSaved}/>}
-        {detail.reading && <Editions step={steps?.find(row=>row.id===detail.id)??detail} lang={lang} saved={editionSaved}/>}
+        {readingGoal?.reading && <BookDates step={readingGoal} lang={lang} saved={editionSaved}/>}
+        {readingGoal?.reading && <Editions step={readingGoal} lang={lang} saved={editionSaved}/>}
         <AlarmChoice slot={detail} now={now} lang={lang} saved={row=>{
           setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,alarms:row.alarms}:r));
           setDetail(current=>current?.id===row.id?{...current,alarms:row.alarms}:current);

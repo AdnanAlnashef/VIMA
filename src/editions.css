@@ -18,3 +18,6 @@
 .page-modes button { flex:1 1 7rem }
 .page-modes button[aria-pressed=true] { background:var(--accent); color:var(--bg); font-weight:650 }
 .page-log input { width:100%; min-width:0 }
+.finish-book { margin-block:14px; border-block:1px solid var(--line); padding:12px 4px }
+.finish-book [aria-live] { font-weight:600; font-size:.94rem }
+.finish-book button bdi { min-width:0; overflow-wrap:anywhere }
