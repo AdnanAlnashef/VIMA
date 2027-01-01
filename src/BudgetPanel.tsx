@@ -1,3 +1,4 @@
+import {ReceiptPanel} from "./ReceiptPanel";
 import {IncomePanel} from "./IncomePanel";
 import {projection} from "./income";
 import {useId,useRef,useState,type FormEvent} from "react";
@@ -123,7 +124,7 @@ export function Budget({finance,lang,today,saved}:Props){
         <strong>{t.available} · {format(result.available)}</strong>
         <p>{t.deficit} · {format(result.deficit)}</p>
         <p>{t.reserve} · {format(result.reserve)}</p>
-        <small>{lang==="ar"?"مبلغ متوقّع للأهداف مجتمعة. لم يُسجّل قبضه.":"Shared estimate. Receipt is unconfirmed."}</small>
+        <small>{lang==="ar"?"تقدير مشترك للأهداف. لا يُضاف إلى المقبوض تلقائيًا.":"Shared estimate. Only confirmed receipts count as cash."}</small>
         {review && <p>{t.review}</p>}
         <details>
           <summary>{t.why}</summary>
@@ -156,6 +157,7 @@ export function Budget({finance,lang,today,saved}:Props){
             ?<p>{lang==="ar"?"لا يبقى مبلغ متاح للتوزيع بعد حماية الاحتياطي.":"Nothing is available to allocate after protecting the reserve."}</p>
             :<p dir="ltr">{format(result.expected)} − {format(result.essentials)} − {format(result.reserve)} = {format(result.available)}</p>}
         </details>
+        <ReceiptPanel plan={stored} finance={finance} today={today} lang={lang} saved={saved}/>
         {review?<button type="button" className="dream-toggle" onClick={begin}>{t.edit}</button>:
           <IncomePanel plan={plan} finance={finance} lang={lang} today={today} saved={saved} editBudget={begin}/>}
       </>}

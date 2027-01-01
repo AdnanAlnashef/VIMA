@@ -2,7 +2,9 @@ import type {IncomeChange} from "./income";
 import {amount,scaled} from "./money";
 import {locales,type Language} from "./labels";
 
+export type Receipt={id:string;date:string;value:string};
 export type BudgetPlan={
+  receipts?:Receipt[];
   changes?:IncomeChange[];
   expenses:string;
   commitments:string;
@@ -43,7 +45,7 @@ export function budgetError(value:BudgetPlan,income:string,month:string):BudgetE
 }
 
 export function canonical(value:BudgetPlan):BudgetPlan{
-  return {changes:value.changes,expenses:amount(value.expenses)!,commitments:amount(value.commitments)!,reserve:amount(value.reserve)!,
+  return {receipts:value.receipts,changes:value.changes,expenses:amount(value.expenses)!,commitments:amount(value.commitments)!,reserve:amount(value.reserve)!,
     payments:value.payments.map(p=>({day:amount(p.day)!,sum:amount(p.sum)!})).sort((a,b)=>Number(a.day)-Number(b.day))};
 }
 
