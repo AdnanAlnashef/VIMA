@@ -1,3 +1,4 @@
+import {JobOffer} from "./IncomeGoal";
 import {Scenarios} from "./Scenarios";
 import {useId,useState} from "react";
 import {moneyText,type BudgetPlan} from "./budget";
@@ -5,15 +6,15 @@ import {dayLabel,locales,type Language} from "./labels";
 import type {Finance} from "./money";
 import type {Scheduled} from "./steps";
 import {target} from "./priority";
-import {capacity,estimate} from "./gap";
+import {capacity,estimate,gapGoals} from "./gap";
 import "./gap.css";
 
-type Props={rows:Scheduled[];finance:Finance;plan:BudgetPlan;today:string;lang:Language;all:boolean};
+type Props={saved:(rows:Scheduled[])=>void;rows:Scheduled[];finance:Finance;plan:BudgetPlan;today:string;lang:Language;all:boolean};
 export function FundingGap(props:Props){
   const {rows,lang,all}=props;
   const [open,toggle]=useState(false);
   const ar=lang==="ar";
-  const goals=rows.filter(r=>r.goalCurrency && !r.achievedAt && r.funding?.deadline);
+  const goals=gapGoals(rows,all);
   if(!goals.length)return null;
   return <div className="gap-tool">
     <button type="button" className="dream-toggle" aria-expanded={open} onClick={()=>toggle(!open)}>
@@ -23,13 +24,13 @@ export function FundingGap(props:Props){
   </div>;
 }
 
-function GapDetails({rows,finance,plan,today,lang,all}:Props){
+function GapDetails({saved,rows,finance,plan,today,lang,all}:Props){
   const ar=lang==="ar",id=useId();
   const [start,setStart]=useState(today);
   const [selected,select]=useState("");
   const dates=[...new Set(rows.map(r=>r.funding!.deadline))].sort();
   const due=dates.includes(selected)?selected:dates.find(d=>d>=today)??dates[dates.length-1];
-  const goals=rows.filter(r=>r.funding!.deadline<=due);
+  const goals=gapGoals(rows,all,due);
   const amounts=goals.map(g=>target(g,finance.currency));
   const missing=goals.find((_,i)=>!amounts[i]);
   const required=amounts.reduce((n,g)=>n+(g?.need??0n),0n);
@@ -62,6 +63,7 @@ function GapDetails({rows,finance,plan,today,lang,all}:Props){
       </>}
       {gap>0n && <Scenarios key={due} goals={goals} plan={plan} income={finance.income} currency={finance.currency}
         today={today} due={due} start={start} eligible={invalid?undefined:window} lang={lang} required={required}/>}
+      {gap>0n && <JobOffer key={due+"-"+finance.version} goals={goals} all={all} saved={saved} today={today} gap={gap} finance={finance} due={due} lang={lang}/>}
       <details>
         <summary>{ar?"كيف حسبنا الفجوة؟":"How is the gap calculated?"}</summary>
         {amounts.map(g=>g && <p key={g.id}><bdi>{g.title}</bdi> · {dayLabel(g.deadline,lang)} · {money(g.need)}

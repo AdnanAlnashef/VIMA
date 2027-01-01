@@ -130,6 +130,8 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       await setup(page,ar,"2031-10-15","2031-11-15");await show(page,ar);
       const due=field(page,ar?"حتى الأجل":"Through deadline");
       await due.selectOption("2031-11-15");
+      await expect(button(page,ar?"ربط هدف زيادة الدخل":"Link income goal")).toBeDisabled();
+      await field(page,ar?"الهدف المالي المعني":"Financial goal to support").selectOption({label:"Laptop"});
       const panel=area(page);
       for(const name of ["later","error","zoom"]){
         if(name==="later"){

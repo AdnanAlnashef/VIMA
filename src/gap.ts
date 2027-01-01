@@ -1,3 +1,4 @@
+import type {Scheduled} from "./steps";
 import {monthly,type BudgetPlan} from "./budget";
 import {monthAt,projection} from "./income";
 
@@ -56,4 +57,9 @@ export function estimate(required:bigint,window:ReturnType<typeof capacity>){
     else low=mid+1n;
   }
   return {gap,extra:low,net};
+}
+
+export function gapGoals(rows:Scheduled[],all:boolean,due?:string){
+  return rows.filter(r=>(all || !r.isPrivate) && r.goalCurrency && !r.achievedAt &&
+    r.funding?.deadline && (!due || r.funding.deadline<=due));
 }

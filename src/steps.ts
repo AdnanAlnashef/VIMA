@@ -53,6 +53,7 @@ export type Scheduled = Step & TimingData & {
   studySettings?:{margin:number;daily:boolean};
   reviewFrom?:string;
   studyPaused?:string;
+  incomeGoal?:IncomeGoal;
   supporting?:LinkedGoal[];
   alarms?:Record<string,true>;
   reminders?:Record<string,AlertState>;
@@ -397,7 +398,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         delete alarms[previous.date];
         alarms[value.date]=true;
       }
-      const data = {...value, alarms, reminders:previous?.reminders, supporting:previous?.supporting, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, alarms, reminders:previous?.reminders, supporting:previous?.supporting, incomeGoal:previous?.incomeGoal, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         if(previous.university && (previous.date!==value.date || previous.time!==value.time)){
@@ -837,4 +838,34 @@ export async function saveBudget(shown:Finance,plan:BudgetPlan,valid?:(rows:Sche
   });
   if(!saved)throw new FinanceConflict();
   return rows as Scheduled[];
+}
+
+export type IncomeGoal={
+  id:string;parent:number;createdAt:string;
+  reason:{gap:string;currency:string;due:string;all:boolean};
+};
+
+// Check both the budget version and the contributing goals in the same transaction.
+export async function changeIncomeGoal(parent:Scheduled,decide:(rows:Scheduled[])=>IncomeGoal|undefined){
+  let failure:unknown;
+  const result=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const row=rows.find(r=>r.id===parent.id);
+      try{
+        if(!row || row.goal!==parent.goal || row.isPrivate!==parent.isPrivate ||
+          row.incomeGoal?.id!==parent.incomeGoal?.id)throw new EvidenceChanged();
+        const goal=decide(rows);
+        if(goal){
+          if(row.incomeGoal || row.achievedAt || goal.parent!==row.id)throw new EvidenceChanged();
+          row.incomeGoal=goal;
+        }else delete row.incomeGoal;
+        store.put(row);
+      }catch(e){failure=e;}
+    };
+    return read;
+  });
+  if(failure)throw failure;
+  return result as Scheduled[];
 }

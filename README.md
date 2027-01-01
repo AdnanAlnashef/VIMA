@@ -118,3 +118,4 @@ npm run build
 - [49 · مقارنة خطتي الأولوية والمواعيد](docs/implementation/49-parallel.md)
 - [50 · تقدير فجوة التمويل والزيادة اللازمة](docs/implementation/50-gap.md)
 - [51 · معاينة بدائل سدّ الفجوة](docs/implementation/51-scenarios.md)
+- [52 · زيادة الدخل كهدف مساند](docs/implementation/52-income-goal.md)

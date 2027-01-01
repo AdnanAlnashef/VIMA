@@ -1,3 +1,4 @@
+import {IncomeGoalCard} from "./IncomeGoal";
 import {Budget} from "./BudgetPanel";
 import {CostTotal,Equivalent} from "./ExchangeFields";
 import {latestFinance} from "./money";
@@ -199,8 +200,9 @@ function App() {
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const day = active==="today" && !showForm && !!steps;
   const publicFinance=steps?.some(row=>row.finance);
+  function budgetSaved(rows:Scheduled[]){setAllSteps(rows);channel.current?.postMessage("finance");}
   const budget=(all:boolean)=>finance && <Budget rows={(all?allSteps:steps)??[]} all={all} finance={finance} lang={lang} today={today}
-    saved={rows=>{setAllSteps(rows);channel.current?.postMessage("finance");}}/>;
+    saved={budgetSaved}/>;
   const plan = todayPlan(visible,now,lang);
   function card(step: Scheduled) {
     return (
@@ -237,6 +239,7 @@ function App() {
           completion.change(step, active === "harvest");
         }}/>
         <LanguageResult key={stepKey(step)} step={step} lang={lang} totals={totals} saved={editionSaved}/>
+        {board && <IncomeGoalCard saved={budgetSaved} row={step} lang={lang}/> }
         {board && <LinkedGoals parent={step} lang={lang}/>}
         {board && !step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
       </div>
@@ -286,7 +289,7 @@ function App() {
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
           {(day || board) && publicFinance && budget(false)}
           {(day || board) && <CostTotal rows={steps} base={base} lang={lang}/>}
-          {board && <PrivateShelf budget={budget(true)} financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
+          {board && <PrivateShelf budgetSaved={budgetSaved} budget={budget(true)} financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && allSteps && <ExamChange rows={allSteps} lang={lang} now={now}

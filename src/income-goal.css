@@ -1,0 +1,3 @@
+.job-offer,.income-goal { min-width:0; overflow-wrap:anywhere; padding:12px; border:1px solid var(--line); border-radius:14px; margin-top:12px }
+.job-offer button,.income-goal button { white-space:normal; max-width:100%; margin-top:8px }
+.income-goal small { display:block; margin-block:6px }

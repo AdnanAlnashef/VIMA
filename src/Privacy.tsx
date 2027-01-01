@@ -1,3 +1,4 @@
+import {IncomeGoalCard} from "./IncomeGoal";
 import {CostTotal,Equivalent} from "./ExchangeFields";
 import {latestFinance} from "./money";
 import {FundingSummary} from "./FundingFields";
@@ -86,7 +87,7 @@ export function VisibilityAction({lang, steps, changed, hide}:Props & {hide:bool
   </div>;
 }
 
-export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financialSaved,budget}:Props & {budget:React.ReactNode;financialSaved:(row:Scheduled)=>void;now:string;editionSaved:(row:Scheduled)=>void} & Update) {
+export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financialSaved,budget,budgetSaved}:Props & {budgetSaved:(rows:Scheduled[])=>void;budget:React.ReactNode;financialSaved:(row:Scheduled)=>void;now:string;editionSaved:(row:Scheduled)=>void} & Update) {
   const [open,setOpen] = useState(false);
   const [editing,setEditing] = useState<Scheduled>();
   const [masked,setMasked] = useState(false);
@@ -158,7 +159,7 @@ export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financi
           <Editor appointments={steps} initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
             onSave={(row,rows)=>{update(rows);financialSaved(row);setEditing(undefined);}}/>
         </div>
-      </> : group ? <div hidden={masked}>{group.some(row=>row.finance) && budget}<PrivateDream editionSaved={editionSaved} now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
+      </> : group ? <div hidden={masked}>{group.some(row=>row.finance) && budget}<PrivateDream budgetSaved={budgetSaved} editionSaved={editionSaved} now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
         <>
           <p className="privacy-note">{t.access}</p>
           {!groups.size && <p>{t.empty}</p>}
@@ -171,7 +172,7 @@ export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financi
   </>;
 }
 
-function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Props & {now:string;editionSaved:(row:Scheduled)=>void} & Update & {
+function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved,budgetSaved}:Props & {budgetSaved:(rows:Scheduled[])=>void;now:string;editionSaved:(row:Scheduled)=>void} & Update & {
   edit:(step:Scheduled)=>void; all:Scheduled[];
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -202,6 +203,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
       </div>
       <AlarmChoice slot={row} lang={lang} now={now} saved={saved=>
         update(rows=>rows?.map(r=>r.id===saved.id?{...r,alarms:saved.alarms}:r))}/>
+      <IncomeGoalCard saved={budgetSaved} row={row} lang={lang}/>
       {row.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {row.goalCurrency}</small>}
         {row.goalCurrency && row.funding && <FundingSummary value={row.funding} currency={row.goalCurrency} lang={lang}/>}
       {row.goalCurrency && row.funding && <Equivalent value={row.funding} currency={row.goalCurrency} base={base} lang={lang}/>}
