@@ -172,6 +172,8 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
             exceptions:{...pattern.exceptions,[day]:{time,minutes:String(size)}}});warn("");
         }}/>}
       {error && !problem && <p role="alert" tabIndex={-1} ref={alert}>{error==="failed"?text.failed:t[error as keyof typeof t]}</p>}
+      {initial && Object.values(initial.records??{}).some(r=>r.extras) && <small>{lang==="ar"?
+        "تُلغى دقائق التعويض المقبلة إذا انتقلت الجلسة إلى كتاب آخر أو تجاوزت الأجل.":"Future make-up minutes are removed when a session changes books or falls outside the deadline."}</small>}
       {resetPlan && <p role="alert">{lang==="ar"?"سيُلغي الحفظ مواعيد الكتب غير المتوافقة. يمكنك اقتراح مواعيد جديدة بعد الحفظ.":"Saving clears incompatible book deadlines. You can propose new ones after saving."}</p>}
       <button type="submit" className="primary"><Icon name="check"/>{initial?text.saveEdit:t.save}</button>
       <button className="cancel" type="button" onClick={cancel}>{initial?text.cancel:t.back}</button>

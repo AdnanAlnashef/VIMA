@@ -1,3 +1,4 @@
+import {ReadingRecoveryPanel} from "./ReadingRecoveryPanel";
 import {GoalProgress} from "./Dream";
 import {useMemo,useState} from "react";
 import {skippedLabel,dayLabel,timeLabel,locales,type Language} from "./labels";
@@ -19,9 +20,10 @@ const words={
 function state(row:Scheduled):Decision{
   return row.completedAt?"done":row.skippedAt?"skipped":"pending";
 }
-type Props={rows:Scheduled[];now:string;lang:Language;saved:(row:Scheduled)=>void};
-export function Review({rows,now,lang,saved}:Props){
+type Props={all:Scheduled[];rows:Scheduled[];now:string;lang:Language;saved:(row:Scheduled)=>void};
+export function Review({all,rows,now,lang,saved}:Props){
   const [open,setOpen]=useState(false);
+  const [suggest,setSuggest]=useState<string>();
   const [limit,setLimit]=useState(12);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<{key:string;changed:boolean}>();
@@ -34,13 +36,16 @@ export function Review({rows,now,lang,saved}:Props){
     if(busy || state(row)===decision) return;
     setBusy(true);
     setError(undefined);
-    try{saved(await reviewStep(row,decision));}
+    try{
+      saved(await reviewStep(row,decision));
+      setSuggest(row.reading && decision==="skipped"?stepKey(row):undefined);
+    }
     catch(reason){setError({key:stepKey(row),changed:reason instanceof ReviewConflict});}
     finally{setBusy(false);}
   }
   return <section className="review" aria-label={t.title}>
     {!due.length?<p><Icon name="clock"/>{t.empty}</p>:<>
-      <button className="review-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}>
+      <button className="review-toggle" aria-expanded={open} onClick={()=>{setSuggest(undefined);setOpen(!open);}}>
         <Icon name="checklist"/>{t.title}<Icon name="down"/>
       </button>
       <div aria-live="polite" aria-atomic="true">
@@ -64,6 +69,8 @@ export function Review({rows,now,lang,saved}:Props){
               <button key={key} aria-pressed={state(row)===key} aria-disabled={busy} onClick={()=>mark(row,key)}>
                 <Icon name={icons[key]}/>{t[key]}{state(row)===key && <Icon name="check"/>}
               </button>)}</div>
+            {row.reading && row.skippedAt && !row.planned && !row.activityBreak &&
+              <ReadingRecoveryPanel key={row.skippedAt} rows={all} slot={row} now={now} lang={lang} saved={saved} initial={suggest===stepKey(row)}/>}
             {error?.key===stepKey(row) && <p role="alert">{error.changed?t.changed:t.failed}</p>}
           </div>;
         })}

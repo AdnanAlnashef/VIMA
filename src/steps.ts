@@ -1,3 +1,4 @@
+import {suggestRecovery,removeExtensions,reconcileExtensions,type ReadingRecovery} from "./readingRecovery";
 import {addressedRequests} from "./pageRequests";
 import {readingWindow,validDates,type BookPlan} from "./bookDates";
 import {effectKey,revise,type Revision,type StudyEffect} from "./examChange";
@@ -38,7 +39,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type TimingData={pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type TimingData={recovery?:string;extras?:Record<string,number>;pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
@@ -119,9 +120,14 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
     if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw new ReviewConflict();
     const {completedAt,recordedAt,localTimes,skippedAt,memory,pageRequest}=patch(session);
-    const records={...row.records};
+    if(session.recovery!==step.recovery)throw new ReviewConflict();
+    const records=session.recovery && !skippedAt?
+      removeExtensions(row,step.date,localMinuteOf(new Date().toISOString())):{...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
-    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={...(pageRequest?{pageRequest}:{}),bookAction:row.reading?session.action:undefined,activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
+    if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={
+      ...(session.extras?{extras:session.extras}:{}),
+      ...(session.recovery && skippedAt?{recovery:session.recovery}:{}),
+      ...(pageRequest?{pageRequest}:{}),bookAction:row.reading?session.action:undefined,activityBreak:session.activityBreak,planned:session.planned,originalAt:session.originalAt,time:session.time,duration:session.duration,completedAt,recordedAt,localTimes,skippedAt,memory};
     else delete records[step.date];
     return {...row,records};
   });
@@ -369,6 +375,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
           }
         }
         Object.assign(previous, data);
+        if(previous.reading)previous.records=reconcileExtensions(previous,localMinuteOf(new Date().toISOString())).records;
         for(const date of Object.keys(alarms)){
           if(occurrence(previous,date)?.date!==date)delete alarms[date];
         }
@@ -424,12 +431,12 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     if(date!==step.date && sessions(row,weekOf(date)).some(s=>s.date===date)) throw new OccupiedDate();
     const records={...row.records};
     delete records[step.date];
-    records[date]={time,originalAt,duration:current.duration!,memory:current.memory};
+    records[date]={time,originalAt,duration:current.duration!,memory:current.memory,extras:current.extras};
     const moved={...row.moved};
     const origin=originalAt.slice(0,10);
     if(date===origin) delete moved[origin];
     else moved[origin]=date;
-    return {...row,records,moved,reminders,alarms};
+    return reconcileExtensions({...row,records,moved,reminders,alarms},now);
 }
 // Validate both displayed occurrences and the opening in the same write transaction.
 export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string){
@@ -453,7 +460,7 @@ export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:strin
       }else{
         const skippedAt=new Date().toISOString();
         rows[index]=row.weekly?{...row,records:{...row.records,[step.date]:{
-          ...row.records?.[step.date],time:step.time,duration:step.duration!,skippedAt
+          ...row.records?.[step.date],bookAction:row.reading?step.action:undefined,time:step.time,duration:step.duration!,skippedAt
         }}}:{...row,skippedAt};
       }
       store.put(rows[index]);
@@ -660,8 +667,8 @@ export function approveBookDates(id:number,source:string,plan:Omit<BookPlan,"fro
     const window=readingWindow(current,now,plan.end);
     if(!current.reading || !window || window.source!==source || !validDates(window,plan.dates))
       throw new OutcomeConflict();
-    return {...current,reading:{...current.reading,plan:{...plan,
-      dates:[...window.elapsed,...plan.dates],from:current.reading.plan?.from??now}}};
+    return reconcileExtensions({...current,reading:{...current.reading,plan:{...plan,
+      dates:[...window.elapsed,...plan.dates],from:current.reading.plan?.from??now}}},now);
   });
 }
 
@@ -695,5 +702,47 @@ export function setBookFinished(step:Scheduled,entry:Edition,finished:boolean){
        !!latest.finishedAt===finished)throw new OutcomeConflict();
     const updated={...latest,finishedAt:finished?new Date().toISOString():undefined};
     return {...current,reading:{...reading,editions:editions.map(e=>e===latest?updated:e)}};
+  });
+}
+
+export async function acceptReadingRecovery(draft:ReadingRecovery){
+  let updated:Scheduled|undefined;
+  let conflict=false;
+  await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const now=localMinuteOf(new Date().toISOString());
+      const row=rows.find(r=>r.id===draft.id);
+      const latest=suggestRecovery(rows,draft.id,draft.date,now);
+      if(!row || !latest?.changes.length || JSON.stringify(latest)!==JSON.stringify(draft)){
+        conflict=true;return;
+      }
+      const records={...row.records};
+      const token=crypto.randomUUID();
+      records[draft.date]={...records[draft.date],bookAction:latest.title,recovery:token};
+      for(const change of latest.changes){
+        const record=records[change.date];
+        records[change.date]={...record,time:change.time,duration:change.before+change.extra,
+          extras:{...record?.extras,[draft.date]:change.extra}};
+      }
+      updated={...row,records};
+      store.put(updated);
+    };
+    return read;
+  });
+  if(conflict)throw new ReviewConflict();
+  if(!updated)throw Error("Missing recovery");
+  return updated;
+}
+
+export function undoReadingRecovery(slot:Scheduled){
+  return updateStep(slot.id,row=>{
+    const record=row.records?.[slot.date];
+    if(!slot.recovery || record?.recovery!==slot.recovery ||
+      !!row.isPrivate!==!!slot.isPrivate || record.skippedAt!==slot.skippedAt)throw new ReviewConflict();
+    const records=removeExtensions(row,slot.date,localMinuteOf(new Date().toISOString()));
+    records[slot.date]={...record,recovery:undefined};
+    return {...row,records};
   });
 }

@@ -182,7 +182,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
     {steps.map(s=>s.reading && <BookProgress key={"progress"+s.id} reading={s.reading} lang={lang} details={{step:s,now}}/>)}
     {steps.filter(s=>s.reading).map(s=><BookDates key={"dates"+s.id} step={s} lang={lang} saved={editionSaved}/>)}
     {steps.filter(s=>s.reading).map(s=><Editions key={s.id} step={s} lang={lang} saved={editionSaved}/>)}
-    <Review rows={steps} now={now} lang={lang} saved={completion.saved}/>
+    <Review all={all} rows={steps} now={now} lang={lang} saved={completion.saved}/>
     {weekly && <WeekStrip rows={steps} week={week} lang={lang}
       move={delta=>setWeek(delta?datesFrom(week,delta):weekOf(localDay()))}/>}
     {rows.map(row=><article className="step-card" key={stepKey(row)}>

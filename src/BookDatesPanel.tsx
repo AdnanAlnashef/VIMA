@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {approveBookDates,localMinuteOf,OutcomeConflict,type Scheduled} from "./steps";
+import {reconcileExtensions} from "./readingRecovery";
 import {allocations,readingWindow,suggestDates,validDates,type Window} from "./bookDates";
 import {dayLabel,locales,type Language} from "./labels";
 import {durationLabel} from "./Weekly";
@@ -69,7 +70,16 @@ export function BookDates({step,lang,saved}:Props){
     }catch(e){warn(e instanceof OutcomeConflict?"stale":"failed");}
     finally{lock(false);}
   }
-  const lines=draft && allocations(draft.window,draft.dates,draft.pace);
+  const hasExtras=Object.values(step.records??{}).some(r=>r.extras);
+  let projected=draft?.window;
+  if(draft && hasExtras && validDates(draft.window,draft.dates)){
+    const now=localMinuteOf(new Date().toISOString());
+    const revised=reconcileExtensions({...step,reading:{...reading,plan:{
+      from:plan?.from??now,end:draft.window.end,dates:[...draft.window.elapsed,...draft.dates],placeholder:t.book
+    }}},now);
+    projected=readingWindow(revised,now,draft.window.end)??draft.window;
+  }
+  const lines=draft && projected && allocations(projected,draft.dates,draft.pace);
   return <section className="reading-deadlines">
     <button className="date-toggle" type="button" ref={trigger} disabled={busy} aria-expanded={open} onClick={()=>{
       reset();setSpeed(plan?.pace?.toString()??"");setEnd(plan?.end??step.weekly!.until!);toggle(!open);
@@ -97,6 +107,7 @@ export function BookDates({step,lang,saved}:Props){
           {line.needed!==undefined && <small>{num(line.pages!)} {t.pages} · {t.need} {durationLabel(line.needed,lang)}</small>}
           {!line.count?<strong>{t.empty}</strong>:line.needed!==undefined && line.minutes<line.needed && <strong>{t.short}</strong>}
         </div>)}
+        {hasExtras && <small>{lang==="ar"?"تُلغى دقائق التعويض المقبلة إذا انتقلت الجلسة إلى كتاب آخر أو تجاوزت الأجل.":"Future make-up minutes are removed when a session changes books or falls outside the deadline."}</small>}
         <small>{t.note}</small>
         <button type="button" className="primary" onClick={approve}><Icon name="check"/>{t.save}</button>
         <button type="button" onClick={reset}>{t.edit}</button>

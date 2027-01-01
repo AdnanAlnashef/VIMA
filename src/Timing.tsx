@@ -69,6 +69,7 @@ export function Timing({step,lang,saved}:Props){
       </>}
       {draft && <fieldset disabled={busy} className="time-fields">
         <small>{moving?(ar?"يُقاس الالتزام بالموعد الجديد لهذه الخطوة فقط.":"Only this step will use the new appointment.") : ar?"وقت التسجيل محفوظ تلقائيًا. حدّد متى نفّذت الخطوة.":"Recording time is automatic. Enter when you did the step."}</small>
+        {moving && step.extras && <small>{ar?"تُلغى دقائق التعويض إذا انتقلت الجلسة إلى كتاب آخر أو تجاوزت الأجل.":"Make-up minutes are removed if this session changes books or moves beyond the deadline."}</small>}
         <div className="when">
           <div>
             <label htmlFor={id+"day"}>{moving?(ar?"التاريخ الجديد":"New date"):ar?"تاريخ التنفيذ":"Execution date"}</label>

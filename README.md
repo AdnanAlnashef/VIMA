@@ -106,3 +106,4 @@ npm run build
 - [37 · تحديث الصفحات أو تسجيل مراجعة](docs/implementation/37-pages.md)
 - [38 · إنهاء كتاب وفصل النتيجة عن الجهد](docs/implementation/38-finish-book.md)
 - [39 · تأكيد جلسة من التذكير واستكمال الصفحات](docs/implementation/39-read-remind.md)
+- [40 · تعويض جلسة قراءة فائتة](docs/implementation/40-redistribute.md)

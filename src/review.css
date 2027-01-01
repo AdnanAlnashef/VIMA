@@ -12,3 +12,9 @@
 .review-item button { background:var(--bg); border:1px solid var(--line); min-height:48px }
 .review-item button[aria-pressed=true] { color:var(--on); background:var(--accent); border-color:var(--accent) }
 .review-item .check { position:absolute; inset-inline-end:5px; top:5px; width:15px; height:15px }
+
+.reading-recovery { margin-block:12px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--bg); line-height:1.55 }
+.reading-recovery ul { margin:10px 0; padding:0; list-style:none; max-height:38dvh; overflow:auto }
+.reading-recovery li { background:var(--wash); padding:10px; border-radius:12px; margin-bottom:6px; font-size:.92rem }
+.review-item .recovery-open,.reading-recovery button { width:100%; padding:9px; margin-top:8px; font-size:.92rem }
+.reading-recovery button.primary { background:var(--accent); color:var(--on) }
