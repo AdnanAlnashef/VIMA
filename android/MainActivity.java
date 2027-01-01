@@ -149,7 +149,8 @@ public final class MainActivity extends Activity {
     private final class LocalPlan extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (request.isForMainFrame() && request.hasGesture() &&
-                    request.getUrl().toString().equals("https://github.com/AdnanAlnashef/VIMA")) {
+                    "https".equals(request.getUrl().getScheme()) && request.getUrl().getHost() != null &&
+                    request.getUrl().getUserInfo() == null && !"appassets.androidplatform.net".equals(request.getUrl().getHost())) {
                 ConnectivityManager network = getSystemService(ConnectivityManager.class);
                 NetworkCapabilities caps = network.getNetworkCapabilities(network.getActiveNetwork());
                 if (caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
@@ -160,7 +161,8 @@ public final class MainActivity extends Activity {
                         // Keep the editor open if Android cannot hand the link to a browser.
                     }
                 }
-                view.evaluateJavascript("window.dispatchEvent(new Event('external-unavailable'))", null);
+                String event = "document.querySelector('[data-opening]') ? 'job-site-unavailable' : 'external-unavailable'";
+                view.evaluateJavascript("window.dispatchEvent(new Event(" + event + "))", null);
             }
             return true;
         }

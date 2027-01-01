@@ -1,3 +1,4 @@
+import {JobSites} from "./JobSearch";
 import {useEffect,useRef,useState} from "react";
 import {changeReminder,reviewStep,ReviewConflict,type Scheduled} from "./steps";
 import {occurrence,reminderList,type AlertState} from "./reminderTimes";
@@ -133,6 +134,7 @@ function ReminderSheet({rows,pending,target,items,lang,saved,refresh,close}:Pick
         <h3 id={"reminder-"+key}>{masked?<><Icon name="concealed"/>{t.private}</>:<bdi>{slot.goal}</bdi>}</h3>
         {masked?<small>{t.hidden}</small>:<>
           <p dir="auto">{slot.action}</p>
+          {slot.jobSites && <JobSites links={slot.jobSites} lang={lang}/> }
           <small>{timeLabel(at.slice(11),lang)}{slot.duration && slot.university!=="submission" && " · "+durationLabel(slot.duration,lang)}</small>
           {show && <div className="reminder-detail">
             {slot.dream && <strong dir="auto">{slot.dream}</strong>}

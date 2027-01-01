@@ -80,6 +80,7 @@ export function Offline({lang}: {lang: Language}) {
         <p>{bundled ? text.app : text.local}</p>
         <a href="https://github.com/AdnanAlnashef/VIMA" target={bundled ? "_self" : "_blank"}
           rel="noopener noreferrer" onClick={event => {
+            if (bundled) document.querySelector("[data-opening]")?.removeAttribute("data-opening");
             if (!navigator.onLine) event.preventDefault();
             setBlocked(!navigator.onLine);
           }}>{text.project}<Icon name="external"/></a>

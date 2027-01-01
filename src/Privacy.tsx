@@ -1,3 +1,4 @@
+import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
 import {CostTotal,Equivalent} from "./ExchangeFields";
 import {latestFinance} from "./money";
@@ -208,10 +209,12 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved,budge
         {row.goalCurrency && row.funding && <FundingSummary value={row.funding} currency={row.goalCurrency} lang={lang}/>}
       {row.goalCurrency && row.funding && <Equivalent value={row.funding} currency={row.goalCurrency} base={base} lang={lang}/>}
       <Outcome step={row} lang={lang} saved={completion.saved}/>
+      {row.jobSites && <JobSites links={row.jobSites} lang={lang}/> }
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
       <Completion lang={lang} step={row} state={completion} onChange={()=>completion.change(row,false)}/>
-      <LanguageResult step={row} lang={lang} totals={totals} saved={editionSaved}/>
+      {row.jobSites && <JobResult key={stepKey(row)+'-job-'+(row.completedAt??'')} step={row} lang={lang} saved={completion.saved}/>}
+        <LanguageResult step={row} lang={lang} totals={totals} saved={editionSaved}/>
       <button className="privacy-control" disabled={completion.busy!==undefined} aria-describedby={stepActionId(row)}
         onClick={()=>edit(steps.find(s=>s.id===row.id)!)}><Icon name="edit"/>{copy[lang].edit}</button>
     </article>)}

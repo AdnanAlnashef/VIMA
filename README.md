@@ -119,3 +119,4 @@ npm run build
 - [50 · تقدير فجوة التمويل والزيادة اللازمة](docs/implementation/50-gap.md)
 - [51 · معاينة بدائل سدّ الفجوة](docs/implementation/51-scenarios.md)
 - [52 · زيادة الدخل كهدف مساند](docs/implementation/52-income-goal.md)
+- [53 · قالب البحث عن عمل وتسجيل الحصيلة](docs/implementation/53-job-search.md)

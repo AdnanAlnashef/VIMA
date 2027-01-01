@@ -1,3 +1,4 @@
+import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
 import {Budget} from "./BudgetPanel";
 import {CostTotal,Equivalent} from "./ExchangeFields";
@@ -229,6 +230,7 @@ function App() {
         {step.goalCurrency && step.funding && <FundingSummary value={step.funding} currency={step.goalCurrency} lang={lang}/>}
         {step.goalCurrency && step.funding && <Equivalent value={step.funding} currency={step.goalCurrency} base={base} lang={lang}/>}
         {step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
+        {step.jobSites && <JobSites links={step.jobSites} lang={lang}/> }
         <Quantity step={step} saved={completion.saved} lang={lang}/>
         <Completion lang={lang} step={step} state={completion} onTimed={()=>{
           setSaved(false);
@@ -238,6 +240,7 @@ function App() {
           if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");
         }}/>
+        {step.jobSites && <JobResult key={stepKey(step)+'-job-'+(step.completedAt??'')} step={step} lang={lang} saved={completion.saved}/>}
         <LanguageResult key={stepKey(step)} step={step} lang={lang} totals={totals} saved={editionSaved}/>
         {board && <IncomeGoalCard saved={budgetSaved} row={step} lang={lang}/> }
         {board && <LinkedGoals parent={step} lang={lang}/>}
@@ -373,6 +376,7 @@ function App() {
         </button>
         {readingGoal?.reading && <BookDates step={readingGoal} lang={lang} saved={editionSaved}/>}
         {readingGoal?.reading && <Editions step={readingGoal} lang={lang} saved={editionSaved}/>}
+        {detail.jobSites && <JobSites links={detail.jobSites} lang={lang}/> }
         <AlarmChoice slot={detail} now={now} lang={lang} saved={row=>{
           setAllSteps(rows=>rows?.map(r=>r.id===row.id?{...r,alarms:row.alarms}:r));
           setDetail(current=>current?.id===row.id?{...current,alarms:row.alarms}:current);
