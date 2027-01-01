@@ -1,0 +1,15 @@
+.reading-deadlines { margin-block:14px; border:1px solid var(--line); border-radius:16px; overflow-wrap:anywhere }
+.reading-deadlines>div { padding:0 12px 12px }
+.reading-deadlines button { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; gap:8px; border-radius:12px; padding:8px; font-size:.94rem }
+.reading-deadlines button:not(.primary),.reading-deadlines [role=status] { color:var(--accent); font-weight:550 }
+.reading-deadlines .date-toggle { justify-content:flex-start; text-align:start; padding-inline:12px }
+.reading-deadlines .down { margin-inline-start:auto }
+.reading-deadlines [aria-expanded=true] .down { transform:rotate(180deg) }
+.reading-deadlines label,.reading-deadlines .primary { margin-block:12px 0 }
+.reading-deadlines input { display:block; min-width:0; max-width:100%; padding:8px; margin-top:6px; border:1px solid var(--line); background:var(--bg); font-size:1rem; border-radius:12px }
+.reading-deadlines input:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+.reading-deadlines small,.book-deadline strong { display:block; font-size:.86rem; line-height:1.55; margin-block:6px; color:var(--muted) }
+.book-deadline { background:var(--wash); padding:10px; margin-block:12px; border-radius:12px }
+.book-deadline label { margin-top:0 }
+.book-deadline strong { color:var(--ink) }
+.approved-date { margin-block:6px; font-size:.9rem }
