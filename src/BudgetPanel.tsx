@@ -1,3 +1,4 @@
+import {FundingGap} from "./FundingGap";
 import {PlanComparison} from "./PlanComparison";
 import {PriorityPanel} from "./PriorityPanel";
 import {ReceiptPanel} from "./ReceiptPanel";
@@ -160,6 +161,7 @@ export function Budget({rows:goals,all,finance,lang,today,saved}:Props){
             :<p dir="ltr">{format(result.expected)} − {format(result.essentials)} − {format(result.reserve)} = {format(result.available)}</p>}
         </details>
         <ReceiptPanel plan={stored} finance={finance} today={today} lang={lang} saved={saved}/>
+        {!review && <FundingGap rows={goals} all={all} plan={plan} finance={finance} today={today} lang={lang}/> }
         {!review && <PlanComparison stored={stored} rows={goals} all={all} plan={plan} finance={finance} today={today} lang={lang} saved={saved}/> }
         {!review && <PriorityPanel rows={goals} all={all} plan={plan} finance={finance} today={today} lang={lang}/> }
         {review?<button type="button" className="dream-toggle" onClick={begin}>{t.edit}</button>:

@@ -6,7 +6,7 @@ import {scaled} from "./money";
 import type {Scheduled} from "./steps";
 
 const rank={high:0,normal:1,low:2};
-function target(row:Scheduled,base:string){
+export function target(row:Scheduled,base:string){
   const funding=row.funding;
   if(!funding || !row.goalCurrency)return;
   const {saved,remaining}=totals(funding);

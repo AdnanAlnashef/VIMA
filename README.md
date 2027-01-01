@@ -116,3 +116,4 @@ npm run build
 - [47 · تسجيل المقبوض وإعادة الحساب](docs/implementation/47-receipts.md)
 - [48 · تخصيص الدفعات حسب الأولوية](docs/implementation/48-priority.md)
 - [49 · مقارنة خطتي الأولوية والمواعيد](docs/implementation/49-parallel.md)
+- [50 · تقدير فجوة التمويل والزيادة اللازمة](docs/implementation/50-gap.md)
