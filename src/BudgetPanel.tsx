@@ -1,3 +1,4 @@
+import {PriorityPanel} from "./PriorityPanel";
 import {ReceiptPanel} from "./ReceiptPanel";
 import {IncomePanel} from "./IncomePanel";
 import {projection} from "./income";
@@ -31,8 +32,8 @@ const copy={
     saved:"Budget saved",failed:"Could not save. Try again.",stale:"Settings changed elsewhere. Reopen the app before saving."}
 };
 
-type Props={finance:Finance;lang:Language;today:string;saved:(rows:Scheduled[])=>void};
-export function Budget({finance,lang,today,saved}:Props){
+type Props={rows:Scheduled[];all:boolean;finance:Finance;lang:Language;today:string;saved:(rows:Scheduled[])=>void};
+export function Budget({rows:goals,all,finance,lang,today,saved}:Props){
   const t=copy[lang],id=useId(),trigger=useRef<HTMLButtonElement>(null);
   const [open,toggle]=useState(false);
   const [draft,edit]=useState<{plan:BudgetPlan;initial:Finance}>();
@@ -158,6 +159,7 @@ export function Budget({finance,lang,today,saved}:Props){
             :<p dir="ltr">{format(result.expected)} − {format(result.essentials)} − {format(result.reserve)} = {format(result.available)}</p>}
         </details>
         <ReceiptPanel plan={stored} finance={finance} today={today} lang={lang} saved={saved}/>
+        {!review && <PriorityPanel rows={goals} all={all} plan={plan} finance={finance} today={today} lang={lang}/> }
         {review?<button type="button" className="dream-toggle" onClick={begin}>{t.edit}</button>:
           <IncomePanel plan={plan} finance={finance} lang={lang} today={today} saved={saved} editBudget={begin}/>}
       </>}

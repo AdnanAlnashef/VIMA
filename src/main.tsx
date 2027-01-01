@@ -199,7 +199,7 @@ function App() {
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const day = active==="today" && !showForm && !!steps;
   const publicFinance=steps?.some(row=>row.finance);
-  const budget=finance && <Budget finance={finance} lang={lang} today={today}
+  const budget=(all:boolean)=>finance && <Budget rows={(all?allSteps:steps)??[]} all={all} finance={finance} lang={lang} today={today}
     saved={rows=>{setAllSteps(rows);channel.current?.postMessage("finance");}}/>;
   const plan = todayPlan(visible,now,lang);
   function card(step: Scheduled) {
@@ -284,9 +284,9 @@ function App() {
         </div>}
         {steps && !showForm && <>
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
-          {(day || board) && publicFinance && budget}
+          {(day || board) && publicFinance && budget(false)}
           {(day || board) && <CostTotal rows={steps} base={base} lang={lang}/>}
-          {board && <PrivateShelf budget={publicFinance?null:budget} financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
+          {board && <PrivateShelf budget={budget(true)} financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && allSteps && <ExamChange rows={allSteps} lang={lang} now={now}
