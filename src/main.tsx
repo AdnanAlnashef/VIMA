@@ -1,3 +1,4 @@
+import {Budget} from "./BudgetPanel";
 import {CostTotal,Equivalent} from "./ExchangeFields";
 import {latestFinance} from "./money";
 import {FundingSummary} from "./FundingFields";
@@ -62,7 +63,8 @@ function App() {
   const [active, setActive] = useState<Destination>("today");
   const [storedSteps, setAllSteps] = useState<Scheduled[]>();
   const allSteps=useMemo(()=>storedSteps && universityLabels(storedSteps,lang),[storedSteps,lang]);
-  const base=latestFinance(allSteps??[])?.currency??"";
+  const finance=latestFinance(allSteps??[]);
+  const base=finance?.currency??"";
   const steps = allSteps && publicSteps(allSteps);
   const [notice, setNotice] = useState<"hidden"|"visible">();
   const channel = useRef<BroadcastChannel>(null);
@@ -196,6 +198,9 @@ function App() {
     (active !== "harvest" || step.completedAt) && (active !== "today" || step.date === today));
   visible.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const day = active==="today" && !showForm && !!steps;
+  const publicFinance=steps?.some(row=>row.finance);
+  const budget=finance && <Budget finance={finance} lang={lang} today={today}
+    saved={rows=>{setAllSteps(rows);channel.current?.postMessage("finance");}}/>;
   const plan = todayPlan(visible,now,lang);
   function card(step: Scheduled) {
     return (
@@ -279,8 +284,9 @@ function App() {
         </div>}
         {steps && !showForm && <>
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
+          {(day || board) && publicFinance && budget}
           {(day || board) && <CostTotal rows={steps} base={base} lang={lang}/>}
-          {board && <PrivateShelf financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
+          {board && <PrivateShelf budget={publicFinance?null:budget} financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
           {saved && <p className="saved" role="status"><Icon name="check" />{saved === "changed" ? text.changed : savedMessage(lang, display.values)}</p>}
           {day && visible.some(row=>row.weekly) && <WeekStrip rows={steps.filter(s=>visible.some(v=>v.id===s.id))} week={weekOf(today)} lang={lang}/>}
           {active==="calendar" && allSteps && <ExamChange rows={allSteps} lang={lang} now={now}

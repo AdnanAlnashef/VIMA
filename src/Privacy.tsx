@@ -86,7 +86,7 @@ export function VisibilityAction({lang, steps, changed, hide}:Props & {hide:bool
   </div>;
 }
 
-export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financialSaved}:Props & {financialSaved:(row:Scheduled)=>void;now:string;editionSaved:(row:Scheduled)=>void} & Update) {
+export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financialSaved,budget}:Props & {budget:React.ReactNode;financialSaved:(row:Scheduled)=>void;now:string;editionSaved:(row:Scheduled)=>void} & Update) {
   const [open,setOpen] = useState(false);
   const [editing,setEditing] = useState<Scheduled>();
   const [masked,setMasked] = useState(false);
@@ -122,7 +122,7 @@ export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financi
       if (!document.hidden) return;
       // The system camera can background the app during an edit.
       const memory = dialog.current?.querySelector<HTMLDialogElement>(".memory-sheet");
-      if (editing || memory) {
+      if (editing || memory || dialog.current?.querySelector(".budget form")) {
         dialog.current?.querySelector<HTMLDialogElement>(".photo-preview[open]")?.close();
         memory?.close();
         setMasked(true);
@@ -158,7 +158,7 @@ export function PrivateShelf({now,lang,steps,changed,update,editionSaved,financi
           <Editor appointments={steps} initial={editing} lang={lang} steps={[]} cancel={()=>setEditing(undefined)}
             onSave={(row,rows)=>{update(rows);financialSaved(row);setEditing(undefined);}}/>
         </div>
-      </> : group ? <div hidden={masked}><PrivateDream editionSaved={editionSaved} now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
+      </> : group ? <div hidden={masked}>{group.some(row=>row.finance) && budget}<PrivateDream editionSaved={editionSaved} now={now} edit={setEditing} all={steps} update={update} steps={group} lang={lang} changed={(rows,hide)=>{close();changed(rows,hide);}}/></div> :
         <>
           <p className="privacy-note">{t.access}</p>
           {!groups.size && <p>{t.empty}</p>}

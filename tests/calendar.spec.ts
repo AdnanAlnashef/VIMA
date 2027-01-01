@@ -186,6 +186,7 @@ test("weekly options exclude a future Sunday already taken by another goal",asyn
   await page.locator("#date").fill("2031-06-08");
   await page.locator("#time").fill("10:00");
   await button(page,"حفظ الخطوة").tap();
+  await expect(page.locator(".saved[role=status]")).toBeVisible();
   await button(page,"إضافة").tap();
   await goal(page,"القراءة");
   await period(page,"10:00","12:00");

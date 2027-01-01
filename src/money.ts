@@ -1,3 +1,4 @@
+import type {BudgetPlan} from "./budget";
 // Region defaults from System.Globalization.RegionInfo. Never infer a country
 // from the display language when the device has no region.
 const regions:Record<string,string>={
@@ -39,7 +40,7 @@ export function deviceCurrency(){
   if(override && codes.has(override))return override;
   return regions[locale.region??""]??"";
 }
-export type Finance={currency:string;income:string;variable:boolean;version:number};
+export type Finance={budgets?:Record<string,BudgetPlan>;currency:string;income:string;variable:boolean;version:number};
 export function amount(input:string){
   const value=input.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace("٫",".");
   return /^\d{1,15}(\.\d{1,4})?$/.test(value)?value.replace(/^0+(?=\d)/,""):undefined;

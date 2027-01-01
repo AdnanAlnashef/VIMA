@@ -1,3 +1,4 @@
+import type {BudgetPlan} from "./budget";
 import {balanceKey,BalanceAllocated,FundingConflict,type Funding} from "./funding";
 import {latestFinance,FinanceConflict,type Finance} from './money';
 import {suggestRecovery,removeExtensions,reconcileExtensions,type ReadingRecovery} from "./readingRecovery";
@@ -815,4 +816,24 @@ export async function saveLanguageResult(shown:Scheduled,target?:Scheduled,words
   if(conflict)throw new OutcomeConflict();
   if(!updated)throw Error("Missing reading session");
   return updated;
+}
+
+// Change the shared settings once, in the transaction that checks their version.
+export async function saveBudget(shown:Finance,plan:BudgetPlan){
+  let saved=false;
+  const rows=await transact("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const current=latestFinance(rows);
+      if(!current || current.version!==shown.version || current.currency!==shown.currency)return;
+      const owner=rows.find(row=>row.finance===current)!;
+      owner.finance={...current,version:current.version+1,budgets:{...current.budgets,[current.currency]:plan}};
+      store.put(owner);
+      saved=true;
+    };
+    return read;
+  });
+  if(!saved)throw new FinanceConflict();
+  return rows as Scheduled[];
 }

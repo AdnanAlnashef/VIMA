@@ -111,3 +111,4 @@ npm run build
 - [42 · الدخل والعملة لأول هدف مالي](docs/implementation/42-money-start.md)
 - [43 · حساب المتبقي لكل هدف مالي](docs/implementation/43-funding.md)
 - [44 · عملة هدف مختلفة بسعر يدوي مؤرّخ](docs/implementation/44-exchange.md)
+- [45 · المتاح المشترك وحماية الاحتياطي](docs/implementation/45-budget.md)
