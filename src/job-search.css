@@ -7,3 +7,6 @@
 .job-result p { margin:0 }
 .job-result button { min-height:48px; white-space:normal }
 .job-result input { display:block; width:100%; min-width:0; box-sizing:border-box }
+.job-advice { background:var(--wash); color:var(--ink); border-inline-start:4px solid var(--accent); border-radius:12px; padding:12px; display:grid; gap:8px }
+.job-result button { scroll-margin-block:1.5rem; min-width:0; overflow-wrap:anywhere }
+.collection > .tile:has(.job-advice) { flex-basis:100%; min-width:0 }

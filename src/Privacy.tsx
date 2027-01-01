@@ -1,3 +1,4 @@
+import {searchHistory} from './searchHistory';
 import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
 import {CostTotal,Equivalent} from "./ExchangeFields";
@@ -177,6 +178,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved,budge
   edit:(step:Scheduled)=>void; all:Scheduled[];
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const attempts=searchHistory(steps);
   const completion = useCompletion(all,update,heading,lang);
   const base=latestFinance(all)?.currency??"";
   const totals=readingTotals(all.filter(r=>r.isPrivate));
@@ -213,7 +215,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved,budge
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
       <Completion lang={lang} step={row} state={completion} onChange={()=>completion.change(row,false)}/>
-      {row.jobSites && <JobResult key={stepKey(row)+'-job-'+(row.completedAt??'')} step={row} lang={lang} saved={completion.saved}/>}
+      {row.jobSites && <JobResult activity={attempts(row)} key={stepKey(row)+'-job-'+(row.completedAt??'')} step={row} lang={lang} saved={completion.saved}/>}
         <LanguageResult step={row} lang={lang} totals={totals} saved={editionSaved}/>
       <button className="privacy-control" disabled={completion.busy!==undefined} aria-describedby={stepActionId(row)}
         onClick={()=>edit(steps.find(s=>s.id===row.id)!)}><Icon name="edit"/>{copy[lang].edit}</button>

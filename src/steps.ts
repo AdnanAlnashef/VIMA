@@ -47,7 +47,7 @@ export interface Step {
 }
 
 export type Memory = {note:string; image?:ArrayBuffer; revision:number};
-type TimingData={jobResult?:{count:number;revision:string};languageResult?:{target:number;words:number;revision:string};recovery?:string;extras?:Record<string,number>;pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
+type TimingData={application?:{waiting:boolean;revision:string};jobResult?:{count:number;revision:string};languageResult?:{target:number;words:number;revision:string};recovery?:string;extras?:Record<string,number>;pageRequest?:string;activityBreak?:boolean;planned?:string;originalAt?:string;recordedAt?:string;localTimes?:{actual:string;logged:string}};
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
@@ -128,13 +128,14 @@ function updateSession(step:Scheduled,patch:(session:Scheduled)=>Scheduled){
     if(!row.weekly && !step.weekly) return patch(row);
     const session=sessions(row,weekOf(step.date)).find(s=>s.date===step.date);
     if(session?.duration===undefined || session.duration!==step.duration || session.time!==step.time) throw new ReviewConflict();
-    const {completedAt,recordedAt,localTimes,skippedAt,memory,pageRequest,jobResult}=patch(session);
+    const {completedAt,recordedAt,localTimes,skippedAt,memory,pageRequest,jobResult,application}=patch(session);
     if(!completedAt && session.languageResult?.revision!==step.languageResult?.revision)throw new ReviewConflict();
     if(session.recovery!==step.recovery)throw new ReviewConflict();
     const records=session.recovery && !skippedAt?
       removeExtensions(row,step.date,localMinuteOf(new Date().toISOString())):{...row.records};
     const planned=sessions({...row,records:undefined},weekOf(step.date)).find(s=>s.date===step.date);
     if(session.originalAt || completedAt || skippedAt || memory || planned?.time!==session.time || planned.duration!==session.duration) records[step.date]={
+      ...(completedAt && application?{application}:{}),
       ...(completedAt && jobResult?{jobResult}:{}),
       ...(session.languageResult && completedAt?{languageResult:session.languageResult}:{}),
       ...(session.extras?{extras:session.extras}:{}),
@@ -188,8 +189,10 @@ export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fr
     const logged=current.localTimes?.logged??localMinuteOf(recorded);
     const actual=execution?localMinuteOf(execution):current.localTimes?.actual??localMinuteOf(current.completedAt??now);
     if(actual>logged) throw Error("After registration");
-    if(decision!=="done" && current.jobResult?.revision!==step.jobResult?.revision)throw new ReviewConflict();
-    return {...current,jobResult:decision==="done"?current.jobResult:undefined,pageRequest:decision==="done" && current.reading?
+    if(decision!=="done" && (current.application?.revision!==step.application?.revision ||
+      current.jobResult?.revision!==step.jobResult?.revision))throw new ReviewConflict();
+    return {...current,application:decision==="done"?current.application:undefined,
+      jobResult:decision==="done"?current.jobResult:undefined,pageRequest:decision==="done" && current.reading?
         current.pageRequest??(fromReminder?crypto.randomUUID():undefined):undefined,
       completedAt:decision==="done"?execution??current.completedAt??now:undefined,
       localTimes:decision==="done"?{actual,logged}:undefined,
@@ -403,7 +406,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         delete alarms[previous.date];
         alarms[value.date]=true;
       }
-      const data = {...value, alarms, jobResult:previous?.jobResult, reminders:previous?.reminders, supporting:previous?.supporting, incomeGoal:previous?.incomeGoal, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, alarms, application:previous?.application, jobResult:previous?.jobResult, reminders:previous?.reminders, supporting:previous?.supporting, incomeGoal:previous?.incomeGoal, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         if(previous.university && (previous.date!==value.date || previous.time!==value.time)){
@@ -875,10 +878,24 @@ export async function changeIncomeGoal(parent:Scheduled,decide:(rows:Scheduled[]
   return result as Scheduled[];
 }
 
+function sameJobSession(current:Scheduled,shown:Scheduled){
+  return !!current.jobSites && !!current.completedAt && current.completedAt===shown.completedAt &&
+    current.date===shown.date && current.time===shown.time && !!current.isPrivate===!!shown.isPrivate &&
+    current.goal===shown.goal && current.dream===shown.dream;
+}
+
+export function saveApplication(shown:Scheduled,waiting:boolean){
+  return updateSession(shown,current=>{
+    if(!sameJobSession(current,shown) ||
+      (waiting && current.achievedAt) ||
+      current.application?.revision!==shown.application?.revision)throw new ReviewConflict();
+    return {...current,application:{waiting,revision:crypto.randomUUID()}};
+  });
+}
+
 export function saveJobResult(shown:Scheduled,count?:number){
   return updateSession(shown,current=>{
-    if(!current.jobSites || !current.completedAt || current.completedAt!==shown.completedAt ||
-      current.date!==shown.date || current.time!==shown.time || !!current.isPrivate!==!!shown.isPrivate ||
+    if(!sameJobSession(current,shown) ||
       current.jobResult?.revision!==shown.jobResult?.revision ||
       (count!==undefined && (!Number.isInteger(count) || count<0 || count>999999999)))throw new ReviewConflict();
     return {...current,jobResult:count===undefined?undefined:{count,revision:crypto.randomUUID()}};

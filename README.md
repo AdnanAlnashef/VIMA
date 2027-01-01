@@ -121,3 +121,4 @@ npm run build
 - [52 · زيادة الدخل كهدف مساند](docs/implementation/52-income-goal.md)
 - [53 · قالب البحث عن عمل وتسجيل الحصيلة](docs/implementation/53-job-search.md)
 - [54 · اعتماد الأسبوع الأول لزيادة الدخل](docs/implementation/54-job-week.md)
+- [55 · اقتراح متابعة طلب العمل](docs/implementation/55-followup.md)

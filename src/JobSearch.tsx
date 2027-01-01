@@ -1,6 +1,7 @@
-import {saveJobResult,type Scheduled} from "./steps";
+import type {SearchHistory} from "./searchHistory";
+import {saveApplication,saveJobResult,type Scheduled} from "./steps";
 import {useEffect,useRef,useState} from "react";
-import type {Language} from "./labels";
+import {dayLabel,type Language} from "./labels";
 import "./job-search.css";
 
 function parseSite(raw:string){
@@ -50,14 +51,24 @@ export function JobSites({links,lang}:{links:string[];lang:Language}){
   </div>;
 }
 
-export function JobResult({step,lang,saved}:{step:Scheduled;lang:Language;saved:(updated:Scheduled)=>void}){
+export function JobResult({step,lang,saved,activity}:{activity?:SearchHistory;step:Scheduled;lang:Language;saved:(updated:Scheduled)=>void}){
   const ar=lang==="ar";
   const count=step.jobResult?.count;
+  const [applicationError,report]=useState(false);
+  const waiting=step.application?.waiting;
+  const source=waiting?step.date:activity?.waitingSince;
   const [draft,edit]=useState<string>();
   const [busy,setBusy]=useState(false);
   const [failed,fail]=useState(false);
   const digits=draft?.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
   const valid=digits && /^\d{1,9}$/.test(digits);
+  async function toggleWaiting(){
+    if(busy)return;
+    setBusy(true);report(false);
+    try{saved(await saveApplication(step,!waiting));}
+    catch{report(true);}
+    finally{setBusy(false);}
+  }
   async function commit(value?:number){
     if(busy)return;
     setBusy(true);
@@ -73,10 +84,25 @@ export function JobResult({step,lang,saved}:{step:Scheduled;lang:Language;saved:
       {count===undefined?(ar?"الحصيلة مجهولة":"Result unknown"):
         (ar?"الفرص المناسبة · ":"Suitable openings · ")+count.toLocaleString(ar?"ar-EG":"en")}
     </p>
-    {count===0 && <p>{ar?"أنجزت جلسة البحث. جرّب مسمّى آخر في المرة القادمة.":"You completed your search. Try another job title next time."}</p>}
+    {!step.achievedAt && (source || (activity && activity.zeros>=2)?
+      <div className="job-advice" role="status">
+        {activity && activity.zeros>=2 &&
+          <strong>{ar?"جلسات البحث المنجزة دون فرص مناسبة":"Completed searches without suitable openings"} · {activity.zeros.toLocaleString(ar?"ar-EG":"en")}</strong>}
+        {source?<>
+          <strong>{ar?"طلب بانتظار الرد":"Application awaiting a reply"} · {dayLabel(source,lang)}</strong>
+          <p>{ar?"إذا انقضت مهلة الرد المعلنة، يمكنك إرسال رسالة متابعة قصيرة تسأل فيها عن حالة طلبك.":"If the stated response period has passed, consider a short follow-up asking about your application."}</p>
+          <small>{ar?"يمكنك إنهاء الانتظار من جلسة التقديم. لم يُرسل التطبيق رسالة أو يحجز موعدًا.":"End the wait in the original session. No message sent or appointment booked."}</small>
+        </>:<p>{ar?"واصلت البحث. جرّب مسمّى آخر يصف مهاراتك في الجلسة القادمة.":"You kept searching. Try a different job title that describes your skills next time."}</p>}
+      </div>:count===0 && <p>{ar?"أنجزت جلسة البحث حتى وإن لم تجد فرصة مناسبة.":"You completed your search even though no opening matched."}</p>)}
+    {step.completedAt && (waiting || !step.achievedAt) && draft===undefined &&
+      <button type="button" disabled={busy} onClick={toggleWaiting}>
+        {waiting?(ar?"إنهاء انتظار الرد":"End wait for reply"):(ar?"أرسلت طلبًا وأنتظر الرد":"I applied and am waiting for a reply")}
+      </button>}
+    {applicationError && <p role="alert">{ar?"تعذّر حفظ حالة الطلب. أعد فتح الجلسة وحاول مجددًا.":"Could not save application status. Reopen the session and retry."}</p>}
+    {waiting && <small>{ar?"التراجع عن الإنجاز يزيل حالة الطلب أيضًا.":"Undoing completion also removes the application status."}</small>}
     {count!==undefined && <small>{ar?"التراجع عن الإنجاز يمسح حصيلة هذه الجلسة.":"Undoing completion clears this session’s result."}</small>}
     {step.completedAt && (draft===undefined?
-      <button type="button" onClick={()=>{fail(false);edit(count?.toString()??"");}}>
+      <button type="button" disabled={busy} onClick={()=>{fail(false);edit(count?.toString()??"");}}>
         {count===undefined?(ar?"تسجيل الحصيلة":"Record result"):(ar?"تعديل الحصيلة":"Edit result")}
       </button>:
       <form onSubmit={e=>{e.preventDefault();if(valid)void commit(Number(digits));}}>

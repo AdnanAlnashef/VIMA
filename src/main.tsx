@@ -1,3 +1,4 @@
+import {searchHistory} from './searchHistory';
 import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
 import {Budget} from "./BudgetPanel";
@@ -90,6 +91,7 @@ function App() {
   const totals=useMemo(()=>readingTotals(publicSteps(allSteps??[])),[allSteps]);
   const pin = steps?.find(row=>row.pinned);
   const android=useAndroidAlerts(allSteps,lang,today,setAllSteps);
+  const attempts=useMemo(()=>searchHistory(allSteps??[]),[allSteps]);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
 
   useEffect(()=>{
@@ -240,7 +242,7 @@ function App() {
           if(board && step.weekly) setBoardDates(dates=>({...dates,[step.id]:step.date}));
           completion.change(step, active === "harvest");
         }}/>
-        {step.jobSites && <JobResult key={stepKey(step)+'-job-'+(step.completedAt??'')} step={step} lang={lang} saved={completion.saved}/>}
+        {step.jobSites && <JobResult activity={attempts(step)} key={stepKey(step)+'-job-'+(step.completedAt??'')} step={step} lang={lang} saved={completion.saved}/>}
         <LanguageResult key={stepKey(step)} step={step} lang={lang} totals={totals} saved={editionSaved}/>
         {board && <IncomeGoalCard rows={allSteps??[]} saved={budgetSaved} row={step} lang={lang}/> }
         {board && <LinkedGoals parent={step} lang={lang}/>}
