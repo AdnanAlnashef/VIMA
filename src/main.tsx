@@ -1,3 +1,4 @@
+import {FundingSummary} from "./FundingFields";
 import {BookDates} from "./BookDatesPanel";
 import {Editions} from "./Editions";
 import {LanguageResult,readingTotals} from "./LanguageResult";
@@ -203,6 +204,7 @@ function App() {
         </button>
         {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
         {step.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {step.goalCurrency}</small>}
+        {step.goalCurrency && step.funding && <FundingSummary value={step.funding} currency={step.goalCurrency} lang={lang}/>}
         {step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}
         <Quantity step={step} saved={completion.saved} lang={lang}/>
         <Completion lang={lang} step={step} state={completion} onTimed={()=>{

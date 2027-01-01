@@ -1,3 +1,5 @@
+import {FundingFields} from "./FundingFields";
+import {BalanceAllocated,FundingConflict,cleanFunding,fundingError,type FundingError} from "./funding";
 import {MoneyFields} from "./MoneyFields";
 import {amount,deviceCurrency,latestFinance,FinanceConflict} from "./money";
 import {BookEditor} from "./BookEditor";
@@ -60,7 +62,7 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
   const selectedDates=useRef<string[]>([]);
   const otherBooking=useRef<{dates:string[];duration?:number}>({dates:[]});
   const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
-  const [error, setError] = useState<"currency" | "finance-conflict" | "income" | Field | `stage-${number}` | "time-taken" | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
+  const [error, setError] = useState<FundingError | "funding-conflict" | "currency" | "finance-conflict" | "income" | Field | `stage-${number}` | "time-taken" | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [linkedPublic,setLinkedPublic] = useState(false);
@@ -111,17 +113,19 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
     const goalProgress = estimateValue(estimate ?? "");
     const required = ["goal", "action", "date", "time"] as const;
     const invalid = (values.finance && !values.finance.currency ? "currency" : undefined) ??
-      (values.finance && !amount(values.finance.income) ? "income" : undefined) ?? invalidStage(values.stages) ?? measureError(values.measure) ?? required.find(name => !values[name].trim()) ?? weekError(values.weekly) ??
+      (values.finance && !amount(values.finance.income) ? "income" : undefined) ??
+      (!initial?.goalCurrency && values.funding && values.goalCurrency!==values.finance?.currency?"fundingCurrency":undefined) ??
+      fundingError(values.funding) ?? invalidStage(values.stages) ?? measureError(values.measure) ?? required.find(name => !values[name].trim()) ?? weekError(values.weekly) ??
       (dream === "" ? "dream" : Number.isNaN(goalProgress) ? "estimate" : undefined);
     if (invalid) {
       setError(invalid);
-      event.currentTarget.querySelector<HTMLInputElement>("[name=" + invalid + "]")?.focus();
+      event.currentTarget.querySelector<HTMLInputElement>("[name=" + (invalid==="fundingCurrency"?"cost":invalid) + "]")?.focus();
       return;
     }
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, finance:values.finance && {...values.finance,income:amount(values.finance.income)!}, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline,selectedDates.current);
+      const result = await schedule({ ...values, funding:values.funding && cleanFunding(values.funding), finance:values.finance && {...values.finance,income:amount(values.finance.income)!}, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline,selectedDates.current);
       choices.current={};
       selectedDates.current=[];otherBooking.current={dates:[]};setCalendar(undefined);
       setDraft(undefined);
@@ -131,7 +135,11 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
       setError(undefined);
       onSave(result.step, result.rows);
     } catch (reason) {
-      if(reason instanceof FinanceConflict){
+      if(reason instanceof BalanceAllocated){
+        setError("allocated");
+      }else if(reason instanceof FundingConflict){
+        setError("funding-conflict");
+      }else if(reason instanceof FinanceConflict){
         setError("finance-conflict");
       }else if(reason instanceof TimeTaken){
         requestAnimationFrame(()=>document.getElementById(field("time-taken"))?.focus());
@@ -183,11 +191,23 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
       {error==="finance-conflict" && <p role="alert">{lang==="ar"?"تغيّرت إعدادات المال في نافذة أخرى. أعد فتح التطبيق قبل الحفظ.":"Financial settings changed elsewhere. Reopen the app before saving."}</p>}
       {!initial?.finance && <button type="button" className="dream-toggle money-toggle" aria-pressed={!!values.finance}
         onClick={()=>{
-          setDraft({...values,finance:values.finance?undefined:latestFinance(appointments)??{income:"",currency:deviceCurrency(),variable:false,version:0}});
+          setDraft({...values,funding:undefined,goalCurrency:undefined,finance:values.finance?undefined:latestFinance(appointments)??{income:"",currency:deviceCurrency(),variable:false,version:0}});
           setError(undefined);
         }}>{lang==="ar"?"هدف مالي":"Financial goal"}</button>}
       {values.finance && <MoneyFields lang={lang} value={values.finance} error={error==="income" || error==="currency"?error:undefined}
-        change={finance=>{setDraft({...values,finance});setError(undefined);}}/>}
+        change={finance=>{
+          setDraft({...values,finance});
+          setError(undefined);
+        }}/>}
+      {error==="funding-conflict" && <p role="alert">{lang==="ar"?"تغيّر التمويل في نافذة أخرى. أعد فتح الهدف قبل التعديل.":"Funding changed in another tab. Reopen the goal before editing."}</p>}
+      {values.finance && <FundingFields lang={lang} value={values.funding} existing={!!initial?.funding}
+        currency={values.goalCurrency??values.finance.currency}
+        error={error==="fundingCurrency" || error==="allocated" || error==="cost" || error==="previous" || error==="source" || error==="extra"?error:undefined}
+        change={funding=>{
+          const goalCurrency=funding?values.goalCurrency??values.finance?.currency:initial?.goalCurrency;
+          setDraft({...values,funding,goalCurrency});
+          setError(undefined);
+        }}/>}
       <Choice lang={lang} mode={modeOf(values)} locked={hasRecords(initial)} resolving={!!conflict} select={select}/>
       {values.stages && <StageFields lang={lang} stages={values.stages} error={error} change={stages=>{
         setDraft({...values,stages});

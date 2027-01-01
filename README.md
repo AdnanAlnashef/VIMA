@@ -109,3 +109,4 @@ npm run build
 - [40 · تعويض جلسة قراءة فائتة](docs/implementation/40-redistribute.md)
 - [41 · نتيجتان لجلسة واحدة](docs/implementation/41-linked.md)
 - [42 · الدخل والعملة لأول هدف مالي](docs/implementation/42-money-start.md)
+- [43 · حساب المتبقي لكل هدف مالي](docs/implementation/43-funding.md)

@@ -1,3 +1,4 @@
+import {balanceKey,BalanceAllocated,FundingConflict,type Funding} from "./funding";
 import {latestFinance,FinanceConflict,type Finance} from './money';
 import {suggestRecovery,removeExtensions,reconcileExtensions,type ReadingRecovery} from "./readingRecovery";
 import {addressedRequests} from "./pageRequests";
@@ -20,6 +21,7 @@ export type UniversityKind="exam"|"submission";
 export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number;requests?:string[]}[]};
 export interface Step {
   finance?:Finance;
+  funding?:Funding;
   goalCurrency?:string;
   reading?:{target:number;titles:string[];editions?:Edition[];plan?:BookPlan};
   studyFor?:number;
@@ -269,7 +271,7 @@ export class WeeklyConflict extends Error {}
 
 export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[]) {
   const existingId=initial?.id;
-  let conflict:FinanceConflict|DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
+  let conflict:BalanceAllocated|FundingConflict|FinanceConflict|DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -283,7 +285,17 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
       if(previous?.goalCurrency!==initial?.goalCurrency || (previous?.finance && !value.finance)){
         conflict=new FinanceConflict();return;
       }
+      if(JSON.stringify(previous?.funding)!==JSON.stringify(initial?.funding)){
+        conflict=new FundingConflict();return;
+      }
       if(value.finance){
+        // Check all allocations, including hidden goals, in the same write transaction.
+        const source=value.funding?.source;
+        const currency=previous?.goalCurrency??value.finance.currency;
+        if(source && steps.some(row=>row.id!==existingId && row.goalCurrency===currency &&
+          row.funding?.source && balanceKey(row.funding.source)===balanceKey(source))){
+          conflict=new BalanceAllocated();return;
+        }
         const current=latestFinance(steps);
         if(value.finance.version!==(current?.version??0)){
           conflict=new FinanceConflict();return;
