@@ -1,0 +1,11 @@
+.income,.forecast { min-width:0; margin-top:12px; overflow-wrap:anywhere }
+.income .dream-toggle { margin-block:8px }
+.source-editor,.forecast { border-radius:14px; border:1px solid var(--line); padding:12px }
+.income input[type=date] { appearance:none; max-width:100%; min-width:0 }
+.forecast ol { list-style:none; padding:0; margin:12px 0 }
+.forecast li { display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:space-between; padding-block:10px; border-bottom:1px solid var(--line) }
+.forecast li strong { margin:0 }
+.income-change { padding-block:10px; border-bottom:1px solid var(--line) }
+.income-change span { display:block }
+.income button { white-space:normal; overflow-wrap:anywhere }
+.budget .source-editor { padding:12px }

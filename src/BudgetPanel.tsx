@@ -1,5 +1,7 @@
+import {IncomePanel} from "./IncomePanel";
+import {projection} from "./income";
 import {useId,useRef,useState,type FormEvent} from "react";
-import {budgetError,currentPlan,canonical,emptyPlan,fields,moneyText,monthly,payday,type BudgetError,type BudgetField,type BudgetPlan} from "./budget";
+import {budgetError,currentPlan,canonical,emptyPlan,fields,moneyText,type BudgetError,type BudgetField,type BudgetPlan} from "./budget";
 import {FinanceConflict,scaled,type Finance} from "./money";
 import {dayLabel,locales,type Language} from "./labels";
 import {saveBudget,type Scheduled} from "./steps";
@@ -42,7 +44,7 @@ export function Budget({finance,lang,today,saved}:Props){
   const review=plan && budgetError(plan,finance.income,month);
   const data=draft?.initial??finance;
   const format=(value:bigint)=> <bdi dir="ltr">{moneyText(value,data.currency,lang)}</bdi>;
-  const result=plan && monthly(plan,finance.income);
+  const result=plan && projection(plan,finance.income,month);
   function begin(){
     edit({initial:finance,plan:plan??emptyPlan(finance.income)});
     warn(undefined);report(undefined);toggle(true);
@@ -93,7 +95,7 @@ export function Budget({finance,lang,today,saved}:Props){
       {notice===finance.version && plan && <strong role="status">{t.saved}</strong>}
       {value?<form noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
-          <strong>{t.expected} · {format(scaled(data.income))}</strong>
+          <strong>{value.changes?.length?(lang==="ar"?"الدخل الأساسي قبل التغييرات":"Base income before changes"):t.expected} · {format(scaled(data.income))}</strong>
           {!!value.payments.length && <small>{t.days}</small>}
           {value.payments.map((p,i)=>{
             const number=(i+1).toLocaleString(locales[lang]);
@@ -126,13 +128,22 @@ export function Budget({finance,lang,today,saved}:Props){
         <details>
           <summary>{t.why}</summary>
           <p>{t.expected} · {format(result.expected)}</p>
+          {plan.changes?.some(c=>!c.source) && <small>{lang==="ar"
+            ?"نوزّع الراتب بنسب الدفعات الأصلية ونطبّق التعديل على كل دفعة من تاريخ السريان. نقرّب الحصص التراكمية إلى أربع منازل عشرية."
+            :"Salary follows the original payment proportions. Changes apply on each payday from the effective date. Cumulative shares round to four decimals."}</small>}
           {review && <p>{review==="mismatch"?t.mismatch:plan.payments.length>1
             ?(lang==="ar"?"يتطابق موعد دفعتين في هذا الشهر القصير. عدّل يوم القبض.":"Two payments coincide this short month. Adjust a payday.")
             :t.badDay}</p>}
-          {plan.payments.filter(p=>p.day).map(p=><p key={p.day}>
-            {dayLabel(payday(month,p.day),lang)} · {format(scaled(p.sum))}
-            {Number(p.day)>Number(payday(month,p.day).slice(-2)) && (lang==="ar"?" (اليوم المحدد "+p.day+")":" (configured day "+p.day+")")}
-          </p>)}
+          {result.salary.map((payment,i)=>{
+            const recorded=plan.payments[i];
+            const day=recorded?.day??payment.date.slice(-2);
+            const sum=review==="mismatch" && recorded?scaled(recorded.sum):payment.amount;
+            return day && <p key={i}>
+              {dayLabel(payment.date,lang)} · {format(sum)}
+              {Number(day)>Number(payment.date.slice(-2)) && (lang==="ar"?" (اليوم المحدد "+day+")":" (configured day "+day+")")}
+            </p>;
+          })}
+          {result.additions.map(p=><p key={p.name}><bdi>{p.name}</bdi> · {dayLabel(p.date,lang)} · {format(p.amount)}</p>)}
           <p>{t.expenses} · {format(scaled(plan.expenses))}</p>
           <p>{t.commitments} · {format(scaled(plan.commitments))}</p>
           <p>{t.essential} · {format(result.essentials)}</p>
@@ -145,7 +156,8 @@ export function Budget({finance,lang,today,saved}:Props){
             ?<p>{lang==="ar"?"لا يبقى مبلغ متاح للتوزيع بعد حماية الاحتياطي.":"Nothing is available to allocate after protecting the reserve."}</p>
             :<p dir="ltr">{format(result.expected)} − {format(result.essentials)} − {format(result.reserve)} = {format(result.available)}</p>}
         </details>
-        <button type="button" className="dream-toggle" onClick={begin}>{t.edit}</button>
+        {review?<button type="button" className="dream-toggle" onClick={begin}>{t.edit}</button>:
+          <IncomePanel plan={plan} finance={finance} lang={lang} today={today} saved={saved} editBudget={begin}/>}
       </>}
     </div>}
   </section>;

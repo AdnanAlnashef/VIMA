@@ -1,7 +1,9 @@
+import type {IncomeChange} from "./income";
 import {amount,scaled} from "./money";
 import {locales,type Language} from "./labels";
 
 export type BudgetPlan={
+  changes?:IncomeChange[];
   expenses:string;
   commitments:string;
   reserve:string;
@@ -41,12 +43,11 @@ export function budgetError(value:BudgetPlan,income:string,month:string):BudgetE
 }
 
 export function canonical(value:BudgetPlan):BudgetPlan{
-  return {expenses:amount(value.expenses)!,commitments:amount(value.commitments)!,reserve:amount(value.reserve)!,
+  return {changes:value.changes,expenses:amount(value.expenses)!,commitments:amount(value.commitments)!,reserve:amount(value.reserve)!,
     payments:value.payments.map(p=>({day:amount(p.day)!,sum:amount(p.sum)!})).sort((a,b)=>Number(a.day)-Number(b.day))};
 }
 
-export function monthly(value:BudgetPlan,income:string){
-  const expected=scaled(income);
+export function monthly(value:BudgetPlan,expected:bigint){
   const essentials=scaled(value.expenses)+scaled(value.commitments);
   const reserve=scaled(value.reserve);
   const balance=expected-essentials;
