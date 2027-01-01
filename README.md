@@ -115,3 +115,4 @@ npm run build
 - [46 · زيادة الراتب ومصدر دخل جديد](docs/implementation/46-sources.md)
 - [47 · تسجيل المقبوض وإعادة الحساب](docs/implementation/47-receipts.md)
 - [48 · تخصيص الدفعات حسب الأولوية](docs/implementation/48-priority.md)
+- [49 · مقارنة خطتي الأولوية والمواعيد](docs/implementation/49-parallel.md)

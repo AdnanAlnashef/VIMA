@@ -819,7 +819,7 @@ export async function saveLanguageResult(shown:Scheduled,target?:Scheduled,words
 }
 
 // Change the shared settings once, in the transaction that checks their version.
-export async function saveBudget(shown:Finance,plan:BudgetPlan){
+export async function saveBudget(shown:Finance,plan:BudgetPlan,valid?:(rows:Scheduled[])=>boolean){
   let saved=false;
   const rows=await transact("readwrite",store=>{
     const read=store.getAll();
@@ -827,6 +827,7 @@ export async function saveBudget(shown:Finance,plan:BudgetPlan){
       const rows:Scheduled[]=read.result;
       const current=latestFinance(rows);
       if(!current || current.version!==shown.version || current.currency!==shown.currency)return;
+      if(valid && !valid(rows))return;
       const owner=rows.find(row=>row.finance===current)!;
       owner.finance={...current,version:current.version+1,budgets:{...current.budgets,[current.currency]:plan}};
       store.put(owner);

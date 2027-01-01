@@ -15,7 +15,7 @@ function target(row:Scheduled,base:string){
   // Preserve the budget's four decimals. A positive shortfall must never round to zero.
   const rate=scaled(quote?.rate??"1",12);
   const unit=10n**12n;
-  return {id:row.id,title:row.goal,priority:funding.priority,quote,
+  return {id:row.id,title:row.goal,deadline:funding.deadline,priority:funding.priority,quote,
     saved:saved*rate/unit,need:(remaining*rate+unit-1n)/unit};
 }
 export function priorityPlan(rows:Scheduled[],base:string,plan:BudgetPlan,income:string,month:string,actual=false){
