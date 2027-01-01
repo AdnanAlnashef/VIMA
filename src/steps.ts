@@ -1,3 +1,4 @@
+import {latestFinance,FinanceConflict,type Finance} from './money';
 import {suggestRecovery,removeExtensions,reconcileExtensions,type ReadingRecovery} from "./readingRecovery";
 import {addressedRequests} from "./pageRequests";
 import {readingWindow,validDates,type BookPlan} from "./bookDates";
@@ -18,6 +19,8 @@ export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
 export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number;requests?:string[]}[]};
 export interface Step {
+  finance?:Finance;
+  goalCurrency?:string;
   reading?:{target:number;titles:string[];editions?:Edition[];plan?:BookPlan};
   studyFor?:number;
   university?:UniversityKind;
@@ -266,7 +269,7 @@ export class WeeklyConflict extends Error {}
 
 export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[]) {
   const existingId=initial?.id;
-  let conflict:DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
+  let conflict:FinanceConflict|DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
     const read = store.getAll();
@@ -276,6 +279,21 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
       if (existingId !== undefined && (!previous || !!previous.isPrivate !== !!value.isPrivate)) {
         store.transaction.abort();
         return;
+      }
+      if(previous?.goalCurrency!==initial?.goalCurrency || (previous?.finance && !value.finance)){
+        conflict=new FinanceConflict();return;
+      }
+      if(value.finance){
+        const current=latestFinance(steps);
+        if(value.finance.version!==(current?.version??0)){
+          conflict=new FinanceConflict();return;
+        }
+        // Keep the original unit on old goals. Serialize settings and the goal
+        // together so an aborted save never changes the next default.
+        const same=current && current.currency===value.finance.currency &&
+          current.income===value.finance.income && current.variable===value.finance.variable;
+        value={...value,goalCurrency:previous?.goalCurrency??value.finance.currency,
+          finance:same?current:{...value.finance,version:value.finance.version+1}};
       }
       if(previous && (JSON.stringify(previous.reading)!==JSON.stringify(initial?.reading) ||
          previous.reading?.editions?.some(e=>e.finishedAt && !value.reading?.titles.includes(e.title)))){

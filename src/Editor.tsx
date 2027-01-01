@@ -1,3 +1,5 @@
+import {MoneyFields} from "./MoneyFields";
+import {amount,deviceCurrency,latestFinance,FinanceConflict} from "./money";
 import {BookEditor} from "./BookEditor";
 import {UniversityForm} from "./University";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -51,14 +53,14 @@ function TemplateEditor(props:Props){
 
 function StepEditor({ lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {
   const text = copy[lang];
-  const [draft, setDraft] = useState<Step | undefined>(initial);
+  const [draft, setDraft] = useState<Step | undefined>(()=>initial?.finance?{...initial,finance:latestFinance(appointments)}:initial);
   const field = (name: string) => initial ? "edit-" + name : name;
   const values = draft ?? defaultStep();
   const [calendar,setCalendar]=useState<Scheduled[]>();
   const selectedDates=useRef<string[]>([]);
   const otherBooking=useRef<{dates:string[];duration?:number}>({dates:[]});
   const [estimate, setEstimate] = useState(initial?.goalProgress?.toString());
-  const [error, setError] = useState<Field | `stage-${number}` | "time-taken" | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
+  const [error, setError] = useState<"currency" | "finance-conflict" | "income" | Field | `stage-${number}` | "time-taken" | "appointment-conflict" | "outcome-conflict" | "weekly-conflict" | WeekError | MeasureError | "storage" | "dream" | "estimate">();
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [linkedPublic,setLinkedPublic] = useState(false);
@@ -108,7 +110,8 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
     const dream = values.dream?.trim().normalize();
     const goalProgress = estimateValue(estimate ?? "");
     const required = ["goal", "action", "date", "time"] as const;
-    const invalid = invalidStage(values.stages) ?? measureError(values.measure) ?? required.find(name => !values[name].trim()) ?? weekError(values.weekly) ??
+    const invalid = (values.finance && !values.finance.currency ? "currency" : undefined) ??
+      (values.finance && !amount(values.finance.income) ? "income" : undefined) ?? invalidStage(values.stages) ?? measureError(values.measure) ?? required.find(name => !values[name].trim()) ?? weekError(values.weekly) ??
       (dream === "" ? "dream" : Number.isNaN(goalProgress) ? "estimate" : undefined);
     if (invalid) {
       setError(invalid);
@@ -118,7 +121,7 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
     saving.current = true;
     setBusy(true);
     try {
-      const result = await schedule({ ...values, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline,selectedDates.current);
+      const result = await schedule({ ...values, finance:values.finance && {...values.finance,income:amount(values.finance.income)!}, dream, goalProgress, goal: values.goal.trim(), action: values.action.trim() }, baseline,selectedDates.current);
       choices.current={};
       selectedDates.current=[];otherBooking.current={dates:[]};setCalendar(undefined);
       setDraft(undefined);
@@ -128,7 +131,9 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
       setError(undefined);
       onSave(result.step, result.rows);
     } catch (reason) {
-      if(reason instanceof TimeTaken){
+      if(reason instanceof FinanceConflict){
+        setError("finance-conflict");
+      }else if(reason instanceof TimeTaken){
         requestAnimationFrame(()=>document.getElementById(field("time-taken"))?.focus());
         setCalendar(reason.latest);setError("time-taken");
       }else if(reason instanceof AppointmentConflict){
@@ -164,11 +169,25 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
   }
   return <form noValidate onSubmit={submit}>
     <fieldset disabled={busy}>
+      {!initial && !values.goal && !values.action && !values.finance && <button type="button" className="book-start" onClick={()=>{
+        setDraft({...values,goal:lang==="ar"?"بحث عن عمل":"Job search",action:lang==="ar"?"مراجعة فرص العمل":"Review job openings"});
+        setError(undefined);
+        document.getElementById(field("goal"))?.focus();
+      }}><Icon name="goal"/>{lang==="ar"?"بحث عن عمل":"Job search"}<Icon name="arrow"/></button>}
       <label htmlFor={field("goal")}>{text.goal}</label>
       <div className="field"><Icon name="goal" />
         <input autoFocus={!!initial} id={field("goal")} dir="auto" placeholder={text.goalHint} {...input("goal")} />
       </div>
       {warning("goal")}
+      {initial?.goalCurrency && <strong>{lang==="ar"?"عملة الهدف":"Goal currency"} · {initial.goalCurrency}</strong>}
+      {error==="finance-conflict" && <p role="alert">{lang==="ar"?"تغيّرت إعدادات المال في نافذة أخرى. أعد فتح التطبيق قبل الحفظ.":"Financial settings changed elsewhere. Reopen the app before saving."}</p>}
+      {!initial?.finance && <button type="button" className="dream-toggle money-toggle" aria-pressed={!!values.finance}
+        onClick={()=>{
+          setDraft({...values,finance:values.finance?undefined:latestFinance(appointments)??{income:"",currency:deviceCurrency(),variable:false,version:0}});
+          setError(undefined);
+        }}>{lang==="ar"?"هدف مالي":"Financial goal"}</button>}
+      {values.finance && <MoneyFields lang={lang} value={values.finance} error={error==="income" || error==="currency"?error:undefined}
+        change={finance=>{setDraft({...values,finance});setError(undefined);}}/>}
       <Choice lang={lang} mode={modeOf(values)} locked={hasRecords(initial)} resolving={!!conflict} select={select}/>
       {values.stages && <StageFields lang={lang} stages={values.stages} error={error} change={stages=>{
         setDraft({...values,stages});

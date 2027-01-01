@@ -197,6 +197,7 @@ function PrivateDream({now,steps,lang,changed,update,edit,all,editionSaved}:Prop
       </div>
       <AlarmChoice slot={row} lang={lang} now={now} saved={saved=>
         update(rows=>rows?.map(r=>r.id===saved.id?{...r,alarms:saved.alarms}:r))}/>
+      {row.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {row.goalCurrency}</small>}
       <Outcome step={row} lang={lang} saved={completion.saved}/>
       <Quantity step={row} saved={completion.saved} lang={lang}/>
       <GoalProgress step={row} lang={lang}/>
