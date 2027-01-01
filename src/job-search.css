@@ -1,0 +1,9 @@
+.job-sites,.job-fields,.job-result { min-width:0; overflow-wrap:anywhere; margin-block:12px }
+.job-sites a { display:block; min-height:48px; padding:12px 0; color:var(--accent); text-decoration:underline; text-align:start; unicode-bidi:isolate }
+.job-sites small,.job-fields small { display:block; margin-block:6px }
+.job-fields textarea { box-sizing:border-box; width:100%; min-height:100px; color:inherit; background:transparent; padding:10px; border:1px solid var(--line); border-radius:12px; font:inherit }
+
+.job-result,.job-result form { display:grid; gap:10px }
+.job-result p { margin:0 }
+.job-result button { min-height:48px; white-space:normal }
+.job-result input { display:block; width:100%; min-width:0; box-sizing:border-box }

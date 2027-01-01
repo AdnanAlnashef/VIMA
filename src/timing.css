@@ -1,0 +1,18 @@
+.timing { min-width:0; overflow-wrap:anywhere; margin-block:5px }
+.timing button,.stamp { display:flex; align-items:center; gap:8px; width:100%; min-height:48px; font-size:.88rem; font-weight:550; color:var(--accent); text-align:start }
+.time-toggle { border-top:1px solid var(--line) }
+.time-toggle .down { margin-inline-start:auto; width:18px }
+.time-toggle[aria-expanded=true] .down { transform:rotate(180deg) }
+.time-log { padding:12px; background:var(--bg); border-radius:16px }
+.stamp { padding-block:8px; align-items:flex-start }
+.stamp time { display:block; font-size:.85rem; color:var(--ink); margin-top:3px; font-weight:500 }
+.timing .primary { color:var(--on); justify-content:center }
+.time-log > strong { display:block; background:var(--wash); color:var(--accent); padding:10px; border-radius:12px }
+.time-fields { min-width:0; margin-top:12px }
+.time-fields small { display:block; font-size:.84rem; color:var(--muted) }
+.time-fields label { display:block; margin-top:12px; font-size:.88rem }
+.time-fields .when { margin-top:0 }
+.time-fields .when > div { min-width:0; flex-basis:100% }
+.time-fields .when .field { gap:6px; padding-inline:8px }
+.time-log button:not(.primary) { margin-top:6px; padding:8px; background:var(--paper); border:1px solid var(--line); border-radius:12px; justify-content:center }
+.review .punctuality { display:flex; gap:7px; align-items:center; margin:9px 0; color:var(--accent); font-weight:550 }
