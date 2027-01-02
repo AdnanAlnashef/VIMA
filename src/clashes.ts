@@ -1,5 +1,5 @@
 import type {Scheduled} from "./steps";
-import {clock,defaultMinutes,gaps,minute,periodsFor,reservations,type Period} from "./freeTime";
+import {clock,defaultMinutes,readPeriods,gaps,minute,periodsFor,reservations,type Period} from "./freeTime";
 import {datesFrom,sessions,weekOf} from "./weeks";
 
 export function clashes(visible:Scheduled[],now:string){
@@ -40,4 +40,25 @@ export function alternative(step:Scheduled,rows:Scheduled[],periods:Period[],now
 export function signature(step:Scheduled){
   return JSON.stringify([step.id,step.date,step.time,step.duration,step.goal,step.university??step.action,step.originalAt,
     step.weekly,step.isPrivate,step.pinned,step.completedAt,step.skippedAt]);
+}
+
+export function reviewTimes(step:Scheduled,rows:Scheduled[],now:string){
+  const times:string[]=[];
+  if(step.university)return times;
+  const exam=rows.find(r=>r.id===step.studyFor);
+  if(step.studyFor && !exam)return times;
+  const length=step.duration??defaultMinutes;
+  const rules=readPeriods();
+  for(let offset=0;offset<7;offset++){
+    const date=datesFrom(weekOf(step.date),offset);
+    if(date<=now.slice(0,10) || (step.temporary && (date<step.temporary.first || date>step.temporary.last)))continue;
+    if(step.weekly && date!==step.date && sessions(rows.find(r=>r.id===step.id)!,weekOf(date)).some(s=>s.date===date))continue;
+    for(const span of gaps(periodsFor(rules,date),reservations(rows,date,undefined,undefined,step))){
+      for(let t=span.start;t+length<=span.end;t+=15){
+        if(exam && (date>exam.date || date===exam.date && t+length>minute(exam.time)))continue;
+        times.push(date+"T"+clock(t));
+      }
+    }
+  }
+  return times;
 }

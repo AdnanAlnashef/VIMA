@@ -53,3 +53,17 @@ test("AC64",async({page})=>{
   await expect(panel).toContainText("60%");
   await expect(panel).toContainText("Books finished 1");
 });
+
+test("AC65",async({page})=>{
+  const date="2027-01-03";
+  await page.addInitScript(()=>localStorage.setItem("vima.availability.v1",JSON.stringify([{id:"a",date:"2027-01-03",start:600,end:840,busy:false,weekly:false}])));
+  const panel=await harvest(page,[{...base,date},{...base,date,goal:"Training",action:"Run"}],true);
+  await panel.getByText("Ignore", {exact:true}).tap({timeout:3000});
+  await panel.getByText("Reconsider").tap();
+  await panel.getByText("Move Read").tap();
+  await panel.locator("select").selectOption({index:1});
+  await panel.getByText("Preview move").tap();
+  await expect(panel).toContainText("2027-01-03T10:00 →");
+  await panel.getByText("Confirm move").tap();
+  await expect(panel).toContainText("Move saved");
+});

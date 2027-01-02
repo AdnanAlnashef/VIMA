@@ -10,7 +10,7 @@ import {occurrence,sameReminder,type AlertState} from "./reminderTimes";
 import {compareTime,AlreadyLinked,EvidenceChanged,type LinkedGoal} from "./timeEvidence";
 import {applyBreak,type BreakPreview} from "./pause";
 import {propose,newSession,type Preview} from "./temporary";
-import {alternative,signature} from "./clashes";
+import {alternative,signature,reviewTimes} from "./clashes";
 import {clock,gaps,minute,periodsFor,readPeriods,reservations} from "./freeTime";
 import { stillFree, TimeTaken } from "./freeTime";
 import { datesFrom,minutes,hasRecords, sessions, weekOf, type Weekly } from "./weeks";
@@ -481,7 +481,7 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     return reconcileExtensions({...row,records,moved,reminders,alarms},now);
 }
 // Validate both displayed occurrences and the opening in the same write transaction.
-export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string){
+export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string,review=false){
   return transact("readwrite",store=>{
     const read=store.getAll();
     read.onsuccess=()=>{
@@ -497,7 +497,7 @@ export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:strin
       const row=rows[index];
       if(row.university)return store.transaction.abort();
       if(target){
-        if(alternative(step,rows,readPeriods(),now)!==target) return store.transaction.abort();
+        if(review?!reviewTimes(step,rows,now).includes(target):alternative(step,rows,readPeriods(),now)!==target) return store.transaction.abort();
         rows[index]=relocate(row,step,target);
       }else{
         const skippedAt=new Date().toISOString();

@@ -1,10 +1,11 @@
+import {NextDecision} from "./NextDecision";
 import {useState} from "react";
 import {reviewStep,type Decision,localMinuteOf,onTime,type Scheduled} from "./steps";
 import {datesFrom,dueSteps,weekOf,stepKey} from "./weeks";
 import {locales,type Language} from "./labels";
 
-type Props={saved:(row:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
-function Audit({rows,lang,saved,start,end}:Omit<Props,"now">&{start:string;end:string}){
+type Props={all:Scheduled[];update:(rows:Scheduled[])=>void;saved:(row:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
+function Audit({rows,lang,saved,start,end}:Omit<Props,"now"|"all"|"update">&{start:string;end:string}){
   const ar=lang==="ar";
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const done=rows.filter(s=>s.completedAt).length;
@@ -36,14 +37,14 @@ function Audit({rows,lang,saved,start,end}:Omit<Props,"now">&{start:string;end:s
 function actual(s:Scheduled){
   return s.localTimes?.actual??localMinuteOf(s.completedAt!);
 }
-export function Insights({rows,now,lang,saved}:Props){
+export function Insights({rows,now,lang,saved,all,update}:Props){
   const [open,setOpen]=useState(false);
   return <details className="insights" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>{lang==="ar"?"حصيلة الأسبوع":"Weekly review"}</summary>
-    {open && <PeriodReview saved={saved} rows={rows} now={now} lang={lang}/>}
+    {open && <PeriodReview all={all} update={update} saved={saved} rows={rows} now={now} lang={lang}/>}
   </details>;
 }
-function PeriodReview({rows,now,lang,saved}:Props){
+function PeriodReview({rows,now,lang,saved,all,update}:Props){
   const ar=lang==="ar";
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const [offset,setOffset]=useState(0);
@@ -90,5 +91,6 @@ function PeriodReview({rows,now,lang,saved}:Props){
         {!!words && <div>{ar?"كلمات ":"Words "}{n(words)}</div>}
       </article>;
     })}
+    {!offset && <NextDecision rows={rows} all={all} now={now} lang={lang} update={update}/>}
   </>;
 }

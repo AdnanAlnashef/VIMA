@@ -325,7 +325,7 @@ function App() {
           {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}
             move={delta=>setWeek(delta?datesFrom(week,delta):undefined)}/>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? expanded : visible} />}
-          {active==="harvest" && !!steps.length && <Insights saved={completion.saved} rows={steps} now={now} lang={lang}/>}
+          {active==="harvest" && !!steps.length && <Insights all={allSteps??[]} update={items=>{setAllSteps(items);channel.current?.postMessage("refresh");}} saved={completion.saved} rows={steps} now={now} lang={lang}/>}
           {active === "harvest" && <Review all={allSteps??[]} rows={steps} now={now} lang={lang} saved={completion.saved}/>}
           {active === "harvest" && visible.length > 0 && <Comparison steps={expanded} lang={lang}/>}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
