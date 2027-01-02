@@ -90,3 +90,14 @@ test("AC67",async({page})=>{
   await panel.getByText("Add supporting goal",{exact:true}).tap();
   await expect(panel).toContainText("Supporting goal added without a booking");
 });
+
+test("AC68",async({page})=>{
+  const panel=await harvest(page,[{...base,reading:{target:1,titles:["A"],editions:[{title:"A",baseline:40,position:55,pages:200,
+    log:[{at:done.completedAt,added:15},{at:done.completedAt,added:0}]}]}}],true);
+  await panel.getByText("Monthly review").tap({timeout:3000});
+  await expect(panel).toContainText("2026-12-01 – 2026-12-31");
+  await expect(panel).toContainText("New pages 15");
+  await expect(panel).toContainText("55 / 200");
+  await panel.getByText("Earlier month").tap();
+  await expect(panel).toContainText("New pages 0");
+});

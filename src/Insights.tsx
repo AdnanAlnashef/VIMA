@@ -62,8 +62,14 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
   const ar=lang==="ar";
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const [offset,setOffset]=useState(0);
-  const start=datesFrom(weekOf(now.slice(0,10)),offset*7);
-  const end=datesFrom(start,6);
+  const [monthly,setMonthly]=useState(false);
+  const month=(shift:number)=>{
+    const date=new Date(now.slice(0,7)+"-01T12:00Z");
+    date.setUTCMonth(date.getUTCMonth()+shift);
+    return date.toISOString().slice(0,10);
+  };
+  const start=monthly?month(offset):datesFrom(weekOf(now.slice(0,10)),offset*7);
+  const end=monthly?datesFrom(month(offset+1),-1):datesFrom(start,6);
   const history=dueSteps(rows,now);
   const due=history.filter(s=>s.date>=start && s.date<=end);
   const groups=new Map<string,Scheduled[]>();
@@ -73,10 +79,13 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
     groups.get(key)!.push(row);
   }
   return <>
+    <button aria-pressed={monthly} onClick={()=>{setMonthly(!monthly);setOffset(0);}}>
+      {monthly?(ar?"العودة للأسبوع":"Back to week"):(ar?"مراجعة الشهر":"Monthly review")}
+    </button>
     <strong dir="ltr">{start} – {end}</strong>
     <div className="review-options">
-      <button onClick={()=>setOffset(offset-1)}>{ar?"أسبوع أسبق":"Earlier week"}</button>
-      <button disabled={!offset} onClick={()=>setOffset(offset+1)}>{ar?"أسبوع أحدث":"Later week"}</button>
+      <button onClick={()=>setOffset(offset-1)}>{monthly?(ar?"شهر أسبق":"Earlier month"):(ar?"أسبوع أسبق":"Earlier week")}</button>
+      <button disabled={!offset} onClick={()=>setOffset(offset+1)}>{monthly?(ar?"شهر أحدث":"Later month"):(ar?"أسبوع أحدث":"Later week")}</button>
     </div>
     <small>{ar?"حسب الموعد المقرّر حتى الآن. وقت التنفيذ الفعلي بجانب كل جلسة.":"By due date so far. Each session shows its actual execution time."}</small>
     <Audit rows={due} start={start} end={end} lang={lang} saved={saved}/>
@@ -95,6 +104,14 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
         <strong>{ar?"النتيجة الحالية":"Current outcome"}</strong>
         {goals.map(g=><div key={g.id}>
           {g.reading && <div>{ar?"الكتب المنتهية ":"Books finished "}{n(g.reading.editions?.filter(e=>e.finishedAt).length??0)} / {n(g.reading.target)}</div>}
+          {monthly && g.reading?.editions?.map(e=>{
+            const pages=e.log?.reduce((total,entry)=>{
+              const day=localMinuteOf(entry.at).slice(0,10);
+              return total+(day>=start && day<=end?entry.added:0);
+            },0)??0;
+            return <div key={e.title}><bdi>{e.title}</bdi> · {ar?"صفحات جديدة ":"New pages "}{n(pages)}
+              <small>{ar?"الموضع الحالي ":"Current position "}{n(e.position)} / {n(e.pages)}</small></div>;
+          })}
           {g.stages && <div>{ar?"المراحل ":"Stages "}{n(g.stages.filter(s=>s.doneAt).length)} / {n(g.stages.length)}</div>}
           {g.measure && <div>{g.measure.name} · {g.measure.amount} {g.measure.unit}</div>}
           {g.funding && <div>{ar?"التكلفة ":"Cost "}{g.funding.cost} {g.goalCurrency}</div>}
@@ -102,15 +119,15 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
           {g.achievedAt && <div>{ar?"تحقق الهدف":"Goal reached"}</div>}
           {!g.achievedAt && !g.measure && !g.reading && !g.stages && g.goalProgress===undefined && <small>{ar?"الهدف مفتوح":"Goal open"}</small>}
         </div>)}
-        <Encouragement history={history.filter(s=>goals.some(g=>g.id===s.id))} jobs={jobs} lang={lang} start={start} tone={tone}/>
+        {!monthly && <Encouragement history={history.filter(s=>goals.some(g=>g.id===s.id))} jobs={jobs} lang={lang} start={start} tone={tone}/>}
         {!!jobs.length && <div>{ar?"فرص مسجلة ":"Recorded opportunities "}{n(jobs.reduce((a,b)=>a+b,0))}</div>}
-        {!offset && <>
+        {!monthly && !offset && <>
           <LinkedGoals parent={goals[0]} lang={lang} update={saved}/>
           <Supporting parent={goals[0]} lang={lang} today={now.slice(0,10)} saved={saved}/>
         </>}
         {!!words && <div>{ar?"كلمات ":"Words "}{n(words)}</div>}
       </article>;
     })}
-    {!offset && <NextDecision rows={rows} all={all} now={now} lang={lang} update={update}/>}
+    {!monthly && !offset && <NextDecision rows={rows} all={all} now={now} lang={lang} update={update}/>}
   </>;
 }
