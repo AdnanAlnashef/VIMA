@@ -7,3 +7,7 @@
 .cv-line { padding-block:10px; gap:4px }
 .cv button { scroll-margin-block:1rem }
 .cv button:disabled { opacity:.55 }
+.cv-phrase { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; overflow-wrap:anywhere }
+.cv-phrase input { width:100% }
+.cv-phrase textarea { resize:vertical }
+.cv-statement { white-space:pre-wrap; overflow-wrap:anywhere }

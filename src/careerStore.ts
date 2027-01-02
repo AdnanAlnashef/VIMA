@@ -3,7 +3,8 @@ export class CareerConflict extends Error {}
 
 // Separate from appointments so a profile can never produce a reminder.
 type Change<T>={before:T;after?:undefined}|{before?:T;after:T};
-export type Version={id:string;revision:string;name:string;purpose:string;sections:{kind:string;ids:string[]}[]};
+export type Phrase=Partial<Record<"role"|"work"|"tool"|"verb"|"count"|"result"|"custom",string>>;
+export type Version={language?:"ar"|"en";phrases?:Record<string,Partial<Record<"ar"|"en",Phrase>>>;id:string;revision:string;name:string;purpose:string;sections:{kind:string;ids:string[]}[]};
 export function careerEntries(change?:Change<Entry>){
   return records<Entry>("vima-career",change);
 }

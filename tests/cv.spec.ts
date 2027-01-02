@@ -154,3 +154,141 @@ test("draft survives folding and entry edits, missing entries are explained",asy
   await expect(page.locator(".cv-preview")).toContainText("Lab");
   await expect(page.locator(".cv-preview [role=status]")).toHaveCount(0);
 });
+
+async function phrases(page:Page,ar=true){
+  await open(page,ar);await entry(page,"projects",ar?"حجز المختبرات":"Lab booking",ar);
+  await create(page,"Lab","work",ar);
+  await button(page,ar?"إدراج المشاريع":"Include Projects").tap();
+  await button(page,ar?"صياغة حجز المختبرات":"Write about Lab booking").tap({timeout:3000});
+}
+test("AC-074 compose a factual sentence, remove the number, edit and save offline",async({page,context})=>{
+  await phrases(page);await context.setOffline(true);
+  await field(page,"العمل").fill("طوّرتُ خدمة حجز المواعيد");
+  await field(page,"الأداة").fill("ASP.NET Core");
+  await field(page,"الدور أو السياق").fill("ضمن فريق جامعي");
+  await field(page,"فعل النتيجة").fill("كتبتُ");
+  await field(page,"العدد الاختياري").fill("12");
+  await field(page,"النتيجة").fill("اختبارًا آليًا");
+  const sentence=field(page,"العبارة");
+  await expect(sentence).toHaveValue("طوّرتُ خدمة حجز المواعيد باستخدام ASP.NET Core ضمن فريق جامعي، وكتبتُ 12 اختبارًا آليًا");
+  await field(page,"العدد الاختياري").fill("");
+  await expect(sentence).toHaveValue("طوّرتُ خدمة حجز المواعيد باستخدام ASP.NET Core ضمن فريق جامعي، وكتبتُ اختبارًا آليًا");
+  await sentence.fill("طوّرتُ خدمة حجز المختبرات");
+  await button(page,"حفظ النسخة").tap();
+  await expect(page.locator(".cv-preview")).toContainText("طوّرتُ خدمة حجز المختبرات");
+  await open(page);await button(page,"معاينة Lab").tap();
+  await expect(page.locator(".cv-preview")).not.toContainText(/12|قيادة|تحسّن|%/);
+});
+
+test("AC-076 Arabic interface keeps both manual versions and never translates profile data",async({page,context})=>{
+  await phrases(page);
+  await field(page,"العبارة").fill("أنجزتُ المشروع");
+  const language=field(page,"لغة السيرة");
+  await language.selectOption("en",{timeout:2000});
+  await expect(field(page,"العبارة")).toHaveValue("");
+  await field(page,"العمل").fill("Built a booking service");
+  await field(page,"الأداة").fill("ASP.NET Core");
+  await expect(field(page,"العبارة")).toHaveValue("Built a booking service using ASP.NET Core");
+  await field(page,"العبارة").fill("Built the booking API");
+  await language.selectOption("ar");
+  await expect(field(page,"العبارة")).toHaveValue("أنجزتُ المشروع");
+  await language.selectOption("en");
+  await context.setOffline(true);
+  await button(page,"حفظ النسخة").tap();
+  const cv=page.locator(".cv-preview");
+  await expect(cv.locator("h4")).toHaveText("Projects");
+  await expect(cv).toContainText("حجز المختبرات");
+  await expect(cv).not.toContainText(/أنجزتُ|Skills|fluent|Lab booking/);
+  await open(page);await button(page,"معاينة Lab").tap();
+  await expect(cv.locator(".cv-statement")).toHaveText("Built the booking API");
+  await button(page,"تعديل النسخة").tap();
+  await language.selectOption("ar");await button(page,"حفظ النسخة").tap();
+  await expect(cv.locator(".cv-statement")).toHaveText("أنجزتُ المشروع");
+  await expect(cv.locator("h4")).toHaveText("المشاريع");
+});
+
+test("AC-074 isolation between entries, manual reset, cancel and retry",async({page})=>{
+  await open(page);await entry(page,"projects","A");await entry(page,"projects","B");
+  await create(page,"QA","work");await button(page,"إدراج المشاريع").tap();
+  await button(page,"صياغة A").tap();
+  await field(page,"العمل").fill("اختبرتُ النظام");
+  await field(page,"العدد الاختياري").fill("١٢");
+  await expect(field(page,"العبارة")).toHaveValue("اختبرتُ النظام");
+  await field(page,"النتيجة").fill("اختبارًا");
+  await field(page,"العبارة").fill("صياغة يدوية");
+  await expect(field(page,"العمل")).toBeDisabled();
+  await button(page,"إلغاء التعديل اليدوي والعودة إلى الحقول").tap();
+  await expect(field(page,"العبارة")).toHaveValue("اختبرتُ النظام، و١٢ اختبارًا");
+  await button(page,"صياغة A").tap();await button(page,"صياغة B").tap();
+  await expect(field(page,"العبارة")).toHaveValue("");
+  await field(page,"العمل").fill("حلّلتُ النتائج");
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+      IDBObjectStore.prototype.put=put;
+      const req=put.apply(this,args);this.transaction.abort();return req;
+    };
+  });
+  const save=button(page,"حفظ النسخة");
+  await save.tap();await expect(page.locator(".cv [role=alert]")).toBeVisible();
+  await expect(field(page,"العبارة")).toHaveValue("حلّلتُ النتائج");
+  await save.tap();await expect(page.locator(".cv-statement")).toHaveCount(2);
+  await button(page,"تعديل النسخة").tap();await button(page,"صياغة B").tap();
+  await field(page,"العبارة").fill("ملغاة");
+  await button(page,"إلغاء النسخة").tap();await button(page,"معاينة QA").tap();
+  await expect(page.locator(".cv-preview")).toContainText("حلّلتُ النتائج");
+  await expect(page.locator(".cv-preview")).not.toContainText("ملغاة");
+});
+for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
+  test.describe(locale+" "+colorScheme,()=>{
+    test.use({locale,colorScheme,reducedMotion:"reduce",deviceScaleFactor:1});
+    test("AC-076 phrase editor and preview accessibility",async({page},info)=>{
+      test.setTimeout(90000);
+      const ar=locale==="ar-SY";
+      await phrases(page,ar);
+      await field(page,ar?"العمل":"Work performed").fill(ar?"طوّرتُ خدمة حجز المواعيد":"Developed a booking service");
+      await field(page,ar?"الأداة":"Tool").fill("ASP.NET Core");
+      await field(page,ar?"الدور أو السياق":"Role or context").fill(ar?"ضمن فريق جامعي":"on a student team");
+      await field(page,ar?"فعل النتيجة":"Result verb").fill(ar?"كتبتُ":"wrote");
+      await field(page,ar?"العدد الاختياري":"Optional count").fill("12");
+      await field(page,ar?"النتيجة":"Result").fill(ar?"اختبارًا آليًا":"automated tests");
+      async function audit(selector:string,name:string){
+        const panel=page.locator(selector);
+        await panel.screenshot({path:info.outputPath(name+".png"),style:"nav{visibility:hidden}"});
+        expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+        const report=await new AxeBuilder({page}).include(selector).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+        expect(report.violations.map(v=>v.id)).toEqual([]);
+        for(const target of await panel.locator("button:enabled,input,textarea,select").all()){
+          await target.evaluate(el=>el.scrollIntoView({block:"center"}));
+          await target.tap({trial:true,timeout:12000});
+        }
+      }
+      await audit(".cv-phrase","editor");
+      await page.setViewportSize({width:320,height:740});
+      await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+      await audit(".cv-phrase","zoom");
+      await button(page,ar?"حفظ النسخة":"Save CV").focus();await page.keyboard.press("Enter");
+      await expect(page.locator(".cv-statement")).toContainText("12");
+      await audit(".cv-preview","large");
+      await page.evaluate(()=>document.documentElement.style.fontSize="100%");
+      await audit(".cv-preview","preview");
+    });
+  });
+}
+
+test("AC-076 warn before dropping excluded statements and preserve both on reselect",async({page})=>{
+  await open(page);await entry(page,"projects","A");await entry(page,"projects","B");
+  await create(page,"QA","work");await button(page,"إدراج المشاريع").tap();
+  await button(page,"صياغة A").tap();
+  await field(page,"العبارة").fill("تجربة");
+  await field(page,"لغة السيرة").selectOption("en");
+  await field(page,"العبارة").fill("Example");
+  const check=page.getByRole("checkbox",{name:"A",exact:true});
+  await check.uncheck();
+  await expect(page.locator(".cv [role=status]")).toContainText("باللغتين",{timeout:1800});
+  await check.check();await button(page,"صياغة A").tap();
+  await expect(field(page,"العبارة")).toHaveValue("Example");
+  await field(page,"لغة السيرة").selectOption("ar");
+  await expect(field(page,"العبارة")).toHaveValue("تجربة");
+  await expect(page.locator(".cv [role=status]")).toHaveCount(0);
+});

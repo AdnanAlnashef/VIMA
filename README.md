@@ -125,3 +125,4 @@ npm run build
 - [56 · ملف مهني اختياري يشمل الخبرات السابقة](docs/implementation/56-career.md)
 - [57 · نقل إنجاز إلى الملف المهني باختيار صاحبه](docs/implementation/57-career-add.md)
 - [58 · نسخ السيرة الذاتية](docs/implementation/58-cv-versions.md)
+- [59 · عبارات السيرة في لغتين](docs/implementation/59-cv-language.md)
