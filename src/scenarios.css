@@ -1,0 +1,5 @@
+.gap-options { margin-top:12px; min-width:0 }
+.scenarios { margin-top:12px; overflow-wrap:anywhere }
+.scenario-card { border:1px solid var(--line); border-radius:12px; padding:12px; margin-block:12px; min-width:0 }
+.scenario-result { margin-top:10px; border-inline-start:3px solid var(--accent); padding-inline-start:10px }
+.scenario-card input { width:100%; min-width:0; box-sizing:border-box }

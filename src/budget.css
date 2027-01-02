@@ -1,0 +1,9 @@
+.budget { min-width:0; margin-block:12px; overflow-wrap:anywhere }
+.budget summary { min-height:48px; padding-block:12px; font-weight:600; cursor:pointer; color:var(--accent) }
+.budget strong { color:var(--accent) }
+.budget form,.budget fieldset { min-width:0; margin:0; padding:0 }
+.budget .money p { margin-block:8px }
+.budget .primary { margin-top:14px }
+.budget button { max-width:100%; overflow-wrap:anywhere }
+.budget .payday { padding:10px; border:1px solid var(--line); border-radius:12px; margin-bottom:10px }
+.budget .payday button { margin-top:8px }
