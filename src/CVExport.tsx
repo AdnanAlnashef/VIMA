@@ -9,7 +9,7 @@ declare global {
   interface Window {VimaPdf?:{save:(name:string,data:string,id:string)=>void}}
 }
 
-async function save(file:File):Promise<Result>{
+export async function save(file:File):Promise<Result>{
   const bridge=window.VimaPdf;
   if(!bridge){
     const link=document.createElement("a");
