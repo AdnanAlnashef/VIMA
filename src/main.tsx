@@ -49,6 +49,7 @@ import { WeekStrip,durationLabel } from "./Weekly";
 import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
 import {GoalManager} from "./GoalManager";
 import {recover,interrupted} from "./restore";
+import {Welcome} from "./Welcome";
 import {Backup} from "./BackupPanel";
 import {SharePreview} from "./SharePreview";
 import {Award} from "./Award";
@@ -325,6 +326,7 @@ function App() {
           <button className="primary" onClick={refresh}>{text.retry}</button>
         </div>}
         {steps && <div hidden={!showForm} onChangeCapture={()=>{if(first)firstDraft.current=true;}}>
+          {first && <Welcome display={display}/>}
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
           <Editor startWallet={!wallet?()=>openWallet("goal"):undefined} walletGoal={wallet?()=>openWallet("goal"):undefined} appointments={allSteps??[]} lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
