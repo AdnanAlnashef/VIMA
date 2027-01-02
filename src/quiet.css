@@ -1,0 +1,6 @@
+.quiet-hours .planner { display:grid; gap:8px; grid-template-columns:minmax(0,1fr) }
+.quiet-hours [role=switch] { justify-content:space-between; padding-inline:0; font-size:1rem }
+.quiet-times { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:8px }
+.quiet-hours input { width:100%; min-height:48px; display:block; margin-top:4px; background:var(--wash); border:1px solid var(--line); padding:6px; border-radius:12px }
+.quiet-hours input:focus-visible { outline:3px solid var(--accent) }
+.quiet-hours .quiet-save { color:var(--paper); background:var(--accent); margin-top:4px }
