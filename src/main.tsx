@@ -4,6 +4,9 @@ import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
 import {Budget} from "./BudgetPanel";
 import {CostTotal,Equivalent} from "./ExchangeFields";
+import {WalletDialog,WalletSummary} from "./WalletDialog";
+import {readWallet} from "./steps";
+import type {Wallet} from "./wallet";
 import {latestFinance} from "./money";
 import {FundingSummary} from "./FundingFields";
 import {BookDates} from "./BookDatesPanel";
@@ -69,6 +72,8 @@ function App() {
   const { lang } = display;
   const text = copy[lang];
   const [active, setActive] = useState<Destination>("today");
+  const [wallet,setWallet]=useState<Wallet>();
+  const [walletPage,openWallet]=useState<"home"|"goal">();
   const [storedSteps, setAllSteps] = useState<Scheduled[]>();
   const [archived,setArchived]=useState<Scheduled[]>([]);
   function applyCatalog(rows:Scheduled[]){
@@ -100,7 +105,7 @@ function App() {
   const readingGoal=detail?.reading?(steps?.find(s=>s.id===detail.id)??detail):undefined;
   const totals=useMemo(()=>readingTotals(publicSteps(allSteps??[])),[allSteps]);
   const pin = steps?.find(row=>row.pinned);
-  const android=useAndroidAlerts(allSteps,lang,today,setAllSteps);
+  const android=useAndroidAlerts(allSteps,lang,today,setAllSteps,wallet,openWallet);
   const attempts=useMemo(()=>searchHistory(allSteps??[]),[allSteps]);
   const completion = useCompletion(allSteps, setAllSteps, heading, lang);
 
@@ -118,7 +123,7 @@ function App() {
 
   function refresh() {
     setUnavailable(false);
-    loadCatalog().then(applyCatalog, () => setUnavailable(true));
+    Promise.all([loadCatalog(),readWallet()]).then(([catalog,value])=>{applyCatalog(catalog);setWallet(value);}, () => setUnavailable(true));
   }
   useEffect(() => {
     refresh();
@@ -151,10 +156,14 @@ function App() {
     };
   }, []);
 
-  const first = active === "today" && allSteps?.length === 0 && !archived.length;
+  const first = active === "today" && allSteps?.length === 0 && !archived.length && !wallet;
   const showForm = first || creatingStep;
   useEffect(()=>{if(!first)firstDraft.current=false;},[first]);
+  // Async saves keep the navigation intent captured by the submitting editor.
+  const navigation=useRef(0);
+  const submittedFrom=navigation.current;
   function navigate(section: Destination) {
+    navigation.current++;
     completion.reset();
     setNotice(undefined);
     setBoardDates({});
@@ -190,6 +199,10 @@ function App() {
     setAllSteps(rows);
     const date = localDay();
     setNow(localMinute());
+    if(navigation.current!==submittedFrom){
+      if(step.isPrivate)channel.current?.postMessage("refresh");
+      return;
+    }
     navigate(step.weekly && !step.isPrivate?"calendar":step.date === date ? "today" : "board");
     if(step.weekly) setWeek(weekOf(nextSession(step,step.date).date));
     if(step.isPrivate) changed(rows,true);
@@ -276,6 +289,10 @@ function App() {
       <Wordmark />
       <PlanningYear today={today} lang={lang} steps={steps && [...steps,...publicSteps(archived)]} retry={unavailable ? refresh : undefined} />
       <div className="tools">
+        <button className="tune wallet-key" disabled={!allSteps || unavailable} aria-haspopup="dialog" aria-label={lang==="ar"?"المحفظة":"Wallet"} onClick={()=>openWallet("home")}>
+          <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 7L17 2V7M3 7H21V21H3ZM21 11H15V17H21"/><circle cx="18" cy="14" r=".6"/></svg>
+          <small>{lang==="ar"?"المحفظة":"Wallet"}</small>
+        </button>
         <button className="tune" aria-haspopup="dialog" aria-label={text.support} title={text.support}
           onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
         <Display display={display} />
@@ -284,6 +301,8 @@ function App() {
         completion.saved(row);setSaved(false);channel.current?.postMessage("reminder");
       }}/>}
     </header>
+    {walletPage && storedSteps && <WalletDialog key={wallet?.version??0} create={walletPage==="goal"} rows={storedSteps} today={today} lang={lang} wallet={wallet} close={()=>openWallet(undefined)}
+      stepsSaved={budgetSaved} saved={next=>{setWallet(next);if(wallet)openWallet("home");refresh();channel.current?.postMessage("finance");}}/>}
     {support && <SupportDialog display={display} initial={support} close={() => openSupport(undefined)} />}
     <main className={board && !showForm && visible.length ? "vision" : undefined}>
       {day ? <TodayCover plan={plan} pin={pin} steps={steps} heading={heading} lang={lang}
@@ -297,11 +316,12 @@ function App() {
         </div>}
         {steps && <div hidden={!showForm} onChangeCapture={()=>{if(first)firstDraft.current=true;}}>
           {first && display.values.address === "unset" && <FirstChoice display={display} open={openSupport} />}
-          <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
+          <Editor startWallet={!wallet?()=>openWallet("goal"):undefined} walletGoal={wallet?()=>openWallet("goal"):undefined} appointments={allSteps??[]} lang={lang} steps={steps ?? []} active={showForm} onSave={onSave} cancel={creatingStep ? () => setCreatingStep(false) : undefined}/>
           <p className="privacy">{text.privacy}</p>
         </div>}
         {steps && !showForm && <>
           {notice && <p className="saved" role="status"><Icon name="check"/>{privacy[lang][notice]}</p>}
+          {wallet && (day || board || active==="harvest") && <WalletSummary w={wallet} today={today} lang={lang} report={active==="harvest"} open={()=>openWallet("home")}/>}
           {(day || board) && publicFinance && budget(false)}
           {(day || board) && <CostTotal rows={steps} base={base} lang={lang}/>}
           {board && <PrivateShelf budgetSaved={budgetSaved} budget={budget(true)} financialSaved={financialSaved} editionSaved={editionSaved} now={now} lang={lang} steps={allSteps ?? []} changed={changed} update={setAllSteps}/>}
@@ -338,7 +358,7 @@ function App() {
           {active === "harvest" && <Review all={allSteps??[]} rows={steps} now={now} lang={lang} saved={completion.saved}/>}
           {active === "harvest" && visible.length > 0 && <Comparison steps={expanded} lang={lang}/>}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
-          {visible.length === 0 ? day ? null : <div className="empty">
+          {visible.length === 0 ? day || (wallet?.goals.length && (board || active==="harvest")) ? null : <div className="empty">
             <Icon name={active} /><p>{board && allSteps?.length ? privacy[lang].emptyBoard : empty[active]}</p>
             {active !== "harvest" && <button className="primary" onClick={add}>
               <Icon name="add" />{text.newGoal}</button>}
@@ -367,7 +387,7 @@ function App() {
     }}>
       {detail && (editingStep ? <>
         <h2 id="details-title">{text.edit}</h2>
-        <Editor appointments={allSteps??[]} lang={lang} steps={steps ?? []} initial={detail.university?detail:steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
+        <Editor walletGoal={wallet?()=>openWallet("goal"):undefined} appointments={allSteps??[]} lang={lang} steps={steps ?? []} initial={detail.university?detail:steps?.find(row=>row.id===detail.id) ?? detail} cancel={() => setEditingStep(false)} onSave={(updated,rows) => {
           if(updated.isPrivate) return changed(rows,true);
           // Close only after the list reflects the new date, so focus never returns to a removed row.
           if(updated.university){

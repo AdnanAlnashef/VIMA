@@ -29,6 +29,8 @@ function defaultStep(): Step {
 type Field = "goal" | "action" | "date" | "time";
 
 type Props = {
+  walletGoal?:()=>void;
+  startWallet?:()=>void;
   lang: Language;
   initial?: Scheduled;
   steps: Scheduled[];
@@ -56,7 +58,7 @@ function TemplateEditor(props:Props){
   </>;
 }
 
-function StepEditor({ lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {
+function StepEditor({ startWallet, walletGoal, lang, steps, appointments, initial, active = true, onSave, cancel }: Props) {
   const text = copy[lang];
   const [draft, setDraft] = useState<Step | undefined>(()=>initial?.finance?{...initial,finance:latestFinance(appointments)}:initial);
   const field = (name: string) => initial ? "edit-" + name : name;
@@ -206,8 +208,12 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
           onChange={e=>{setDraft({...values,jobSites:e.target.value.split("\n")});setError(undefined);}}/>
         {error==="jobSites" && <p role="alert">{lang==="ar"?"أدخل روابط HTTPS صالحة دون بيانات دخول.":"Enter valid HTTPS links without login details."}</p>}
       </div>}
+      {!initial && !values.jobSites && startWallet && <button type="button" className="dream-toggle" onClick={startWallet}>
+        {lang==="ar"?"إنشاء هدف من المحفظة":"Create goal in wallet"}
+      </button>}
       {!values.jobSites && !initial?.finance && <button type="button" className="dream-toggle money-toggle" aria-pressed={!!values.finance}
         onClick={()=>{
+          if(walletGoal){walletGoal();return;}
           setDraft({...values,funding:undefined,goalCurrency:undefined,finance:values.finance?undefined:latestFinance(appointments)??{income:"",currency:deviceCurrency(),variable:false,version:0}});
           setError(undefined);
         }}>{lang==="ar"?"هدف مالي":"Financial goal"}</button>}

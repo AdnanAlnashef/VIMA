@@ -1,3 +1,4 @@
+import type {Wallet} from "./wallet";
 import type {BudgetPlan} from "./budget";
 import {balanceKey,BalanceAllocated,FundingConflict,type Funding} from "./funding";
 import {latestFinance,FinanceConflict,type Finance} from './money';
@@ -103,7 +104,7 @@ function transact<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore
 // Every planner reads the same active snapshot, including writes that recheck
 // reservations in a transaction. The archive stays in the original database.
 function activeRequest(store:IDBObjectStore){
-  const read=store.getAll();
+  const read=store.getAll(IDBKeyRange.lowerBound(0));
   read.addEventListener("success",()=>{
     const rows:Scheduled[]=read.result;
     let active=0;
@@ -114,7 +115,7 @@ function activeRequest(store:IDBObjectStore){
 }
 
 export function loadCatalog():Promise<Scheduled[]>{
-  return transact("readonly",store=>store.getAll());
+  return transact("readonly",store=>store.getAll(IDBKeyRange.lowerBound(0)));
 }
 
 export function goalMembers(rows:Scheduled[],target:Scheduled){
@@ -129,7 +130,7 @@ export async function retireGoal(shown:Scheduled[],target:Scheduled,remove:boole
   const fingerprint=(rows:Scheduled[])=>JSON.stringify(rows.map(s=>s.university?{...s,action:s.university}:s),(_key,value)=>
     value instanceof ArrayBuffer?value.byteLength:value);
   return transact<Scheduled[]>("readwrite",store=>{
-    const read=store.getAll();
+    const read=store.getAll(IDBKeyRange.lowerBound(0));
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const current=rows.find(s=>s.id===target.id);
@@ -360,6 +361,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
   let conflict:BalanceAllocated|FundingConflict|FinanceConflict|DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
+    const wallet=store.get(-1);
     const read = activeRequest(store);
     read.onsuccess = () => {
       const steps: Scheduled[] = read.result;
@@ -374,6 +376,9 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
       if(previous && JSON.stringify(previous.jobSites)!==JSON.stringify(initial?.jobSites)){conflict=new OutcomeConflict();return;}
       if(JSON.stringify(previous?.funding)!==JSON.stringify(initial?.funding)){
         conflict=new FundingConflict();return;
+      }
+      if(wallet.result && (value.finance || value.goalCurrency || value.funding)){
+        conflict=new FinanceConflict();return;
       }
       if(value.finance){
         // Check all allocations, including hidden goals, in the same write transaction.
@@ -998,10 +1003,12 @@ export async function approveJobWeek(parent:Scheduled,path:WorkPath,title:string
   let conflict=false;
   const added:Scheduled[]=[];
   const rows=await transact("readwrite",store=>{
+    const wallet=parent.id===-1?store.get(-1):undefined;
     const read=activeRequest(store);
     read.onsuccess=()=>{
       const all:Scheduled[]=read.result;
-      const source=all.find(r=>r.id===parent.id);
+      const goal=(wallet?.result as Wallet|undefined)?.goals.find(g=>!g.done && g.support && g.support===parent.incomeGoal?.id);
+      const source=goal?{...parent,goal:goal.name,isPrivate:goal.private}:all.find(r=>r.id===parent.id);
       const link=source?.incomeGoal?.id;
       const now=localMinuteOf(new Date().toISOString());
       const until=datesFrom(now.slice(0,10),6);
@@ -1066,4 +1073,38 @@ export async function undoJobWeek(added:Scheduled[]){
   });
   if(!removed)throw new TimeTaken(rows as Scheduled[]);
   return rows as Scheduled[];
+}
+
+// Negative keys share the transaction boundary without joining the appointment sequence.
+export function readWallet():Promise<Wallet|undefined>{
+  return transact("readonly",store=>store.get(-1));
+}
+export function legacyBackup():Promise<{rows:Scheduled[]}|undefined>{
+  return transact("readonly",store=>store.get(-2));
+}
+export function financialRows(rows:Scheduled[]){
+  return rows.filter(s=>!s.archivedAt && (s.finance || s.goalCurrency));
+}
+export async function commitWallet(next:Wallet,shown:Scheduled[]){
+  const saved={...next,version:next.version+1};
+  await transact("readwrite",store=>{
+    const current=store.get(-1);
+    current.onsuccess=()=>{
+      if((current.result?.version??0)!==next.version)return store.transaction.abort();
+      if(current.result){store.put(saved);return;}
+      const read=activeRequest(store);
+      read.onsuccess=()=>{
+        const rows=financialRows(read.result);
+        if(JSON.stringify(rows)!==JSON.stringify(financialRows(shown)))return store.transaction.abort();
+        store.add({id:-2,rows});
+        for(const row of rows){
+          delete row.finance;delete row.goalCurrency;delete row.funding;
+          store.put(row);
+        }
+        store.add(saved);
+      };
+    };
+    return current;
+  });
+  return saved;
 }

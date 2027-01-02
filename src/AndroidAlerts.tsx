@@ -1,3 +1,5 @@
+import {payments,dueIncome,type Wallet} from "./wallet";
+import {monthAt} from "./income";
 import {advancePlan} from "./advance";
 import {durationLabel} from "./Weekly";
 import {QuietHours,readOptions,notificationPlan} from "./QuietHours";
@@ -22,7 +24,17 @@ declare global {
   }
 }
 
-function schedule(rows:Scheduled[],today:string,lang:Language){
+export function payAlerts(w:Wallet,today:string,lang:Language){
+  const months=Array.from({length:12},(_,i)=>monthAt(today.slice(0,7),i));
+  const pending=[...dueIncome(w,today).filter(p=>p.date<today),...months.flatMap(m=>payments(w,m).filter(p=>p.date>=today))];
+  const dates=new Set<string>();
+  for(const p of pending)if(!p.name)dates.add(w.defer[p.key] && w.defer[p.key]>p.date?w.defer[p.key]:p.date);
+  for(const date of Object.values(w.defer))if(date>=today && Object.entries(w.defer).some(([k,v])=>v===date && k.includes(":salary:") && !w.entries.some(e=>e.key===k)))dates.add(date);
+  return [...dates].filter(d=>d>=today).map(date=>({key:"wallet|"+date+"|09:00",alarm:false,advance:true,hidden:false,
+    title:lang==="ar"?"هل استلمت راتبك هذا الشهر؟":"Have you received your salary this month?",
+    body:lang==="ar"?"افتح المحفظة للمراجعة":"Open your wallet to review",at:Date.parse(date+"T09:00"),expires:Date.parse(datesFrom(date,1)+"T00:00")}));
+}
+function schedule(rows:Scheduled[],today:string,lang:Language,wallet?:Wallet){
   const counts=new Map<string,number>();
   const slots=rows.flatMap(row=>{
     const weeks=new Set<string>();
@@ -58,10 +70,10 @@ function schedule(rows:Scheduled[],today:string,lang:Language){
           ...(slot.reading?{book:action,minutes:slot.duration}:{})})}];
       });
   });
-  return {slots:[...slots,...rows.flatMap(row=>advancePlan(row,today,lang))],counts};
+  return {slots:[...slots,...(wallet?payAlerts(wallet,today,lang):[]),...rows.flatMap(row=>advancePlan(row,today,lang))],counts};
 }
 
-export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:string,update:(rows:Scheduled[])=>void){
+export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:string,update:(rows:Scheduled[])=>void,wallet?:Wallet,open?:(page:"home")=>void){
   const bridge=window.VimaAlerts;
   const [options,save]=useState(readOptions);
   const [summary,showSummary]=useState("");
@@ -87,7 +99,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
     fail(false);
     const events:Action[]=JSON.parse(bridge.events());
     if(!events.length){
-      if(status==="on" && !bridge.sync(JSON.stringify({ar,...notificationPlan(options,schedule(rows,today,lang),regular)}))){
+      if(status==="on" && !bridge.sync(JSON.stringify({ar,...notificationPlan(options,schedule(rows,today,lang,wallet),regular)}))){
         if(bridge.events()!=="[]")refresh(n=>n+1);
         else fail(true);
       }else acknowledge(options);
@@ -98,6 +110,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
       let fresh=await loadSteps();
       for(const event of events){
         const [id,date,time]=event.key.split("|");
+        if(id==="wallet" && event.type==="open")open?.("home");
         if(id==="summary" && event.type==="open")showSummary(event.token);
         const row=fresh.find(r=>r.id===Number(id));
         const slot=row && occurrence(row,date);
@@ -122,7 +135,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
       refresh(n=>n+1);
     }
     void consume().catch(()=>fail(true)).finally(()=>{running.current=false;});
-  },[bridge,rows,revision,ar,today,update,regular,options]);
+  },[bridge,rows,revision,ar,today,update,regular,options,wallet,open]);
   const panel=bridge && <div className="time-allocation android-alerts">
     <button className="availability-toggle" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>
       <Icon name="bell"/>{ar?"إشعارات أندرويد":"Android notifications"}<Icon name="down"/>
