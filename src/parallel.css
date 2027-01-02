@@ -1,0 +1,11 @@
+.compare-plans { margin-block:12px; min-width:0; overflow-wrap:anywhere }
+.compare-plans button { white-space:normal }
+.plan-comparison { border:1px solid var(--line); padding:12px; border-radius:14px; margin-top:10px }
+.compare-goal { margin-top:16px }
+.plan-comparison small { display:block; margin-block:6px }
+.plan-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap:8px }
+.plan-pair > div { border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0 }
+.plan-pair .parallel { border-inline-start:3px solid var(--accent) }
+.plan-comparison button { margin-block:5px }
+.plan-comparison input { width:100%; box-sizing:border-box }
+.plan-comparison .approved { border-inline-start:3px solid var(--accent); padding-inline:10px }
