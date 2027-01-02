@@ -1,0 +1,24 @@
+import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
+import {sharing} from "./sharing";
+for(const ar of [true,false])test("AC098 visible PDF pages only "+ar,async({page:p})=>{
+ await sharing(p,ar);
+ const panel=p.locator(".report-choice");
+ await panel.locator("summary").click();
+ await panel.getByLabel("Reading 12",{exact:true}).check();
+ await panel.locator("[data-extra=photo]").first().check();
+ await panel.getByRole("button",{name:/PDF/}).click({timeout:3000});
+ const img=panel.locator(".plan-page");
+ await expect(img).toHaveCount(1);
+ const bytes=Buffer.from((await img.getAttribute("src"))!.split(",")[1],"base64");
+ const pending=p.waitForEvent("download");
+ await panel.getByRole("button",{name:/PDF/}).click();
+ const pdf=await readFile(await (await pending).path());
+ expect(pdf.includes(bytes)).toBe(true);
+ const raw=pdf.toString("latin1");
+ expect(raw.match(/\/Type \/Page /g)).toHaveLength(1);
+ expect(raw).not.toMatch(/SecretNote|PRIVATE|MONEY|Training/);
+ expect(raw).toContain("/Lang ("+(ar?"ar":"en")+")");
+ await panel.getByLabel("Training",{exact:true}).check();
+ await expect(img).toHaveCount(0);
+});
