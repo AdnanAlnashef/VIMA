@@ -33,3 +33,11 @@
 .annual-confirm,.annual-rates { min-width:0; margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:14px }
 .annual-confirm input { display:block; min-width:0; width:100%; min-height:48px; color:var(--ink); background:var(--paper); border:1px solid var(--muted); border-radius:12px }
 .annual-rates small { color:var(--muted) }
+.goal-manager { color:var(--ink); overflow-wrap:anywhere; background:var(--paper) }
+.goal-manager .private-row span { min-width:0; text-align:start }
+.goal-manager small { display:block; font-size:.86rem }
+.goal-manager fieldset { min-width:0; padding:0; border:none }
+.goal-manager article { background:var(--wash); border-radius:14px }
+.goal-manager img { width:100%; height:auto; max-height:40dvh; object-fit:contain }
+.goal-manager h3 { margin-block:14px 6px }
+.goal-manager button[data-removing=true] { color:var(--danger); background:var(--paper); border:1px solid currentColor }

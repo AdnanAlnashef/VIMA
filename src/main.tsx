@@ -27,7 +27,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import "@fontsource-variable/readex-pro";
 import { Completion, Tally, useCompletion } from "./Completion";
 import { PrivateShelf, VisibilityAction, privacy } from "./Privacy";
-import { publicSteps, sameDream, loadSteps, localDay, type Scheduled } from "./steps";
+import { publicSteps, sameDream, loadCatalog, localDay, type Scheduled } from "./steps";
 import { copy, dayLabel } from "./labels";
 import { Offline } from "./Offline";
 import { GoalDemo } from "./GoalDemo";
@@ -41,6 +41,7 @@ import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { WeekStrip,durationLabel } from "./Weekly";
 import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
+import {GoalManager} from "./GoalManager";
 import {YearStory} from "./YearStory";
 import {Insights} from "./Insights";
 import { Review } from "./Review";
@@ -68,6 +69,11 @@ function App() {
   const text = copy[lang];
   const [active, setActive] = useState<Destination>("today");
   const [storedSteps, setAllSteps] = useState<Scheduled[]>();
+  const [archived,setArchived]=useState<Scheduled[]>([]);
+  function applyCatalog(rows:Scheduled[]){
+    setAllSteps(rows.filter(s=>!s.archivedAt));
+    setArchived(rows.filter(s=>s.archivedAt));
+  }
   const allSteps=useMemo(()=>storedSteps && universityLabels(storedSteps,lang),[storedSteps,lang]);
   const finance=latestFinance(allSteps??[]);
   const base=finance?.currency??"";
@@ -111,14 +117,14 @@ function App() {
 
   function refresh() {
     setUnavailable(false);
-    loadSteps().then(setAllSteps, () => setUnavailable(true));
+    loadCatalog().then(applyCatalog, () => setUnavailable(true));
   }
   useEffect(() => {
     refresh();
     function invalidate() {
       clearView();
       // Keep the add editor mounted while removing stale views and suggestions.
-      setAllSteps([]);
+      setAllSteps([]);setArchived([]);
       refresh();
     }
     const resume = (e:PageTransitionEvent)=>{if(e.persisted) invalidate();};
@@ -144,7 +150,7 @@ function App() {
     };
   }, []);
 
-  const first = active === "today" && allSteps?.length === 0;
+  const first = active === "today" && allSteps?.length === 0 && !archived.length;
   const showForm = first || creatingStep;
   useEffect(()=>{if(!first)firstDraft.current=false;},[first]);
   function navigate(section: Destination) {
@@ -267,7 +273,7 @@ function App() {
   return <>
     <header>
       <Wordmark />
-      <PlanningYear today={today} lang={lang} steps={steps} retry={unavailable ? refresh : undefined} />
+      <PlanningYear today={today} lang={lang} steps={steps && [...steps,...publicSteps(archived)]} retry={unavailable ? refresh : undefined} />
       <div className="tools">
         <button className="tune" aria-haspopup="dialog" aria-label={text.support} title={text.support}
           onClick={() => openSupport(display.values.address)}><Icon name="support" /></button>
@@ -326,7 +332,7 @@ function App() {
           {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}
             move={delta=>setWeek(delta?datesFrom(week,delta):undefined)}/>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? expanded : visible} />}
-          {active==="harvest" && <YearStory saved={completion.saved} rows={allSteps??[]} lang={lang} now={now}/>}
+          {active==="harvest" && <YearStory saved={completion.saved} rows={[...(allSteps??[]),...archived]} lang={lang} now={now}/>}
           {active==="harvest" && !!steps.length && <Insights tone={display.values.tone} all={allSteps??[]} update={items=>{setAllSteps(items);channel.current?.postMessage("refresh");}} saved={completion.saved} rows={steps} now={now} lang={lang}/>}
           {active === "harvest" && <Review all={allSteps??[]} rows={steps} now={now} lang={lang} saved={completion.saved}/>}
           {active === "harvest" && visible.length > 0 && <Comparison steps={expanded} lang={lang}/>}
@@ -343,6 +349,9 @@ function App() {
                 {card(step)}
               </div>)}
           </div>}
+          {board && !!(storedSteps?.length || archived.length) && <GoalManager lang={lang} rows={[...(storedSteps??[]),...archived].sort((a,b)=>a.id-b.id)} changed={rows=>{
+            clearView();applyCatalog(rows);channel.current?.postMessage("refresh");
+          }}/>}
           {board && <Career lang={lang}/>}
         </>}
       </div>

@@ -41,6 +41,7 @@ export function ConfirmSession({slot,lang,saved}:{slot:Scheduled;lang:Language;s
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   if(!unanswered(slot))return null;
+  if(slot.archivedAt)return <small>{ar?"جلسة مؤرشفة":"Archived session"}</small>;
   async function mark(done:boolean){
     if(busy)return;
     const date=new Date(stamp);

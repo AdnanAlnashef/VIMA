@@ -51,6 +51,8 @@ type TimingData={application?:{waiting:boolean;revision:string};jobResult?:{coun
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
+  archivedAt?:string;
+  archivedWith?:number;
   traits?:{action:string;name:string}[];
   studyEffects?:Record<string,StudyEffect>;
   studySettings?:{margin:number;daily:boolean};
@@ -96,8 +98,70 @@ function transact<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore
   });
 }
 
+// Every planner reads the same active snapshot, including writes that recheck
+// reservations in a transaction. The archive stays in the original database.
+function activeRequest(store:IDBObjectStore){
+  const read=store.getAll();
+  read.addEventListener("success",()=>{
+    const rows:Scheduled[]=read.result;
+    let active=0;
+    for(const row of rows)if(!row.archivedAt)rows[active++]=row;
+    rows.length=active;
+  });
+  return read;
+}
+
+export function loadCatalog():Promise<Scheduled[]>{
+  return transact("readonly",store=>store.getAll());
+}
+
+export function goalMembers(rows:Scheduled[],target:Scheduled){
+  return rows.filter(s=>s.id===target.id || (
+    !!s.isPrivate===!!target.isPrivate && s.archivedAt===target.archivedAt && (!s.archivedAt || s.archivedWith===target.id) &&
+    (s.studyFor===target.id || (!!target.incomeGoal && s.jobWeek?.link===target.incomeGoal.id))
+  ));
+}
+
+// The preview and the final write must refer to the same goals and memories.
+export async function retireGoal(shown:Scheduled[],target:Scheduled,remove:boolean){
+  const fingerprint=(rows:Scheduled[])=>JSON.stringify(rows.map(s=>s.university?{...s,action:s.university}:s),(_key,value)=>
+    value instanceof ArrayBuffer?value.byteLength:value);
+  return transact<Scheduled[]>("readwrite",store=>{
+    const read=store.getAll();
+    read.onsuccess=()=>{
+      const rows:Scheduled[]=read.result;
+      const current=rows.find(s=>s.id===target.id);
+      if(!current || (!remove && current.archivedAt))return store.transaction.abort();
+      const members=goalMembers(rows,current);
+      if(fingerprint(members)!==fingerprint(shown))return store.transaction.abort();
+      const ids=new Set(members.map(s=>s.id));
+      const archivedAt=localMinuteOf(new Date().toISOString());
+      const finance=latestFinance(rows.filter(s=>!s.archivedAt));
+      const remaining=rows.find(s=>!s.archivedAt && s.finance && !ids.has(s.id));
+      // Shared budget settings must outlive the particular goal that held the latest version.
+      if(finance && remaining && members.some(s=>s.finance===finance)){
+        remaining.finance=finance;
+        store.put(remaining);
+      }
+      for(const row of members){
+        if(remove)store.delete(row.id);
+        else {
+          row.archivedAt=archivedAt;
+          row.archivedWith=current.id;
+          row.reminders=undefined;
+          row.alarms=undefined;
+          row.pinned=false;
+          store.put(row);
+        }
+      }
+      if(remove)for(let i=rows.length-1;i>=0;i--)if(ids.has(rows[i].id))rows.splice(i,1);
+    };
+    return read;
+  });
+}
+
 export function loadSteps(): Promise<Scheduled[]> {
-  return transact("readonly", store => store.getAll());
+  return transact("readonly", store => activeRequest(store));
 }
 
 // Read and patch in one transaction so another window's newer fields survive.
@@ -107,7 +171,7 @@ async function updateStep(id: number, patch: (current: Scheduled) => Scheduled) 
   await transact("readwrite", store => {
     const read = store.get(id);
     read.onsuccess = () => {
-      if (!read.result) return store.transaction.abort();
+      if (!read.result || read.result.archivedAt) return store.transaction.abort();
       try { updated = patch(read.result); }
       catch (error) { conflict = error; return; }
       store.put(updated);
@@ -223,7 +287,7 @@ export function sameDream(a: Scheduled, b: Scheduled) {
 // Every member carries the preference so moving one goal cannot move the whole pin.
 export async function pinDream(target:Scheduled, pinned:boolean):Promise<Scheduled[]> {
   return transact("readwrite", store=>{
-    const read = store.getAll();
+    const read = activeRequest(store);
     read.onsuccess = ()=>{
       const rows:Scheduled[] = read.result;
       const current = rows.find(row=>row.id===target.id);
@@ -245,7 +309,7 @@ export async function pinDream(target:Scheduled, pinned:boolean):Promise<Schedul
 // Membership and visibility are checked inside the same transaction as the write.
 export async function changeVisibility(selected: Scheduled[], hide: boolean) {
   const request = await transact("readwrite", store => {
-    const read = store.getAll();
+    const read = activeRequest(store);
     read.onsuccess = () => {
       const current: Scheduled[] = read.result;
       const members = current.filter(step => sameDream(step, selected[0]));
@@ -294,7 +358,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
   let conflict:BalanceAllocated|FundingConflict|FinanceConflict|DuplicateAppointment|TimeTaken|AppointmentConflict|MeasureChanged|WeeklyConflict|OutcomeConflict|undefined;
   let saved: Scheduled | undefined;
   const rows = await transact("readwrite", store => {
-    const read = store.getAll();
+    const read = activeRequest(store);
     read.onsuccess = () => {
       const steps: Scheduled[] = read.result;
       const previous = steps.find(row=>row.id === existingId);
@@ -494,7 +558,7 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
 // Validate both displayed occurrences and the opening in the same write transaction.
 export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:string,review=false){
   return transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const now=localMinuteOf(new Date().toISOString());
@@ -526,7 +590,7 @@ export async function resolveClash(pair:Scheduled[],step:Scheduled,target?:strin
 export async function approvePlan(preview:Preview|StudyPreview){
   let changed=false;
   const rows=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       try{
         const rows:Scheduled[]=read.result;
@@ -580,7 +644,7 @@ export async function approvePlan(preview:Preview|StudyPreview){
 export async function saveBreak(preview:BreakPreview,paused:string[]){
   let failure:unknown;
   const rows=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       try{
         const rows:Scheduled[]=read.result;
@@ -605,7 +669,7 @@ function duplicateGoal(linked:LinkedGoal[],goal:LinkedGoal){
 export async function linkGoal(parent:Scheduled,goal:LinkedGoal){
   let failure:unknown;
   const result=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const row=rows.find(r=>r.id===parent.id);
@@ -670,7 +734,7 @@ export function changeReminder(shown:Scheduled,mode:"later"|"dismiss"|"undo",pre
 export async function approveRevision(preview:Revision){
   let stale=false;
   const rows=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       try{
         const instant=new Date().toISOString();
@@ -762,7 +826,7 @@ export async function acceptReadingRecovery(draft:ReadingRecovery){
   let updated:Scheduled|undefined;
   let conflict=false;
   await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const now=localMinuteOf(new Date().toISOString());
@@ -810,7 +874,7 @@ export async function saveLanguageResult(shown:Scheduled,target?:Scheduled,words
   let updated:Scheduled|undefined;
   let conflict=false;
   await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const row=rows.find(r=>r.id===shown.id);
@@ -842,7 +906,7 @@ export async function saveLanguageResult(shown:Scheduled,target?:Scheduled,words
 export async function saveBudget(shown:Finance,plan:BudgetPlan,valid?:(rows:Scheduled[])=>boolean){
   let saved=false;
   const rows=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const current=latestFinance(rows);
@@ -868,7 +932,7 @@ export type IncomeGoal={
 export async function changeIncomeGoal(parent:Scheduled,decide:(rows:Scheduled[])=>IncomeGoal|undefined){
   let failure:unknown;
   const result=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const rows:Scheduled[]=read.result;
       const row=rows.find(r=>r.id===parent.id);
@@ -919,7 +983,7 @@ export async function approveJobWeek(parent:Scheduled,path:WorkPath,title:string
   let conflict=false;
   const added:Scheduled[]=[];
   const rows=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const all:Scheduled[]=read.result;
       const source=all.find(r=>r.id===parent.id);
@@ -970,7 +1034,7 @@ export async function approveJobWeek(parent:Scheduled,path:WorkPath,title:string
 export async function undoJobWeek(added:Scheduled[]){
   let removed=false;
   const rows=await transact("readwrite",store=>{
-    const read=store.getAll();
+    const read=activeRequest(store);
     read.onsuccess=()=>{
       const all:Scheduled[]=read.result;
       const now=localMinuteOf(new Date().toISOString());

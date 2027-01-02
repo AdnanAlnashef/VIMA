@@ -280,3 +280,113 @@ test("AC74 overlapping periods count weekly sessions once and protect private ou
   await page.locator(".annual").getByText("Detailed report").tap();
   await expect(page.locator(".annual")).toContainText("Recorded minutes 50");
 });
+
+test("AC75",async({page})=>{
+  await page.addInitScript(()=>Object.assign(window,{VimaAlerts:{
+    status:()=>"on",exact:()=>true,hasStartupSettings:()=>false,events:()=>"[]",
+    sync:(payload:string)=>{localStorage.setItem("alertPlan",payload);return true;}
+  }}));
+  await harvest(page,[{...base,date:"2026-12-30",weekly:{days:[3,4],minutes:"30",exceptions:{}},
+    records:{"2026-12-30":{time:"10:00",duration:30,completedAt:"2026-12-30T07:00:00Z",memory:{note:"First chapter",revision:1}}}},
+    {...base,goal:"Other",action:"Run",date:"2027-01-03"}],true);
+  const plan=()=>page.evaluate(()=>localStorage.getItem("alertPlan"));
+  await expect.poll(plan).toContain("Library");
+  await expect(page.locator(".reminder-trigger")).toBeVisible();
+  await page.getByRole("button",{name:"My board",exact:true}).tap();
+  const manage=page.getByText("Manage goals and archive",{exact:true});
+  await manage.tap({timeout:3000});
+  const dialog=page.locator(".goal-manager");
+  await dialog.getByText("Library",{exact:true}).tap();
+  await dialog.getByText("Delete permanently",{exact:true}).tap();
+  await expect(dialog).toContainText("Exports and older backups");
+  await dialog.getByText("Cancel",{exact:true}).tap();
+  await expect(dialog).toContainText("First chapter");
+  await dialog.getByText("Archive goal",{exact:true}).tap();
+  await dialog.getByText("Confirm archive",{exact:true}).tap();
+  await expect.poll(plan).not.toContain("Library");
+  await expect(page.locator(".reminder-trigger")).toHaveCount(0);
+  await expect.poll(plan).toContain("Other");
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.getByRole("button",{name:"Today",exact:true}).tap();
+  await expect(page.getByText("Library",{exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:"My board",exact:true}).tap();
+  await manage.tap();
+  await dialog.getByText("Library",{exact:true}).tap();
+  await expect(dialog).toContainText("First chapter");
+  await dialog.getByText("Delete permanently",{exact:true}).tap();
+  await dialog.getByText("Confirm permanent deletion",{exact:true}).tap();
+  await expect(dialog.getByText("Library",{exact:true})).toHaveCount(0);
+  await expect(dialog).toContainText("Other");
+});
+
+test("AC75 prevents a stale deletion and preserves the newer note",async({page})=>{
+  await harvest(page,[{...base,...done,memory:{note:"Original",revision:1}}],true);
+  await page.getByRole("button",{name:"My board",exact:true}).tap();
+  await page.getByText("Manage goals and archive",{exact:true}).tap();
+  const dialog=page.locator(".goal-manager");
+  await dialog.getByText("Library",{exact:true}).tap();
+  await dialog.getByText("Delete permanently",{exact:true}).tap();
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+    const db=indexedDB.open("vima");
+    db.onsuccess=()=>{
+      const tx=db.result.transaction("steps","readwrite");
+      const store=tx.objectStore("steps");
+      const read=store.get(1);
+      read.onsuccess=()=>store.put({...read.result,memory:{note:"Newer",revision:2}});
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(tx.error);
+    };
+  }));
+  await dialog.getByText("Confirm permanent deletion",{exact:true}).tap();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button",{name:"My board",exact:true}).tap();
+  await page.getByText("Manage goals and archive",{exact:true}).tap();
+  await dialog.getByText("Library",{exact:true}).tap();
+  await expect(dialog).toContainText("Newer");
+});
+
+test("AC75 private archive stays protected and its memory survives in the private year",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("vima.year",JSON.stringify({mode:"custom",start:"2026-01-01",end:"2026-12-31"})));
+  await harvest(page,[base,{...base,...done,isPrivate:true,goal:"سري",memory:{note:"ذكرى خاصة",revision:1}}]);
+  await page.getByRole("button",{name:"لوحتي",exact:true}).tap();
+  await page.getByText("إدارة الأهداف والأرشيف").tap();
+  const dialog=page.locator(".goal-manager");
+  await expect(dialog).not.toContainText("سري");
+  await dialog.getByText("فتح الأهداف الخاصة").tap();
+  await dialog.getByText("سري",{exact:true}).tap();
+  await dialog.getByText("أرشفة الهدف").tap();
+  const result=await new AxeBuilder({page}).include(".goal-manager").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+  expect(result.violations).toEqual([]);
+  await page.setViewportSize({width:320,height:640});
+  await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await dialog.getByText("تأكيد الأرشفة").tap();
+  await expect(dialog.getByRole("status")).toBeVisible();
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("ذكرى خاصة");
+  await page.getByRole("button",{name:"الحصاد",exact:true}).tap();
+  await page.getByText("عامك في VIMA").tap();
+  await expect(page.locator(".annual")).toContainText("ذكرى خاصة");
+});
+
+test("AC75 archiving the last goal stops active scheduling without losing the archive",async({page})=>{
+  await harvest(page,[{...base,date:"2026-12-31"}],true);
+  await page.getByRole("button",{name:"My board",exact:true}).tap();
+  const open=page.getByText("Manage goals and archive",{exact:true});
+  await open.tap();
+  const dialog=page.locator(".goal-manager");
+  await dialog.getByText("Library",{exact:true}).tap();
+  await dialog.getByText("Archive goal",{exact:true}).tap();
+  await dialog.getByText("Confirm archive",{exact:true}).tap();
+  await expect(dialog.getByRole("status")).toContainText("Goal archived");
+  await page.reload();
+  await expect(page.locator(".reminder-trigger")).toHaveCount(0);
+  await page.getByRole("button",{name:"Calendar",exact:true}).tap();
+  await expect(page.getByText("Library",{exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:"My board",exact:true}).tap();
+  await open.tap();
+  await expect(dialog.getByText("Library",{exact:true})).toBeVisible();
+});

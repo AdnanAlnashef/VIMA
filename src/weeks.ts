@@ -101,14 +101,15 @@ export function dueSteps(rows:Scheduled[],now:string,includeBreaks=false){
   const today=now.slice(0,10);
   const due:Scheduled[]=[];
   for(const row of rows){
+    const cutoff=row.archivedAt && row.archivedAt<now?row.archivedAt:now;
     if(!row.weekly){
-      if(row.date+"T"+row.time<=now) due.push(row);
+      if(row.date+"T"+row.time<=cutoff) due.push(row);
       continue;
     }
     const weeks=new Set(Object.keys(row.records??{}).filter(d=>d<=today).map(weekOf));
-    for(let week=weekOf(row.date);week<=today;week=datesFrom(week,7)) weeks.add(week);
+    for(let week=weekOf(row.date);week<=cutoff.slice(0,10);week=datesFrom(week,7)) weeks.add(week);
     for(const week of weeks){
-      for(const slot of sessions(row,week)) if(slot.date+"T"+slot.time<=now) due.push(slot);
+      for(const slot of sessions(row,week)) if(slot.date+"T"+slot.time<=cutoff) due.push(slot);
     }
   }
   return due.filter(s=>includeBreaks || !s.planned || !s.skippedAt).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
