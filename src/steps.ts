@@ -1,4 +1,4 @@
-import type {Wallet} from "./wallet";
+import type {Goal,Wallet} from "./wallet";
 import type {BudgetPlan} from "./budget";
 import {balanceKey,BalanceAllocated,FundingConflict,type Funding} from "./funding";
 import {latestFinance,FinanceConflict,type Finance} from './money';
@@ -54,6 +54,7 @@ type TimingData={application?:{waiting:boolean;revision:string};jobResult?:{coun
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
+  years?:Record<string,Transition>;
   archivedAt?:string;
   archivedWith?:number;
   traits?:{action:string;name:string}[];
@@ -126,7 +127,7 @@ export function goalMembers(rows:Scheduled[],target:Scheduled){
 }
 
 // The preview and the final write must refer to the same goals and memories.
-export async function retireGoal(shown:Scheduled[],target:Scheduled,remove:boolean){
+export async function retireGoal(shown:Scheduled[],target:Scheduled,remove:boolean,annual?:{period:string;decision:Transition}){
   const fingerprint=(rows:Scheduled[])=>JSON.stringify(rows.map(s=>s.university?{...s,action:s.university}:s),(_key,value)=>
     value instanceof ArrayBuffer?value.byteLength:value);
   return transact<Scheduled[]>("readwrite",store=>{
@@ -149,6 +150,7 @@ export async function retireGoal(shown:Scheduled[],target:Scheduled,remove:boole
       for(const row of members){
         if(remove)store.delete(row.id);
         else {
+          if(annual && row.id===current.id)row.years={...row.years,[annual.period]:annual.decision};
           row.archivedAt=archivedAt;
           row.archivedWith=current.id;
           row.reminders=undefined;
@@ -497,7 +499,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         delete alarms[previous.date];
         alarms[value.date]=selected;
       }
-      const data = {...value, alarms, application:previous?.application, jobResult:previous?.jobResult, reminders:previous?.reminders, supporting:previous?.supporting, incomeGoal:previous?.incomeGoal, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
+      const data = {...value, years:previous?.years, alarms, application:previous?.application, jobResult:previous?.jobResult, reminders:previous?.reminders, supporting:previous?.supporting, incomeGoal:previous?.incomeGoal, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
       if (previous) {
         if(previous.university && (previous.date!==value.date || previous.time!==value.time)){
@@ -1085,13 +1087,30 @@ export function legacyBackup():Promise<{rows:Scheduled[]}|undefined>{
 export function financialRows(rows:Scheduled[]){
   return rows.filter(s=>!s.archivedAt && (s.finance || s.goalCurrency));
 }
-export async function commitWallet(next:Wallet,shown:Scheduled[]){
+export async function commitWallet(next:Wallet,shown:Scheduled[],retired?:Goal){
   const saved={...next,version:next.version+1};
   await transact("readwrite",store=>{
     const current=store.get(-1);
     current.onsuccess=()=>{
       if((current.result?.version??0)!==next.version)return store.transaction.abort();
-      if(current.result){store.put(saved);return;}
+      if(current.result){
+        store.put(saved);
+        if(retired){
+          const read=activeRequest(store);
+          read.onsuccess=()=>{
+            const rows:Scheduled[]=read.result;
+            const linked=(all:Scheduled[])=>all.filter(s=>!s.archivedAt &&
+              (s.id===retired.legacy || (retired.support && s.jobWeek?.link===retired.support)));
+            const targets=linked(rows);
+            if(JSON.stringify(targets)!==JSON.stringify(linked(shown)))return store.transaction.abort();
+            for(const target of targets)for(const row of goalMembers(rows,target)){
+              store.put({...row,archivedAt:localMinuteOf(new Date().toISOString()),archivedWith:target.id,
+                pinned:false,reminders:undefined,alarms:undefined});
+            }
+          };
+        }
+        return;
+      }
       const read=activeRequest(store);
       read.onsuccess=()=>{
         const rows=financialRows(read.result);
@@ -1107,4 +1126,31 @@ export async function commitWallet(next:Wallet,shown:Scheduled[]){
     return current;
   });
   return saved;
+}
+
+export type Transition={choice:"keep"|"edit"|"archive";day:string;before:string;title:string};
+export async function applyAnnualChoice(item:Scheduled|Goal,rows:Scheduled[],wallet:Wallet|undefined,period:string,decision:Transition){
+  if("goal" in item){
+    if(decision.choice==="archive"){
+      await retireGoal(goalMembers(rows,item),item,false,{period,decision});
+      return;
+    }
+    await updateStep(item.id,current=>{
+      if(current.goal!==item.goal || current.isPrivate!==item.isPrivate || current.achievedAt || current.years?.[period])throw new EvidenceChanged();
+      return {...current,goal:decision.title,years:{...current.years,[period]:decision}};
+    });
+    return;
+  }
+  if(!wallet || item.done || item.years?.[period])throw new EvidenceChanged();
+  const next=structuredClone(wallet);
+  const g=next.goals.find(g=>g.id===item.id);
+  if(!g)throw new EvidenceChanged();
+  g.years={...g.years,[period]:decision};
+  g.name=decision.title;
+  if(decision.choice==="archive"){
+    if(g.locked)throw new EvidenceChanged();
+    next.archive=[...next.archive??[],g];
+    next.goals=next.goals.filter(x=>x.id!==g.id);
+  }
+  await commitWallet(next,rows,decision.choice==="archive"?g:undefined);
 }

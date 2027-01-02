@@ -2,10 +2,10 @@ import {amount,scaled,latestFinance} from "./money";
 import {payday,type BudgetPlan} from "./budget";
 import {projection,monthAt,sourceKey} from "./income";
 import {rateText,exchangeError} from "./exchange";
-import type {Scheduled} from "./steps";
+import type {Scheduled,Transition} from "./steps";
 
 export type Goal={id:string;name:string;currency:string;cost:string;deadline?:string;locked:bigint;weight:number;
-  support?:string;photo?:ArrayBuffer;note?:string;private?:boolean;done?:string;legacy?:number;tasks:{name:string;done:boolean}[]};
+  years?:Record<string,Transition>;support?:string;photo?:ArrayBuffer;note?:string;private?:boolean;done?:string;legacy?:number;tasks:{name:string;done:boolean}[]};
 type Account={id:string;name:string;currency:string};
 type Kind="opening"|"deposit"|"income"|"expenses"|"commitments"|"withdraw"|"purchase"|"settle"|"debt"|"installment";
 type Details={key?:string;note?:string;goal?:string;debt?:string;adjusted?:bigint};
@@ -13,7 +13,7 @@ type Entry=Details & {id:string;account:string;date:string;at:number;kind:Kind;d
 export type Debt={id:string;name:string;principal:string;payment:string;first:string;goal?:string};
 export type Wallet={id:-1;version:number;base:string;accounts:Account[];rates:Record<string,{rate:string;date:string}>;
   changes?:{date:string;at:number;title:string;before:bigint;after:bigint}[];
-  entries:Entry[];goals:Goal[];debts:Debt[];mode:"priority"|"parallel"|"date";income:string;plan:BudgetPlan;
+  archive?:Goal[];entries:Entry[];goals:Goal[];debts:Debt[];mode:"priority"|"parallel"|"date";income:string;plan:BudgetPlan;
   start:string;defer:Record<string,string>;mask:boolean;protected:bigint;included:string[];past?:Record<string,{name:string;date:string;key:string;amount:bigint}[]>};
 const uid=()=>crypto.randomUUID();
 const max=(a:bigint,b=0n)=>a>b?a:b;

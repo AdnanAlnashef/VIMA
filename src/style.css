@@ -345,3 +345,10 @@ button.tune:hover,button.tune:focus-visible { background: var(--wash) }
 @media (pointer:fine) {
   .field.numeric-date input:is([type=date],[type=datetime-local]):focus-visible { opacity:1; background:var(--paper); color:var(--ink); border-radius:12px }
 }
+
+.rollover fieldset { min-width:0; padding:10px; border:1px solid var(--line); border-radius:14px; margin-block:14px }
+.rollover legend { font-weight:600; max-width:100%; overflow-wrap:anywhere }
+.rollover button,.rollover input { background:var(--wash); color:var(--accent); min-height:48px; padding:8px; border-radius:12px; margin:4px }
+.rollover input { width:95%; display:block }
+.rollover summary { padding:12px; color:var(--accent); cursor:pointer }
+.rollover button:disabled { cursor:default }

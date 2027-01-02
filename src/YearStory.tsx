@@ -1,3 +1,5 @@
+import {Rollover} from "./Rollover";
+import type {Wallet} from "./wallet";
 import {useEffect,useRef,useState} from "react";
 import {completedIn,duration,performed} from "./periodFacts";
 import {AnnualRates,ConfirmSession} from "./AnnualReview";
@@ -8,7 +10,7 @@ import {DreamPhoto} from "./PhotoPicker";
 import {numericDate,numericStamp,locales,type Language} from "./labels";
 
 type Props={saved:(s:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
-export function YearStory({saved,rows,now,lang}:Props){
+export function YearStory({saved,rows,now,lang,wallet,refreshGoals}:Props&{wallet?:Wallet;refreshGoals:()=>void}){
   const [period,change]=useState(readYear);
   const [open,setOpen]=useState(false);
   const [textOnly,setText]=useState(false);
@@ -43,7 +45,8 @@ export function YearStory({saved,rows,now,lang}:Props){
       <button className="privacy-control" aria-pressed={textOnly} onClick={()=>setText(!textOnly)}>
         {ar?"النص فقط":"Text only"} {textOnly?"✓":""}
       </button>
-      <Timeline saved={saved} rows={rows} now={now} lang={lang} start={start} end={end} textOnly={textOnly}/>
+      <Timeline saved={saved} rows={rows.map(s=>s.years?.[end]?{...s,goal:s.years[end].before}:s)} now={now} lang={lang} start={start} end={end} textOnly={textOnly}/>
+      <Rollover rows={rows} wallet={wallet} today={now.slice(0,10)} period={end} lang={lang} refresh={refreshGoals}/>
     </dialog>}
   </>;
 }
