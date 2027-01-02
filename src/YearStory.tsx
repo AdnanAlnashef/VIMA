@@ -1,12 +1,13 @@
 import {useEffect,useRef,useState} from "react";
+import {AnnualRates,ConfirmSession} from "./AnnualReview";
 import {readYear} from "./PlanningYear";
 import {localMinuteOf,type Scheduled} from "./steps";
 import {dueSteps,stepKey} from "./weeks";
 import {DreamPhoto} from "./PhotoPicker";
 import {locales,type Language} from "./labels";
 
-type Props={rows:Scheduled[];now:string;lang:Language};
-export function YearStory({rows,now,lang}:Props){
+type Props={saved:(s:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
+export function YearStory({saved,rows,now,lang}:Props){
   const [period,change]=useState(readYear);
   const [open,setOpen]=useState(false);
   const [textOnly,setText]=useState(false);
@@ -41,12 +42,12 @@ export function YearStory({rows,now,lang}:Props){
       <button className="privacy-control" aria-pressed={textOnly} onClick={()=>setText(!textOnly)}>
         {ar?"النص فقط":"Text only"} {textOnly?"✓":""}
       </button>
-      <Timeline rows={rows} now={now} lang={lang} start={start} end={end} textOnly={textOnly}/>
+      <Timeline saved={saved} rows={rows} now={now} lang={lang} start={start} end={end} textOnly={textOnly}/>
     </dialog>}
   </>;
 }
 
-function Timeline({rows,now,lang,start,end,textOnly}:Props&{start:string;end:string;textOnly:boolean}){
+function Timeline({saved,rows,now,lang,start,end,textOnly}:Props&{start:string;end:string;textOnly:boolean}){
   const ar=lang==="ar";
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const within=(day:string)=>day>=start && day<=end;
@@ -92,9 +93,11 @@ function Timeline({rows,now,lang,start,end,textOnly}:Props&{start:string;end:str
       <summary>{ar?"التقرير التفصيلي":"Detailed report"}</summary>
       <strong>{ar?"التنفيذ الفعلي خلال الفترة ":"Executed during the period "}{n(done.length)}</strong>
       <p>{ar?"بحسب الموعد · المنجز من المستحق ":"By schedule · completed / due "}{n(due.filter(s=>s.completedAt).length)} / {n(due.length)}</p>
+      <AnnualRates due={due} start={start} end={end} lang={lang}/>
       {due.map(s=><div key={stepKey(s)} className="review-item">
         <bdi>{s.goal} · {s.action}</bdi> <bdi>{s.date} {s.time}</bdi>
         <div>{s.completedAt?(ar?"نُفّذت ":"Executed ")+actual(s):s.skippedAt?(ar?"لم تُنفّذ":"Missed"):(ar?"غير مؤكدة":"Unconfirmed")}</div>
+        <ConfirmSession slot={s} lang={lang} saved={saved}/>
       </div>)}
     </details>
   </>;

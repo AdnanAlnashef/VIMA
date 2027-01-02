@@ -184,7 +184,7 @@ for(const day of ["2026-06-29","2026-06-30"])test("AC72 Arabic text "+day,async(
   await expect(dialog).toContainText("تجربة نصية");
   await expect(dialog.locator("img")).toHaveCount(0);
   await expect(dialog).not.toContainText("ما حقّقته");
-  await dialog.locator("summary").tap();
+  await dialog.getByText("التقرير التفصيلي",{exact:true}).tap();
   const audit=await new AxeBuilder({page}).include(".annual").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
   await page.setViewportSize({width:320,height:640});
@@ -192,4 +192,52 @@ for(const day of ["2026-06-29","2026-06-30"])test("AC72 Arabic text "+day,async(
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+async function year(page:Page,rows:object[]){
+  await page.addInitScript(()=>localStorage.setItem("vima.year",JSON.stringify({mode:"custom",start:"2026-01-01",end:"2026-12-31"})));
+  await harvest(page,rows,true);
+  await page.getByText("Your year in VIMA").tap();
+}
+test("AC73",async({page})=>{
+  await year(page,[{...base,...done,goal:"Books",memory:{note:"Kept",revision:1},reading:{target:1,titles:["Novel"],editions:[{title:"Novel",finishedAt:done.completedAt,pages:20,baseline:0,position:20}]}},base,{...base,action:"Study"}]);
+  const report=page.locator(".annual");
+  await report.getByText("Detailed report").tap();
+  await expect(report).toContainText("Unconfirmed sessions 2");
+  await expect(report).toContainText("100%");
+  await expect(report).toContainText("Novel");
+  await page.context().setOffline(true);
+  await report.getByRole("button",{name:"Confirm done"}).first().tap();
+  await expect(report).toContainText("Unconfirmed sessions 1");
+  await report.getByRole("button",{name:"Confirm missed"}).tap();
+  await expect(report).toContainText("66.7%");
+  await expect(report).toContainText("Kept");
+  await expect(report).toContainText("Novel");
+});
+
+test("AC73 preserves a corrected execution time on failed write and retry",async({page})=>{
+  await year(page,[base]);
+  const report=page.locator(".annual");
+  await report.getByText("Detailed report").tap();
+  const stamp=report.getByLabel("Actual execution time");
+  const done=report.getByRole("button",{name:"Confirm done"});
+  await stamp.fill("2027-01-01T10:00");
+  await done.tap();
+  await expect(report.getByRole("alert")).toBeVisible();
+  await stamp.fill("2026-12-30T09:10");
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+      IDBObjectStore.prototype.put=put;
+      const request=put.apply(this,args);
+      request.addEventListener("success",()=>this.transaction.abort());
+      return request;
+    };
+  });
+  await done.tap();
+  await expect(report.getByRole("alert")).toContainText("Could not save");
+  await expect(stamp).toHaveValue("2026-12-30T09:10");
+  await done.tap();
+  await expect(report).toContainText("Executed 2026-12-30T09:10");
+  await expect(report).toContainText("Overall adherence · 100%");
 });
