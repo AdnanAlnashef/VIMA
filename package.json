@@ -1,0 +1,33 @@
+{
+  "name": "vima",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#vima": "react",
+    "#vima/jsx-runtime": "./src/jsx-runtime.ts",
+    "#vima/jsx-dev-runtime": "./src/jsx-dev-runtime.ts"
+  },
+  "scripts": {
+    "apk": "npm run build && node android/build.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build --base=./ && node scripts/offline.mjs",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/readex-pro": "^5.2.0",
+    "fflate": "^0.8.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0"
+  }
+}
