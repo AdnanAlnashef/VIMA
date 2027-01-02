@@ -40,3 +40,16 @@ for(const en of [true,false]) test("weekly evidence "+en,async({page})=>{
   await page.evaluate(()=>document.documentElement.style.fontSize="200%");
   expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
+
+test("AC64",async({page})=>{
+  const panel=await harvest(page,Array.from({length:10},(_,i)=>({...base,action:"R"+i,...(i<6?done:i<8?{skippedAt:done.completedAt}:{}),
+    ...(i?{}:{reading:{target:1,titles:["A"],editions:[{title:"A",baseline:0,position:30,pages:30,finishedAt:done.completedAt}]}})})),true);
+  await panel.getByText("How was this calculated?").tap({timeout:3000});
+  await expect(panel).toContainText("Pending 2");
+  await panel.getByRole("group",{name:"R8"}).getByText("Done").tap();
+  await panel.getByRole("group",{name:"R9"}).getByText("Missed").tap();
+  await expect(panel).toContainText("70%");
+  await panel.getByRole("group",{name:"R0"}).getByText("Missed").tap();
+  await expect(panel).toContainText("60%");
+  await expect(panel).toContainText("Books finished 1");
+});
