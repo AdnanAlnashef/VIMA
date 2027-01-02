@@ -1,7 +1,9 @@
-import {PhraseEditor,sentence} from "./PhraseEditor";
+import {DisclosureFields,selectedValues,validField} from "./DisclosureFields";
+import {CVContent} from "./CVContent";
+import {PhraseEditor} from "./PhraseEditor";
 import {useEffect,useId,useState} from "react";
 import type {Language} from "./labels";
-import {categories,datesAndStatus} from "./careerFields";
+import {categories} from "./careerFields";
 import {CareerConflict,versions,type Version,type Entry} from "./careerStore";
 import "./versions.css";
 
@@ -48,11 +50,18 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
     const selected=v.sections.map(s=>({...s,ids:s.ids.filter(id=>items(s.kind).some(r=>r.id===id))}));
     const included=new Set(selected.flatMap(s=>s.ids));
     const phrases=Object.fromEntries(Object.entries(v.phrases??{}).filter(([id])=>included.has(id)));
-    void run({before:list?.find(other=>other.id===v.id),after:{...v,name,language,phrases,sections:selected}});
+    const disclosure=selectedValues({...v,sections:selected});
+    const invalid=Object.entries(disclosure).find(([key,value])=>!validField(key,value));
+    if(invalid)return warn(["email","name","phone"].includes(invalid[0])?
+      text("تحقق من بيانات التواصل المحددة أو ألغِ اختيارها.","Check selected contact details or deselect them."):
+      text("استخدم رابط HTTPS صالحًا دون بيانات دخول أو ألغِ اختياره.","Use a valid HTTPS URL without credentials or deselect it."));
+    void run({before:list?.find(other=>other.id===v.id),after:{...v,name,language,disclosure,phrases,sections:selected}});
   }
   const language=draft?.language??preview?.language??lang;
   const cvIndex=language==="ar"?0:1;
   const sections=draft?.sections??[];
+  const droppingLinks=draft && Object.keys(draft.disclosure??{}).some(key=>key.startsWith("project:") &&
+    !items("projects").some(r=>"project:"+r.id===key && sections.some(s=>s.kind==="projects" && s.ids.includes(r.id))));
   const dropping=Object.keys(draft?.phrases??{}).some(key=>
     !sections.some(s=>s.ids.includes(key) && items(s.kind).some(r=>r.id===key)));
   function update(next:Version["sections"]){
@@ -79,6 +88,8 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
           <option value="ar">العربية</option><option value="en">English</option>
         </select>
         <small>{text("لكل لغة عباراتها. تبقى بيانات الملف كما كتبتها دون ترجمة.","Statements are separate for each language. Profile details stay as entered.")}</small>
+        <DisclosureFields lang={lang} values={draft.disclosure} change={disclosure=>{edit({...draft,disclosure});warn("");}}/>
+        <small>{text("تُحفظ البيانات والروابط المحددة فقط لهذه النسخة.","Only selected details and links are saved for this CV.")}</small>
         <small>{text("اختر الأقسام ورتّبها. حدّد الخبرات التي تريد عرضها فقط.","Add and order sections. Select only the entries to show.")}</small>
         {Object.keys(categories).filter(k=>items(k).length && !sections.some(s=>s.kind===k)).map(k=>
           <button type="button" className="dream-toggle" key={k} onClick={()=>update([...sections,{kind:k,ids:items(k).map(r=>r.id)}])}>
@@ -93,6 +104,9 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
                 {kind,ids:ids.includes(r.id)?ids.filter(x=>x!==r.id):[...ids,r.id]}))}/>
               <bdi>{r.title}</bdi> <bdi>{r.place}</bdi> {r.from}
             </label>
+              {kind==="projects" && ids.includes(r.id) &&
+                <DisclosureFields lang={lang} project={r} values={draft.disclosure}
+                  change={disclosure=>{edit({...draft,disclosure});warn("");}}/>}
               {ids.includes(r.id) && <PhraseEditor lang={lang} language={language} title={r.title}
                 value={draft.phrases?.[r.id]?.[language]??{}}
                 change={value=>edit({...draft,phrases:{...draft.phrases,
@@ -103,6 +117,12 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
             <button type="button" onClick={()=>update(sections.filter(s=>s.kind!==kind))}>{text("استبعاد ","Exclude ")+name}</button>
           </div>;
         })}
+        <div className="cv-proof">
+          <strong>{text("ما سيظهر في السيرة","What your CV will show")}</strong>
+          <small>{text("اسم النسخة والغرض وتفاصيل الملف الخاصة لا تظهر هنا. راجع نصوصك قبل الحفظ.","The CV name, purpose and private details are excluded. Review your text before saving.")}</small>
+          <CVContent version={draft} rows={rows} language={language}/>
+        </div>
+        {droppingLinks && <p role="status">{text("الحفظ سيحذف روابط المشاريع المستبعدة من هذه النسخة. أعد تحديد المشروع للاحتفاظ برابطه.","Saving removes excluded project links from this CV. Reselect a project to keep its link.")}</p>}
         {dropping && <p role="status">{text("حفظ النسخة سيحذف عبارات الخبرات المستبعدة باللغتين من هذه النسخة. أعد تحديد الخبرة للاحتفاظ بها.","Saving removes excluded entries’ statements in both languages from this CV. Reselect them to keep the wording.")}</p>}
         <button className="dream-toggle">{text("حفظ النسخة","Save CV")}</button>
         <button type="button" onClick={()=>{edit(undefined);warn("");}}>{text("إلغاء النسخة","Cancel CV editing")}</button>
@@ -112,20 +132,7 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
       <small>{purposes[preview.purpose][cvIndex]}</small>
       {preview.sections.some(s=>s.ids.some(id=>!items(s.kind).some(r=>r.id===id))) &&
         <p lang={lang} role="status">{text("لم تعد بعض الخبرات في أقسامها. راجع اختيارات النسخة.","Some entries are no longer in their sections. Review the selection.")}</p>}
-      {preview.sections.map(s=>{
-        const selected=items(s.kind).filter(r=>s.ids.includes(r.id));
-        return selected.length>0 && <div key={s.kind}>
-          <h4>{categories[s.kind][cvIndex]}</h4>
-          {selected.map(r=><div key={r.id} className="cv-line">
-            <strong dir="auto">{r.title}</strong>
-            {r.place && <span dir="auto">{r.place}</span>}
-            <small>{datesAndStatus(r,language==="ar")}</small>
-            {sentence(preview.phrases?.[r.id]?.[language],language) &&
-              <p className="cv-statement">{sentence(preview.phrases?.[r.id]?.[language],language)}</p>}
-            {r.notes && <p dir="auto">{r.notes}</p>}
-          </div>)}
-        </div>;
-      })}
+      <CVContent version={preview} rows={rows} language={language}/>
       <button lang={lang} onClick={()=>begin(preview)}>{text("تعديل النسخة","Edit CV")}</button>
       <button lang={lang} onClick={()=>show(undefined)}>{text("إغلاق المعاينة","Close preview")}</button>
     </div>:<>

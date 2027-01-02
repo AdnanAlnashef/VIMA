@@ -72,7 +72,7 @@ test("entry selection, validation, rename, delete and restore without changing t
   const save=button(page,"حفظ النسخة");
   await save.tap();await expect(page.locator(".cv [role=alert]")).toBeVisible();
   await button(page,"إدراج المشاريع").tap();
-  await page.getByRole("checkbox",{name:"Personal"}).uncheck();
+  await page.getByRole("checkbox",{name:"Personal",exact:true}).uncheck();
   await save.tap();await expect(page.locator(".cv-preview")).toContainText("Public");
   await expect(page.locator(".cv-preview")).not.toContainText("Personal");
   await button(page,"تعديل النسخة").tap();await field(page,"اسم النسخة").fill("Software");
@@ -291,4 +291,180 @@ test("AC-076 warn before dropping excluded statements and preserve both on resel
   await field(page,"لغة السيرة").selectOption("ar");
   await expect(field(page,"العبارة")).toHaveValue("تجربة");
   await expect(page.locator(".cv [role=status]")).toHaveCount(0);
+});
+
+async function disclosure(page:Page,ar=true){
+  await open(page,ar);
+  await button(page,ar?"إضافة خبرة":"Add entry").tap();
+  await field(page,ar?"القسم":"Category").selectOption("projects");
+  await field(page,ar?"العنوان":"Title").fill(ar?"حجز المختبرات":"Lab booking");
+  await field(page,ar?"التفاصيل":"Details").fill("PRIVATE NOTE 97425 https://hidden.example/");
+  await button(page,ar?"حفظ الخبرة":"Save entry").tap();
+  await create(page,"QA","work",ar);
+  await button(page,ar?"إدراج المشاريع":"Include Projects").tap();
+  await button(page,ar?"صياغة حجز المختبرات":"Write about Lab booking").tap();
+  await field(page,ar?"العبارة":"Statement").fill("Built a booking service");
+}
+test("AC-077 proof and stored CV omit private details before any disclosure",async({page,context})=>{
+  await disclosure(page);
+  await context.setOffline(true);
+  const proof=page.locator(".cv-proof .cv-content");
+  await expect(proof).toContainText("Built a booking service",{timeout:2000});
+  await expect(proof).not.toContainText(/PRIVATE|97425|hidden.example/);
+  const before=await proof.innerText();
+  await button(page,"حفظ النسخة").tap();
+  const saved=page.locator(".cv-preview .cv-content");
+  expect(await saved.innerText()).toBe(before);
+  await open(page);await button(page,"معاينة QA").tap();
+  expect(await saved.innerText()).toBe(before);
+  await expect(saved.locator("img,a")).toHaveCount(0);
+});
+
+async function storedCV(page:Page){
+  return page.evaluate(()=>new Promise<string>(resolve=>{
+    const db=indexedDB.open("vima-cv");
+    db.onsuccess=()=>{
+      const read=db.result.transaction("entries").objectStore("entries").getAll();
+      read.onsuccess=()=>{resolve(JSON.stringify(read.result));db.result.close();};
+    };
+  }));
+}
+test("AC-077 opt-in contact and project URL are removed from storage when excluded",async({page,context})=>{
+  await disclosure(page);await context.setOffline(true);
+  const check=(name:string)=>page.getByRole("checkbox",{name,exact:true});
+  await check("إظهار البريد الإلكتروني").check({timeout:2000});
+  await field(page,"البريد الإلكتروني").fill("qa@example.org");
+  await check("إظهار الهاتف").check();
+  await field(page,"الهاتف").fill("+963 555555555");
+  const link=check("إظهار رابط العرض لمشروع حجز المختبرات");
+  await link.check();
+  const url=field(page,"رابط العرض لمشروع حجز المختبرات");
+  await url.fill("https://user:pass@example.org");
+  const save=button(page,"حفظ النسخة");
+  await save.tap();
+  await expect(page.locator(".cv [role=alert]")).toBeVisible();
+  expect(await storedCV(page)).toBe("[]");
+  await url.fill("https://demo.example.org/lab");
+  const proof=page.locator(".cv-proof .cv-content");
+  await expect(proof).toContainText("https://demo.example.org/lab");
+  await link.uncheck();await check("إظهار الهاتف").uncheck();
+  await expect(proof).toContainText("qa@example.org");
+  await expect(proof).not.toContainText(/demo.example|555555555|PRIVATE/);
+  const before=await proof.innerText();
+  await save.tap();
+  const saved=page.locator(".cv-preview .cv-content");
+  expect(await saved.innerText()).toBe(before);
+  expect(await storedCV(page)).not.toMatch(/demo.example|555555555|PRIVATE|hidden.example|97425/);
+  await open(page);await button(page,"معاينة QA").tap();
+  expect(await saved.innerText()).toBe(before);
+  await button(page,"تعديل النسخة").tap();
+  await link.check();await expect(url).toHaveValue("");
+  await url.fill("https://demo.example.org/lab");await save.tap();
+  await expect(saved).toContainText("https://demo.example.org/lab");
+  await button(page,"تعديل النسخة").tap();await link.uncheck();await save.tap();
+  await expect(saved).not.toContainText("demo.example");
+  expect(await storedCV(page)).not.toContain("demo.example");
+});
+
+test("AC-077 two versions keep separate contacts and links; cancel and failed writes retain choices",async({page})=>{
+  await disclosure(page);
+  await page.getByRole("checkbox",{name:"إظهار الموقع المهني"}).check();
+  await field(page,"الموقع المهني").fill("https://work.example/");
+  await button(page,"حفظ النسخة").tap();await button(page,"إغلاق المعاينة").tap();
+  await create(page,"Study","study");await button(page,"إدراج المشاريع").tap();
+  await expect(page.getByRole("checkbox",{name:"إظهار الموقع المهني"})).not.toBeChecked();
+  await page.getByRole("checkbox",{name:/إظهار رابط العرض/}).check();
+  await field(page,"رابط العرض لمشروع حجز المختبرات").fill("https://study.example/");
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+      IDBObjectStore.prototype.put=put;
+      const req=put.apply(this,args);this.transaction.abort();return req;
+    };
+  });
+  const save=button(page,"حفظ النسخة");
+  await save.tap();await expect(page.locator(".cv [role=alert]")).toBeVisible();
+  expect(await storedCV(page)).not.toContain("study.example");
+  await expect(field(page,"رابط العرض لمشروع حجز المختبرات")).toHaveValue("https://study.example/");
+  await save.tap();
+  const cv=page.locator(".cv-preview .cv-content");
+  await expect(cv).toContainText("study.example");await expect(cv).not.toContainText("work.example");
+  await button(page,"تعديل النسخة").tap();
+  await page.getByRole("checkbox",{name:/إظهار رابط العرض/}).uncheck();
+  await button(page,"إلغاء النسخة").tap();
+  await button(page,"معاينة Study").tap();await expect(cv).toContainText("study.example");
+  await button(page,"إغلاق المعاينة").tap();await button(page,"معاينة QA").tap();
+  await expect(cv).toContainText("work.example");await expect(cv).not.toContainText("study.example");
+});
+test("AC-077 real budget, photo and memory never enter the CV",async({page})=>{
+  await page.goto("http://localhost:4186/VIMA/");
+  await page.getByText("جاهز دون اتصال",{exact:true}).waitFor();
+  await page.locator("#goal").fill("PRIVATE FINANCE");await page.locator("#action").fill("Budget");
+  await button(page,"هدف مالي").tap();await field(page,"الدخل الشهري").fill("87431");
+  await button(page,"حفظ الخطوة").tap();await expect(page.locator(".saved")).toBeVisible();
+  await button(page,"أنجزت").tap();await button(page,"إضافة ذكرى").tap();
+  await page.getByRole("textbox").fill("SECRET MEMORY");
+  const chooser=page.waitForEvent("filechooser");
+  await button(page,"المعرض").tap();await (await chooser).setFiles("public/vima-192.png");
+  await button(page,"استخدام الصورة").tap();await button(page,"حفظ الذكرى").tap();
+  await expect(page.getByText("حُفظت الذكرى")).toBeVisible();
+  await disclosure(page);await button(page,"حفظ النسخة").tap();
+  const output=page.locator(".cv-preview .cv-content");
+  await expect(output).toContainText("Built a booking service");
+  await expect(output.locator("img,canvas,video")).toHaveCount(0);
+  expect(await output.innerHTML()+await storedCV(page)).not.toMatch(/87431|٨٧٤٣١|PRIVATE|SECRET|data:image|blob:|photo|memory|finance/i);
+});
+for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
+  test.describe(locale+" "+colorScheme,()=>{
+    test.use({locale,colorScheme,reducedMotion:"reduce",deviceScaleFactor:1});
+    test("AC-077 review accessibility in both languages",async({page},info)=>{
+      test.setTimeout(80000);
+      const ar=locale==="ar-SY";
+      await disclosure(page,ar);
+      await page.getByRole("checkbox",{name:ar?"إظهار الاسم":"Show Name",exact:true}).check();
+      await field(page,ar?"الاسم":"Name").fill(ar?"نور سعيد":"Nour Said");
+      await page.getByRole("checkbox",{name:ar?"إظهار البريد الإلكتروني":"Show Email"}).check();
+      await field(page,ar?"البريد الإلكتروني":"Email").fill("nour@example.org");
+      await page.getByRole("checkbox",{name:ar?/إظهار رابط العرض/:/Show demo URL/}).check();
+      await field(page,ar?"رابط العرض لمشروع حجز المختبرات":"Demo URL for Lab booking").fill("https://demo.example.org/booking");
+      async function audit(name:string){
+        const panel=page.locator(".cv-proof");
+        await panel.screenshot({path:info.outputPath(name+".png"),style:"nav{visibility:hidden}"});
+        expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+        const report=await new AxeBuilder({page}).include(".cv").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+        expect(report.violations.map(v=>v.id)).toEqual([]);
+        for(const target of await page.locator(".cv-disclosure input").all()){
+          await target.evaluate(el=>el.scrollIntoView({block:"center"}));await target.tap({trial:true,timeout:10000});
+        }
+      }
+      await audit("proof");
+      await page.setViewportSize({width:320,height:740});
+      await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+      await audit("zoom");
+      const content=await page.locator(".cv-proof .cv-content").innerText();
+      await button(page,ar?"حفظ النسخة":"Save CV").focus();await page.keyboard.press("Enter");
+      expect(await page.locator(".cv-preview .cv-content").innerText()).toBe(content);
+    });
+  });
+}
+
+test("AC-077 two projects identify invalid links and warn before losing an excluded URL",async({page})=>{
+  await open(page);await entry(page,"projects","First");await entry(page,"projects","Second");
+  await create(page,"Demo","work");await button(page,"إدراج المشاريع").tap();
+  for(const name of ["First","Second"]){
+    await page.getByRole("checkbox",{name:"إظهار رابط العرض لمشروع "+name}).check();
+    await field(page,"رابط العرض لمشروع "+name).fill(name==="First"?"https://one.example":"bad",{timeout:2000});
+  }
+  await button(page,"حفظ النسخة").tap();
+  await expect(field(page,"رابط العرض لمشروع Second")).toHaveAttribute("aria-invalid","true");
+  await expect(field(page,"رابط العرض لمشروع Second")).toHaveAccessibleDescription(/HTTPS/);
+  await field(page,"رابط العرض لمشروع Second").fill("https://two.example");
+  await button(page,"حفظ النسخة").tap();await button(page,"تعديل النسخة").tap();
+  const first=page.getByRole("checkbox",{name:"First",exact:true});
+  await first.uncheck();
+  await expect(page.locator(".cv [role=status]")).toContainText("روابط");
+  await first.check();await expect(field(page,"رابط العرض لمشروع First")).toHaveValue("https://one.example");
+  await first.uncheck();await button(page,"حفظ النسخة").tap();
+  await expect(page.locator(".cv-preview")).toContainText("two.example");
+  expect(await storedCV(page)).not.toContain("one.example");
 });
