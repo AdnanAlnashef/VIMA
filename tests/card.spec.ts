@@ -1,0 +1,21 @@
+import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
+import {sharing} from "./sharing";
+for(const ar of [false,true])test("AC-096 only selected public achievement appears in saved PNG "+ar,async({page:p})=>{
+ await sharing(p,ar);
+ const panel=p.locator(".award");
+ await expect(panel).toHaveCount(1);
+ await panel.locator("summary").click();
+ await expect(panel).not.toContainText(/PRIVATE|MONEY|SecretNote/);
+ await panel.locator("select").selectOption({index:1});
+ const img=panel.locator("img");
+ await expect(img).toHaveAttribute("alt",/Reading 12/);
+ const preview=await img.getAttribute("src");
+ const download=p.waitForEvent("download");await panel.getByRole("button",{name:/PNG/}).click();
+ const file=await readFile(await (await download).path());
+ expect(file.toString("base64")).toBe(preview!.split(",")[1]);
+ expect(file.readUInt32BE(16)).toBe(1080);
+ expect(file.readUInt32BE(20)).toBe(1080);
+ const viewer=await p.context().newPage();await viewer.goto("data:image/png;base64,"+file.toString("base64"));
+ expect(await viewer.locator("img").evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBe(1080);
+});

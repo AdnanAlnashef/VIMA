@@ -1,0 +1,21 @@
+import {test,expect} from "@playwright/test";
+import {sharing} from "./sharing";
+for(const ar of [false,true])test("AC-097 preview is an allowlist and cancel produces no file "+ar,async({page:p})=>{
+ await sharing(p,ar);
+ const downloads:string[]=[];p.on("download",d=>downloads.push(d.suggestedFilename()));
+ const panel=p.locator(".report-choice");
+ await expect(panel).toHaveCount(1);
+ await panel.locator("summary").click();
+ await expect(panel).not.toContainText("PRIVATE");
+ await panel.getByLabel("Reading 12",{exact:true}).check();
+ const view=panel.locator(".share-preview");
+ await expect(view).toContainText("Reading 12");
+ await expect(view).not.toContainText(/Training|MONEY|PRIVATE|SecretNote|52761/);
+ await expect(view.locator("img")).toHaveCount(0);
+ await panel.locator("[data-extra=photo]").first().check();
+ await expect(view.locator("img")).toHaveCount(1);
+ await expect(view).not.toContainText(/SecretNote|52761/);
+ await panel.locator("[data-extra=note]").first().check();await expect(view).toContainText("SecretNote0");
+ await panel.getByRole("button",{name:ar?"إلغاء التقرير":"Cancel report"}).click();
+ await expect(view).toHaveCount(0);expect(downloads).toEqual([]);
+});
