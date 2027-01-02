@@ -1,0 +1,21 @@
+.cv,.cv-part,.cv-preview,.cv-line { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0 }
+.cv { border-block:1px solid var(--line); padding-block:14px }
+.cv-part { padding:12px; background:var(--wash); border-radius:14px }
+.cv-part input[type=checkbox] { width:22px; vertical-align:middle; margin-inline-end:8px }
+.cv h3,.cv h4 { margin:0; color:var(--accent) }
+.cv h4 { border-bottom:1px solid var(--line); padding-block:8px }
+.cv-line { padding-block:10px; gap:4px }
+.cv button { scroll-margin-block:1rem }
+.cv button:disabled { opacity:.55 }
+.cv-phrase { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; overflow-wrap:anywhere }
+.cv-phrase input { width:100% }
+.cv-phrase textarea { resize:vertical }
+.cv-statement { white-space:pre-wrap; overflow-wrap:anywhere }
+
+.cv-proof,.cv-content { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; overflow-wrap:anywhere }
+.cv-proof { border:1px solid var(--line); padding:12px; border-radius:14px; background:var(--paper) }
+
+.cv-disclosure,.cv-contact { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; overflow-wrap:anywhere }
+.cv-disclosure input[type=checkbox] { width:22px; vertical-align:middle; margin-inline-end:8px }
+.cv-disclosure label { cursor:pointer; margin:0 }
+.cv-contact { border-bottom:1px solid var(--line); padding-block:8px }
