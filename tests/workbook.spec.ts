@@ -1,0 +1,24 @@
+import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
+import {unzipSync,strFromU8} from "fflate";
+import {sharing} from "./sharing";
+for(const ar of [false,true])test("AC099 one editable sheet "+ar,async({page:p})=>{
+ await sharing(p,ar);
+ const panel=p.locator(".report-choice");
+ await panel.locator("summary").click();
+ await panel.getByLabel("Training",{exact:true}).check();
+ await panel.locator("[data-extra=photo]").first().check();
+ const button=panel.getByRole("button",{name:/Excel/});
+ await expect(button).toBeVisible({timeout:2000});
+ const pending=p.waitForEvent("download");
+ await button.click();
+ const file=await pending;
+ await file.saveAs(".scratch/"+test.info().project.name+ar+".xlsx");
+ const files=unzipSync(await readFile(await file.path()));
+ expect(Object.keys(files).filter(k=>k.endsWith(".png"))).toHaveLength(1);
+ const xml=Object.keys(files).filter(k=>!k.endsWith(".png")).map(k=>strFromU8(files[k])).join("");
+ expect(xml).not.toMatch(/PRIVATE|MONEY|SecretNote|52761|Reading|hidden|Protection|<f[ >]/i);
+ expect(xml).toContain("=1+2");
+ expect(xml.match(/<sheet /g)).toHaveLength(1);
+ expect(xml).toContain('rightToLeft="'+Number(ar)+'"');
+});
