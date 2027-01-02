@@ -1,6 +1,7 @@
 import {useId,useState} from "react";
 import type {Language} from "./labels";
-import {setAlarm,type Scheduled} from "./steps";
+import {ScreenPermission} from "./AlertType";
+import {audible,setAlarm,type Scheduled} from "./steps";
 import {Icon} from "./icons";
 import "./alarm.css";
 
@@ -12,7 +13,7 @@ export function AlarmChoice({slot,now,lang,saved}:Props){
   const bridge=window.VimaAlerts;
   if(!bridge?.alarmStatus || slot.completedAt || slot.skippedAt || slot.date+"T"+slot.time<=now)return null;
   const ar=lang==="ar";
-  const selected=!!slot.alarms?.[slot.date];
+  const selected=audible(slot);
   const status=bridge.status();
   const regular=bridge.regularEnabled?.()!==false;
   const sound=selected && status==="on"?bridge.alarmStatus(ar):null;
@@ -29,8 +30,8 @@ export function AlarmChoice({slot,now,lang,saved}:Props){
       <Icon name="bell"/>{label}<span aria-hidden="true"/>
     </button>
     <div id={description} role="status">
-      {!selected && (ar?"الإشعار العادي هو الخيار الافتراضي.":"Regular notifications are the default.")}
-      {selected && (ar?"لهذه الجلسة فقط. يعتمد الصوت على إعدادات الهاتف ووضع عدم الإزعاج.":"Only this session. Sound depends on phone settings and Do Not Disturb.")}
+      {!selected && (ar?"إشعار عادي لهذا الموعد.":"Regular notification for this appointment.")}
+      {selected && (ar?"الإيقاف والغفوة لهذه الجلسة فقط. يعتمد الصوت على إعدادات الهاتف ووضع عدم الإزعاج.":"Stop and snooze apply only to this session. Sound depends on phone settings and Do Not Disturb.")}
       {status!=="on" && <p>{ar?"الإشعارات متوقفة. يبقى التذكير داخل التطبيق.":"Notifications are off. In-app reminders remain available."}</p>}
       {status==="on" && !regular && <p>{ar?"الإشعارات العادية محجوبة. يبقى التذكير داخل التطبيق.":"Regular notifications are blocked. In-app reminders remain available."}</p>}
       {sound==="blocked" && !regular && <p>{ar?"قناة المنبّه محجوبة أيضًا.":"The alarm channel is also blocked."}</p>}
@@ -38,6 +39,7 @@ export function AlarmChoice({slot,now,lang,saved}:Props){
       {sound==="muted" && <p>{ar?"الصوت مكتوم. يبقى الإشعار المرئي.":"Sound is muted. Visual notifications remain available."}</p>}
       {sound && !bridge.exact() && <p>{ar?"التوقيت تقريبي وقد يتأخر التنبيه.":"Timing is approximate. Alerts may arrive late."}</p>}
     </div>
+    {selected && status==="on" && <ScreenPermission lang={lang}/>}
     {selected && status==="off" && <button onClick={()=>bridge.enable(ar)}>{ar?"السماح بالإشعارات بعد الإغلاق":"Allow notifications after closing"}</button>}
     {(status==="blocked" || (status==="on" && !regular)) && <button onClick={()=>bridge.settings()}>{ar?"إعدادات الإشعارات":"Notification settings"}</button>}
     {sound && sound!=="ready" && <button onClick={()=>bridge.alarmSettings()}>{ar?"إعدادات صوت المنبّه":"Alarm sound settings"}</button>}

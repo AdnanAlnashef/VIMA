@@ -21,6 +21,8 @@ export type Stage={id:string;name:string;doneAt?:string};
 export type UniversityKind="exam"|"submission";
 export type Edition={title:string;pages:number;baseline:number;position:number;finishedAt?:string;log?:{at:string;added:number;requests?:string[]}[]};
 export interface Step {
+  soundAlarm?:boolean;
+  advance?:{days:number;time:string};
   jobSites?:string[];
   jobWeek?:{link:string;path:WorkPath};
   finance?:Finance;
@@ -60,7 +62,7 @@ export type Scheduled = Step & TimingData & {
   studyPaused?:string;
   incomeGoal?:IncomeGoal;
   supporting?:LinkedGoal[];
-  alarms?:Record<string,true>;
+  alarms?:Record<string,boolean>;
   reminders?:Record<string,AlertState>;
   moved?:Record<string,string>;
   skippedAt?:string;
@@ -396,7 +398,7 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
          previous.reading?.editions?.some(e=>e.finishedAt && !value.reading?.titles.includes(e.title)))){
         conflict=new OutcomeConflict();return;
       }
-      if(previous?.university && (!value.university || previous.university!==initial?.university ||
+      if(previous?.university && (!value.university || previous.university!==initial?.university || JSON.stringify(previous.advance)!==JSON.stringify(initial?.advance) ||
          previous.goal!==initial?.goal || previous.completedAt || previous.skippedAt)){
         conflict=new OutcomeConflict();return;
       }
@@ -476,10 +478,19 @@ export async function schedule(value:Step, initial?:Scheduled,dates:string[]=[])
         measure:measure?undefined:previous?.measure ?? previous?.inactive?.measure,
         weekly:value.weekly?undefined:previous?.weekly ?? previous?.inactive?.weekly
       };
-      const alarms={...previous?.alarms};
-      if(previous && !previous.weekly && !value.weekly && alarms[previous.date]){
+      if(previous && !!previous.soundAlarm!==!!initial?.soundAlarm){
+        conflict=new WeeklyConflict();return;
+      }
+      if(!value.weekly && !value.temporary)value.soundAlarm=undefined;
+      const resetSeries=value.weekly && !!previous?.soundAlarm!==!!value.soundAlarm;
+      if(resetSeries && JSON.stringify(previous?.alarms)!==JSON.stringify(initial?.alarms)){
+        conflict=new WeeklyConflict();return;
+      }
+      const alarms:Record<string,boolean>=resetSeries?{}:{...previous?.alarms};
+      if(previous && !previous.weekly && !value.weekly && alarms[previous.date]!==undefined){
+        const selected=alarms[previous.date];
         delete alarms[previous.date];
-        alarms[value.date]=true;
+        alarms[value.date]=selected;
       }
       const data = {...value, alarms, application:previous?.application, jobResult:previous?.jobResult, reminders:previous?.reminders, supporting:previous?.supporting, incomeGoal:previous?.incomeGoal, inactive, moved:previous?.moved, originalAt, localTimes:previous?.localTimes, records:previous?.records, measure, originalPhoto, photoOrder, startedOn:previous ? previous.startedOn : localDay(),
         isPrivate, pinned, memory:previous?.memory, recordedAt:previous?.recordedAt, activityBreak:previous?.activityBreak, planned:previous?.planned, skippedAt:previous?.skippedAt, completedAt:previous?.completedAt};
@@ -543,7 +554,7 @@ function relocate(row:Scheduled,step:Scheduled,target:string){
     const selected=alarms[step.date];
     delete alarms[step.date];
     delete alarms[date];
-    if(selected)alarms[date]=true;
+    if(selected!==undefined)alarms[date]=selected;
     if(!row.weekly) return {...row,date,time,originalAt,reminders,alarms};
     if(date!==step.date && sessions(row,weekOf(date)).some(s=>s.date===date)) throw new OccupiedDate();
     const records={...row.records};
@@ -701,14 +712,18 @@ export function toggleLinkedGoal(parent:Scheduled,goal:LinkedGoal){
   });
 }
 
+export function audible(slot:Scheduled){
+  return slot.alarms?.[slot.date]??!!slot.soundAlarm;
+}
+
 export function setAlarm(shown:Scheduled,enabled:boolean){
   return updateStep(shown.id,row=>{
     const slot=occurrence(row,shown.date);
     if(!slot || !sameReminder(slot,shown) || slot.completedAt || slot.skippedAt ||
        slot.date+"T"+slot.time<=localMinuteOf(new Date().toISOString()) ||
-       !!row.alarms?.[shown.date]!==!!shown.alarms?.[shown.date])throw new ReviewConflict();
+       audible(slot)!==audible(shown))throw new ReviewConflict();
     const alarms={...row.alarms};
-    if(enabled)alarms[slot.date]=true;
+    if(enabled!==!!row.soundAlarm)alarms[slot.date]=enabled;
     else delete alarms[slot.date];
     return {...row,alarms};
   });

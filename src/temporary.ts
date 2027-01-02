@@ -3,7 +3,7 @@ import {datesFrom,sessions,weekOf} from "./weeks";
 import {clock,defaultMinutes,gaps,minute,periodsFor,type Period} from "./freeTime";
 import {signature} from "./clashes";
 
-export type Draft={name:string;first:string;last:string;time:string;duration:number;action:string};
+export type Draft={sound?:boolean;name:string;first:string;last:string;time:string;duration:number;action:string};
 type Change={id:number;goal:string;action:string;before:string;after?:string;duration:number;source:string};
 export type Preview={draft:Draft;days:{date:string;changes:Change[]}[]};
 export type Problem="range"|"past"|"blocked"|"duration"|"name";
@@ -74,6 +74,6 @@ export function propose(draft:Draft,rows:Scheduled[],periods:Period[],now:string
 }
 
 export function newSession(draft:Draft,date:string):Step{
-  return {goal:draft.name.trim(),action:draft.action,date,time:draft.time,duration:draft.duration,
+  return {soundAlarm:draft.sound,goal:draft.name.trim(),action:draft.action,date,time:draft.time,duration:draft.duration,
     temporary:{first:draft.first,last:draft.last}};
 }

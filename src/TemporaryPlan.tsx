@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {AlertType,alertLabel} from "./AlertType";
 import {approvePlan,loadSteps,ReviewConflict,type Scheduled} from "./steps";
 import {readPeriods} from "./freeTime";
 import {propose,type Preview,type Problem} from "./temporary";
@@ -50,6 +51,7 @@ function PlanEditor({lang,now,saved,close,busy,setBusy}:Omit<Props,"saved"> & {
   const [name,setName]=useState("");
   const [first,setFirst]=useState(datesFrom(now.slice(0,10),now.slice(11)>="10:00"?1:0));
   const [last,setLast]=useState(first);
+  const [sound,setSound]=useState(false);
   const [time,setTime]=useState("10:00");
   const [length,setLength]=useState("60");
   const [preview,setPreview]=useState<Preview>();
@@ -65,7 +67,7 @@ function PlanEditor({lang,now,saved,close,busy,setBusy}:Omit<Props,"saved"> & {
         saved(rows,first,name);close();
       }else{
         const rows=await loadSteps();
-        const result=propose({name:name.trim(),first,last,time,duration:minutes(length),action:t.session},rows,readPeriods(),now);
+        const result=propose({name:name.trim(),first,last,time,sound,duration:minutes(length),action:t.session},rows,readPeriods(),now);
         if(typeof result==="string") setError(result);
         else setPreview(result);
       }
@@ -88,7 +90,9 @@ function PlanEditor({lang,now,saved,close,busy,setBusy}:Omit<Props,"saved"> & {
         <label>{t.time}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
         <label>{t.length}<input inputMode="numeric" value={length} onChange={e=>setLength(e.target.value)}/></label>
       </div>
+      <AlertType lang={lang} sound={sound} set={setSound}/>
     </fieldset>:<div className="plan-preview">
+      {window.VimaAlerts?.alarmStatus && <small>{alertLabel(lang,sound)}</small>}
       <h2 tabIndex={-1} ref={heading}>{t.preview} · <bdi>{preview.draft.name}</bdi></h2>
       <strong>{day(first)} {t.to} {day(last)}</strong>
       <small>{t.note}</small>

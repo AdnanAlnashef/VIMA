@@ -70,10 +70,14 @@ public final class PlanAlerts extends BroadcastReceiver {
     private static void arm(Context c, JSONObject plan) throws JSONException {
         AlarmManager am=c.getSystemService(AlarmManager.class);
         long next=Long.MAX_VALUE;
+        boolean audible=false;
         JSONArray items=plan.getJSONArray("items");
         for(int i=0;i<items.length();i++){
             JSONObject item=items.getJSONObject(i);
-            if(!item.has("shown")) next=Math.min(next,item.getLong("at"));
+            if(item.has("shown"))continue;
+            long time=item.getLong("at");
+            if(time<next){next=time;audible=false;}
+            if(time==next && item.optBoolean("alarm"))audible=true;
         }
         PendingIntent pending=alarm(c);
         if(next==Long.MAX_VALUE) {
@@ -82,6 +86,11 @@ public final class PlanAlerts extends BroadcastReceiver {
         }
         if(exact(c)) {
             try {
+                if(audible){
+                    PendingIntent show=PendingIntent.getActivity(c,1,new Intent(c,MainActivity.class),FLAGS);
+                    am.setAlarmClock(new AlarmManager.AlarmClockInfo(next,show),pending);
+                    return;
+                }
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,pending);
                 return;
             } catch(SecurityException revoked) {
@@ -94,6 +103,7 @@ public final class PlanAlerts extends BroadcastReceiver {
         c.getSystemService(AlarmManager.class).cancel(alarm(c));
         c.getSystemService(NotificationManager.class).cancelAll();
         prefs(c).edit().remove("plan").commit();
+        AlarmRinger.changed(c);
     }
     static synchronized boolean sync(Context c,String payload) {
         try {
@@ -123,6 +133,7 @@ public final class PlanAlerts extends BroadcastReceiver {
                     byKey.remove(item.getString("key"));
                     item.put("token",before.getString("token"));
                     if(before.has("shown")) item.put("shown",true);
+                    if(before.optBoolean("ringing"))item.put("ringing",true);
                     if(before.has("batch")){
                         String tag=before.getString("batch");
                         item.put("batch",tag);
@@ -137,10 +148,12 @@ public final class PlanAlerts extends BroadcastReceiver {
             for(JSONObject removed:byKey.values()){
                 if(removed.has("batch"))changed.add(removed.getString("batch"));
                 else nm.cancel(removed.getString("token"),1);
+                if(removed.optBoolean("ringing"))nm.cancel(removed.getString("token"),AlarmRinger.ID);
             }
             refreshDigests(c,plan,changed);
             if(!p.edit().putString("plan",plan.toString()).commit())return false;
             arm(c,plan);
+            AlarmRinger.changed(c);
             return true;
         }catch(JSONException | RuntimeException e){clear(c);return false;}
     }
@@ -171,6 +184,46 @@ public final class PlanAlerts extends BroadcastReceiver {
         return start<end ? minute>=start && minute<end : minute>=start || minute<end;
     }
 
+    private static AlarmOccurrence occurrence(JSONObject item){
+        return new AlarmOccurrence(item.optString("token"),item.optLong("at"),item.optBoolean("alarm"),
+                item.has("shown") && !item.optBoolean("ringing"));
+    }
+    static synchronized JSONObject ringing(Context c){
+        if(!"on".equals(status(c)))return null;
+        try{
+            JSONObject plan=new JSONObject(prefs(c).getString("plan","{}"));
+            JSONArray items=plan.getJSONArray("items");
+            JSONObject first=null;
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.getJSONObject(i);
+                if(item.optBoolean("ringing") && (first==null || item.optLong("at")<first.optLong("at")))first=item;
+            }
+            return first==null?null:first.put("ar",plan.optBoolean("ar"));
+        }catch(JSONException unavailable){return null;}
+    }
+
+    private static void advanceSeries(JSONArray items,JSONObject item) throws JSONException {
+        JSONObject rule=item.optJSONObject("roll");
+        if(rule==null)return;
+        // Consume once: snoozing this occurrence must not produce another successor.
+        item.remove("roll");
+        String[] parts=item.getString("key").split("\\|");
+        java.util.Set<String> except=new java.util.HashSet<>();
+        JSONArray weeks=rule.getJSONArray("except");
+        for(int i=0;i<weeks.length();i++)except.add(weeks.getString(i));
+        String date=AlarmOccurrence.nextDate(parts[1],rule.optString("until"),except);
+        if(date==null)return;
+        long at=java.time.LocalDateTime.parse(date+"T"+parts[2]).atZone(java.time.ZoneId.systemDefault())
+                .toInstant().toEpochMilli();
+        JSONObject next=new JSONObject().put("key",parts[0]+"|"+date+"|"+parts[2])
+                .put("at",at).put("roll",rule).put("alarm",true)
+                .put("token",UUID.randomUUID().toString()).put("hidden",item.getBoolean("hidden"));
+        if(!item.getBoolean("hidden")){
+            next.put("title",item.getString("title")).put("body",item.has("book")?item.getString("title"):item.getString("body"));
+        }
+        items.put(next);
+    }
+
     private static void dispatch(Context c,JSONObject plan,long now) throws JSONException {
         JSONArray items=plan.getJSONArray("items");
         JSONObject range=plan.optJSONObject("quiet");
@@ -183,11 +236,21 @@ public final class PlanAlerts extends BroadcastReceiver {
             JSONObject item=items.getJSONObject(i);
             long at=item.getLong("at");
             if(item.has("shown") || at>now)continue;
+            AlarmOccurrence occurrence=occurrence(item);
             item.put("shown",true);
             boolean restricted=silent || quiet(range,at);
-            if(item.optBoolean("alarm")){
+            if(item.optBoolean("advance")){
+                if(!restricted && regular && now<item.optLong("expires"))post(c,item,ar,false);
+                continue;
+            }
+            if(occurrence.due(now)){
+                advanceSeries(items,item);
                 String status=alarmStatus(c,ar);
-                if(!"blocked".equals(status) && (!restricted || "ready".equals(status))){
+                if("ready".equals(status)){
+                    item.put("ringing",true);
+                    continue;
+                }
+                if(!"blocked".equals(status) && !restricted){
                     post(c,item,ar,true);
                     continue;
                 }
@@ -280,6 +343,12 @@ public final class PlanAlerts extends BroadcastReceiver {
                 .setContentIntent(open).setDeleteIntent(action(c,token,"dismiss"))
                 .setContentTitle(hidden?(ar?"تذكير خاص":"Private reminder"):item.getString("title"))
                 .setContentText(hidden?(ar?"افتح VIMA لمراجعة الخطوة":"Open VIMA to review the step"):item.getString("body"));
+        if(item.optBoolean("advance")){
+            b.setDeleteIntent(null).setTimeoutAfter(Math.max(1,item.optLong("expires")-System.currentTimeMillis()));
+            if(!hidden)b.setStyle(new Notification.BigTextStyle().bigText(item.getString("body")));
+            c.getSystemService(NotificationManager.class).notify(token,1,b.build());
+            return;
+        }
         String done="submission".equals(item.optString("university"))?
                 (ar?"تأكيد التسليم":"Confirm submission"):(ar?"أنجزت":"Done");
         if(!hidden)b.addAction(new Notification.Action.Builder(null,done,action(c,token,"done")).build());
@@ -303,6 +372,8 @@ public final class PlanAlerts extends BroadcastReceiver {
                 JSONObject item=items.getJSONObject(i);
                 String token=item.getString("token");
                 if(intent.getData()!=null && token.equals(intent.getData().getLastPathSegment()) && item.has("shown")){
+                    if(item.optBoolean("advance") && !"open".equals(name))return null;
+                    if(item.optBoolean("ringing") && !occurrence(item).matches(intent.getData().getLastPathSegment()))return null;
                     if(!("open".equals(name)||"later".equals(name)||"dismiss".equals(name)||
                          ("done".equals(name)&&!item.getBoolean("hidden"))))return null;
                     JSONObject event=new JSONObject().put("key",item.getString("key")).put("type",name)
@@ -324,18 +395,26 @@ public final class PlanAlerts extends BroadcastReceiver {
                             (ar?"تم تسجيل الإنجاز":"Completion recorded");
                     }
 
-                    item.put("token",UUID.randomUUID().toString());
-                    if("later".equals(name)){
+                    AlarmOccurrence previous=occurrence(item);
+                    String fresh=UUID.randomUUID().toString();
+                    AlarmOccurrence next="later".equals(name)?previous.snooze(now,fresh):previous.stop();
+                    item.remove("ringing");
+                    item.put("token",next.stopped?fresh:next.token);
+                    if(!next.stopped){
                         item.remove("shown");
-                        item.put("at",now+900000L);
+                        item.put("at",next.at);
                     }
                     break;
                 }
             }
             if(p.edit().putString("plan",plan.toString()).putString("events",events.toString()).commit()){
-                if(consumed!=null)
-                    c.getSystemService(NotificationManager.class).cancel(consumed,1);
+                if(consumed!=null){
+                    NotificationManager nm=c.getSystemService(NotificationManager.class);
+                    nm.cancel(consumed,1);
+                    nm.cancel(consumed,AlarmRinger.ID);
+                }
                 arm(c,plan);
+                AlarmRinger.changed(c);
                 if(events.length()>0) MainActivity.signalAlerts();
                 return feedback;
             }

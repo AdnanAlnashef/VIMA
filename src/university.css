@@ -15,4 +15,6 @@ section.university { container-type:inline-size }
 @container (max-width:16rem) {
   .university .availability-toggle { padding-inline:6px; gap:4px }
   .university .availability-toggle .icon.university { display:none }
-}
+}.advance-fields { display:grid; gap:10px; min-width:0; overflow-wrap:anywhere }
+.advance-fields select { width:100%; min-width:0; max-width:100%; min-height:48px; background:var(--paper); color:var(--ink); font:inherit; border:1px solid var(--muted); border-radius:12px }
+.advance-fields [aria-checked=true] { box-shadow:inset 0 0 0 2px var(--accent) }

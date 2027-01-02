@@ -170,6 +170,16 @@ public final class MainActivity extends Activity {
                 }
             });
         }
+        @android.webkit.JavascriptInterface public boolean fullScreenAllowed(){return AlarmRinger.fullScreen(MainActivity.this);}
+        @android.webkit.JavascriptInterface public void fullScreenSettings(){
+            if(android.os.Build.VERSION.SDK_INT<34)return;
+            runOnUiThread(()->{
+                try{
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            android.net.Uri.parse("package:"+getPackageName())));
+                }catch(ActivityNotFoundException unavailable){settings();}
+            });
+        }
         @android.webkit.JavascriptInterface public boolean exact(){return PlanAlerts.exact(MainActivity.this);}
         @android.webkit.JavascriptInterface public void timing(){
             if(android.os.Build.VERSION.SDK_INT<31 || exact()) return;

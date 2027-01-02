@@ -1,3 +1,4 @@
+import {advanceOn} from "./advance";
 import {JobSites} from "./JobSearch";
 import {useEffect,useRef,useState} from "react";
 import {changeReminder,reviewStep,ReviewConflict,type Scheduled} from "./steps";
@@ -21,7 +22,7 @@ const words={
     hidden:"Open this step here to see details and confirm it.",back:"Hide details",empty:"No reminders due now.",
     changed:"The step changed. Review reminders again.",failed:"Could not save. Try again.",restored:"Undone"}
 };
-type Props={requested?:{slot:Scheduled;token:string};rows:Scheduled[];now:string;lang:Language;saved:(row:Scheduled)=>void;refresh:()=>void};
+type Props={requested?:{slot:Scheduled;token:string;advance?:boolean};rows:Scheduled[];now:string;lang:Language;saved:(row:Scheduled)=>void;refresh:()=>void};
 type Action="done"|"later"|"dismiss";
 type Result={action:Action;slot:Scheduled;previous?:AlertState};
 
@@ -37,7 +38,11 @@ export function Reminders({requested,rows,now,lang,saved,refresh}:Props){
   const epoch=Date.now();
   const pending=followups(rows);
   const items=reminderList(rows,now,epoch);
-  const chosen=selection?.slot;
+  const advances=rows.flatMap(slot=>{
+    const notice=advanceOn(slot,now.slice(0,10),lang);
+    return notice && notice.at<=epoch && epoch<notice.expires?[{slot,body:notice.body}]:[];
+  });
+  const chosen=selection?.advance?undefined:selection?.slot;
   const source=chosen && rows.find(row=>row.id===chosen.id);
   const selected=source && chosen && occurrence(source,chosen.date);
   let target="";
@@ -61,17 +66,17 @@ export function Reminders({requested,rows,now,lang,saved,refresh}:Props){
   const t=words[lang];
   return <>
     <div className="reminder-bar" aria-live="polite">
-      {(!!items.length || !!pending.length) && <button className="reminder-trigger" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
-        <Icon name="bell"/>{items.length?t.title+" · "+items.length.toLocaleString(locales[lang]):pending.some(p=>!p.step.isPrivate)?
+      {(!!items.length || !!pending.length || !!advances.length) && <button className="reminder-trigger" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
+        <Icon name="bell"/>{items.length+advances.length?t.title+" · "+(items.length+advances.length).toLocaleString(locales[lang]):pending.some(p=>!p.step.isPrivate)?
           (lang==="ar"?"استكمال الصفحات":"Update reading"):t.private}<Icon name="arrow"/>
       </button>}
     </div>
-    {open && <ReminderSheet rows={rows} pending={pending} key={selection?.token} target={target} items={items} lang={lang} saved={saved} refresh={refresh} close={()=>{setOpen(false);select(undefined);}}/>}
+    {open && <ReminderSheet advances={advances} rows={rows} pending={pending} key={selection?.token} target={target} items={items} lang={lang} saved={saved} refresh={refresh} close={()=>{setOpen(false);select(undefined);}}/>}
   </>;
 }
 
-function ReminderSheet({rows,pending,target,items,lang,saved,refresh,close}:Pick<Props,"lang"|"saved"|"refresh"> & {
-  rows:Scheduled[];pending:ReturnType<typeof followups>;target:string;items:ReturnType<typeof reminderList>;close:()=>void
+function ReminderSheet({advances,rows,pending,target,items,lang,saved,refresh,close}:Pick<Props,"lang"|"saved"|"refresh"> & {
+  advances:{slot:Scheduled;body:string}[];rows:Scheduled[];pending:ReturnType<typeof followups>;target:string;items:ReturnType<typeof reminderList>;close:()=>void
 }){
   const dialog=useRef<HTMLDialogElement>(null);
   const [expanded,expand]=useState(target);
@@ -124,7 +129,18 @@ function ReminderSheet({rows,pending,target,items,lang,saved,refresh,close}:Pick
       </div>}
     </div>
     <ReadingFollowups rows={rows} pending={pending} lang={lang} saved={saved}/>
-    {!result && !pending.length && !items.length && <p>{t.empty}</p>}
+    {advances.map(({slot,body})=>{
+      const key="advance-"+slot.id;
+      const hidden=slot.isPrivate && expanded!==key;
+      return <section className="reminder-due" key={key}>
+        <h3 dir="auto">{hidden?t.private:slot.goal}</h3>
+        {!hidden && <p>{body}</p>}
+        {slot.isPrivate && <button className="privacy-control" onClick={()=>expand(hidden?key:"")}>{hidden?t.open:t.back}</button>}
+        {!hidden && slot.university==="submission" && <button className="primary" disabled={busy} onClick={()=>act(slot,"done")}>
+          {lang==="ar"?"تأكيد التسليم":"Confirm submission"}</button>}
+      </section>;
+    })}
+    {!result && !pending.length && !items.length && !advances.length && <p>{t.empty}</p>}
     {items.map(({slot,at})=>{
       const key=stepKey(slot)+"-"+slot.time;
       const show=expanded===key;

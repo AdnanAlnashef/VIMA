@@ -11,6 +11,7 @@ import { Impact,blankStage,StageFields,invalidStage,Choice, modeOf, type Mode } 
 import { hasRecords,weekError,type WeekError } from "./weeks";
 import { TimeTaken } from "./freeTime";
 import { Availability } from "./Availability";
+import {AlertType} from "./AlertType";
 import { WeeklyFields } from "./Weekly";
 import { MeasureFields, measureError, type MeasureError } from "./Quantity";
 import { DreamFields, estimateValue } from "./Dream";
@@ -276,6 +277,7 @@ function StepEditor({ lang, steps, appointments, initial, active = true, onSave,
           {warning("time")}
         </div>
       </div>
+      {values.weekly && <AlertType lang={lang} sound={!!values.soundAlarm} set={soundAlarm=>setDraft({...values,soundAlarm})}/>}
       {values.weekly && <WeeklyFields lang={lang} weekly={values.weekly} time={values.time} error={error}
         change={weekly=>{
           setDraft({...values,weekly});

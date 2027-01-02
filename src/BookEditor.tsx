@@ -4,6 +4,7 @@ import {localDay,OutcomeConflict,schedule,WeeklyConflict,type Scheduled,type Ste
 import {Availability} from "./Availability";
 import {TimeTaken,minute} from "./freeTime";
 import {dueSteps,datesFrom,minutes,weekError,type Weekly} from "./weeks";
+import {AlertType} from "./AlertType";
 import {WeeklyFields} from "./Weekly";
 import {locales,copy,type Language} from "./labels";
 import {Icon} from "./icons";
@@ -67,6 +68,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
   const [shelf,setShelf]=useState<string[]>([]);
   const [first,start]=useState(initial?.date??localDay());
   const [time,setTime]=useState(initial?.time??"18:00");
+  const [sound,setSound]=useState(!!initial?.soundAlarm);
   const [pattern,change]=useState<Weekly>(()=>initial?.weekly??{days:[new Date(first).getUTCDay()],
     until:datesFrom(first,364),minutes:"30",exceptions:{}});
   const [chosen,book]=useState<string[]>([]);
@@ -127,7 +129,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
     lock(true);
     try{
       const result=await schedule({goal:t.title,action:titles[0]??t.session,reading:{...initial?.reading,target,titles,plan:resetPlan?undefined:plan},date:first,time,
-        weekly:pattern,isPrivate:initial?.isPrivate},initial,chosen);
+        weekly:pattern,soundAlarm:sound,isPrivate:initial?.isPrivate},initial,chosen);
       onSave(result.step,result.rows);
     }catch(e){
       warn(e instanceof TimeTaken?"taken":e instanceof OutcomeConflict || e instanceof WeeklyConflict?"changed":"failed");
@@ -161,6 +163,7 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
         <label>{t.end}<input type="date" min={first} value={pattern.until} onChange={e=>{change({...pattern,until:e.target.value});book([]);}}/></label>
         <label>{t.time}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
       </div>
+      <AlertType lang={lang} sound={sound} set={setSound}/>
       <WeeklyFields lang={lang} weekly={pattern} time={time} error={error} change={next=>{
         if(next){change(next);book(chosen.filter(date=>next.exceptions[new Date(date).getUTCDay()]));warn("");}
       }}/>

@@ -49,6 +49,14 @@ export function UniversityForm({initial,lang,steps,onSave,cancel}:Props & {initi
   const [subject,setSubject]=useState(initial?.goal??"");
   const [kind,setKind]=useState<UniversityKind>(initial?.university??"exam");
   const [date,setDate]=useState(initial?.date??localDay());
+  const ar=lang==="ar";
+  const [advance,setAdvance]=useState(!!initial?.advance);
+  const [custom,setCustom]=useState(String(initial?.advance?.days??""));
+  const [lead,setLead]=useState(initial?.advance && ![1,3,5,7].includes(initial.advance.days)?"custom":String(initial?.advance?.days??3));
+  const [daily,setDaily]=useState(initial?.advance?.time??"09:00");
+  const input=lead==="custom"?custom.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)):lead;
+  const days=/^\d+$/.test(input)?Number(input):0;
+  const validLead=Number.isInteger(days) && days>=1 && days<=365 && !!daily;
   const [time,setTime]=useState(initial?.time??"");
   const [error,warn]=useState<"missing"|"invalid"|"duplicate"|"changed"|"failed">();
   const [busy,setBusy]=useState(false);
@@ -63,10 +71,11 @@ export function UniversityForm({initial,lang,steps,onSave,cancel}:Props & {initi
     if(!goal){warn("missing");return;}
     if(!Number.isFinite(+instant) || date>="9998-12-31" || localMinuteOf(instant.toISOString())!==planned ||
        planned<=localMinuteOf(new Date().toISOString())){warn("invalid");return;}
+    if(advance && !validLead)return;
     saving.current=true;
     setBusy(true);warn(undefined);
     try{
-      const result=await schedule({goal,action:t[kind],date,time,university:kind,
+      const result=await schedule({goal,action:t[kind],date,time,university:kind,advance:advance?{days,time:daily}:undefined,
         isPrivate:initial?.isPrivate,duration:kind==="submission"?1:undefined},initial);
       onSave(result.step,result.rows);
     }catch(e){
@@ -92,6 +101,25 @@ export function UniversityForm({initial,lang,steps,onSave,cancel}:Props & {initi
       <div className="university-slot">
         <label>{t.date}<input type="date" min={localDay()} max="9998-12-30" value={date} onChange={e=>setDate(e.target.value)}/></label>
         <label>{t.time}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
+      </div>
+      <div className="advance-fields">
+        <button type="button" className="privacy-control" role="switch" aria-checked={advance}
+          aria-label={ar?"تذكير مسبق يومي":"Daily advance reminder"} onClick={()=>setAdvance(!advance)}>
+          {ar?"تذكير مسبق يومي":"Daily advance reminder"} · {advance?(ar?"مفعّل":"On"):(ar?"متوقف":"Off")}
+        </button>
+        {advance && <>
+          <label>{ar?"بدء التذكير قبل الموعد":"Start before the appointment"}
+            <select value={lead} onChange={e=>setLead(e.target.value)}>
+              {[1,3,5,7].map(d=><option key={d} value={d}>{ar?(d===1?"يوم واحد":d.toLocaleString("ar-EG")+" أيام"):d+(d===1?" day":" days")}</option>)}
+              <option value="custom">{ar?"مدة مخصصة":"Custom"}</option>
+            </select>
+          </label>
+          {lead==="custom" && <label>{ar?"عدد الأيام":"Days before"}<input inputMode="numeric" maxLength={3} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
+          <label>{ar?"ساعة التذكير اليومية":"Daily reminder time"}<input type="time" value={daily} onChange={e=>setDaily(e.target.value)}/></label>
+          {!validLead && <p role="alert">{ar?"اختر من يوم إلى ٣٦٥ يومًا وحدّد الساعة.":"Choose 1 to 365 days and a reminder time."}</p>}
+          <small>{ar?"يتوقف التذكير عند الإنجاز أو حلول الموعد. في يوم الموعد يصلك التذكير فقط إذا كانت ساعته أسبق.":"Stops at completion or the deadline. On the final day only an earlier reminder is sent."}</small>
+          {(window.VimaAlerts?.status()!=="on" || window.VimaAlerts.regularEnabled?.()===false) && <small>{ar?"التذكير داخل التطبيق فقط ما دامت إشعارات أندرويد غير مفعّلة.":"In-app only while Android notifications are off."}</small>}
+        </>}
       </div>
       {error && <p role="alert">{t[error]}</p>}
       <button className="primary" type="submit"><Icon name="check"/>{initial?t.edit:t.save}</button>

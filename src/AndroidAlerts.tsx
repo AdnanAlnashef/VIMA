@@ -1,7 +1,8 @@
+import {advancePlan} from "./advance";
 import {durationLabel} from "./Weekly";
 import {QuietHours,readOptions,notificationPlan} from "./QuietHours";
 import {useEffect,useRef,useState} from "react";
-import {changeReminder,loadSteps,reviewStep,type Scheduled} from "./steps";
+import {audible,changeReminder,loadSteps,reviewStep,type Scheduled} from "./steps";
 import {datesFrom,sessions,weekOf} from "./weeks";
 import {occurrence} from "./reminderTimes";
 import {Icon} from "./icons";
@@ -12,6 +13,7 @@ type Action={book?:string;minutes?:number;university?:string;subject?:string;key
 declare global {
   interface Window {
     VimaAlerts?:{
+      fullScreenAllowed?():boolean;fullScreenSettings?():void;
       regularEnabled():boolean;
       alarmStatus(ar:boolean):"ready"|"muted"|"blocked";alarmSettings():void;
       status():Mode;enable(ar:boolean):void;disable():void;settings():void;exact():boolean;timing():void;hasStartupSettings():boolean;startup():void;
@@ -26,10 +28,19 @@ function schedule(rows:Scheduled[],today:string,lang:Language){
     const weeks=new Set<string>();
     const start=weekOf(row.date>today?row.date:today);
     for(let i=0;i<(row.weekly?14:1);i++) weeks.add(datesFrom(start,i*7));
+    let tail="";
     if(row.weekly){
+      for(const date of Object.keys(row.moved??{}))if(date>=today)weeks.add(weekOf(date));
       for(const date of Object.keys(row.alarms??{}))if(date>=today)weeks.add(weekOf(date));
       for(const date of Object.keys(row.records??{}))if(date>=today)weeks.add(weekOf(date));
       for(const date of Object.keys(row.reminders??{}))weeks.add(weekOf(date));
+      // Seed one ordinary week after the concrete window. Android advances
+      // each weekday independently, skipping all explicitly planned weeks.
+      if(row.soundAlarm){
+        tail=datesFrom(start,14*7);
+        while(weeks.has(tail))tail=datesFrom(tail,7);
+        if(!row.weekly.until || tail<=row.weekly.until)weeks.add(tail);
+      }
     }
     return [...weeks].flatMap(week=>sessions(row,week))
       .flatMap(slot=>{
@@ -41,11 +52,13 @@ function schedule(rows:Scheduled[],today:string,lang:Language){
         const at=delayed?state.wake:Date.parse(date+"T"+time);
         if(!at || (date<today && (!delayed || (state.until??"")<today)))return [];
         const body=slot.reading && slot.duration?action+" · "+durationLabel(slot.duration,lang):action;
-        return [{key:[slot.id,date,time].join("|"),at,alarm:!!row.alarms?.[date],hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body,university:slot.university,
+        const roll=tail && weekOf(date)===tail?
+          {until:row.weekly?.until,except:[...weeks].filter(w=>w>tail)}:undefined;
+        return [{roll,key:[slot.id,date,time].join("|"),at,alarm:audible(slot),hidden:!!isPrivate,...(isPrivate?{}:{title:goal,body,university:slot.university,
           ...(slot.reading?{book:action,minutes:slot.duration}:{})})}];
       });
   });
-  return {slots,counts};
+  return {slots:[...slots,...rows.flatMap(row=>advancePlan(row,today,lang))],counts};
 }
 
 export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:string,update:(rows:Scheduled[])=>void){
@@ -55,7 +68,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
   const [applied,acknowledge]=useState(options);
   const [mode,setMode]=useState<Mode>("off");
   const [expanded,toggle]=useState(false);
-  const [requested,request]=useState<{slot:Scheduled;token:string}>();
+  const [requested,request]=useState<{slot:Scheduled;token:string;advance?:boolean}>();
   const [failed,fail]=useState(false);
   const [revision,refresh]=useState(0);
   const running=useRef(false);
@@ -91,11 +104,13 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
         const matchesBook=event.book===undefined?
           !(slot?.reading && event.type==="done"):
           slot?.reading && slot.action===event.book && slot.duration===event.minutes;
-        const matches=slot?.isPrivate || (matchesBook && slot?.university===event.university &&
+        const advance=event.key.includes("|advance|");
+        const matches=advance?event.type==="open" && slot?.university && slot.advance:
+          slot?.isPrivate || (matchesBook && slot?.university===event.university &&
           (!slot?.university || slot.goal===event.subject));
         if(matches && slot && slot.date===date && slot.time===time && !!slot.isPrivate===event.hidden &&
            !slot.completedAt && !slot.skippedAt && slot.reminders?.[date]?.revision!==event.token){
-          if(event.type==="open")request({slot,token:event.token});
+          if(event.type==="open")request({slot,token:event.token,advance});
           else if(event.type==="done"){
             if(!slot.isPrivate)await reviewStep(slot,"done",new Date(event.when).toISOString(),true,event.when);
           }else await changeReminder(slot,event.type,undefined,event);
