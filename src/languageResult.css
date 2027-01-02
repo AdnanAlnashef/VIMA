@@ -1,0 +1,10 @@
+.language-link,.language-total { display:block; min-width:0; margin-block:12px; padding:12px; border:1px solid var(--line); border-radius:16px; overflow-wrap:anywhere; line-height:1.55 }
+.language-total,.language-link strong,.language-link [role=status] { color:var(--accent); font-size:.94rem; font-weight:600 }
+.language-link small { display:block; color:var(--muted); font-size:.86rem }
+.language-link label,.language-link strong { display:block; margin-top:10px }
+.language-link button,.language-link input,.language-link select { width:100%; min-width:0; max-width:100%; padding:10px; min-height:48px; font:inherit; color:inherit; border-radius:12px; margin-top:8px; overflow-wrap:anywhere }
+.language-link input,.language-link select { background:var(--bg); border:1px solid var(--line); text-overflow:ellipsis }
+.language-link button { font-weight:600; font-size:.94rem; background:var(--wash); color:var(--accent) }
+.language-link button.primary { background:var(--accent); color:var(--on) }
+.language-link :focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+.language-link [aria-invalid=true] { border-color:var(--danger) }
