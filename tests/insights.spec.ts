@@ -241,3 +241,42 @@ test("AC73 preserves a corrected execution time on failed write and retry",async
   await expect(report).toContainText("Executed 2026-12-30T09:10");
   await expect(report).toContainText("Overall adherence · 100%");
 });
+
+test("AC74",async({page})=>{
+  await year(page,[{...base,...done,duration:30}]);
+  await page.locator(".annual").getByText("Close",{exact:true}).tap();
+  const link=page.locator(".year-link");
+  const dialog=page.locator("dialog.year");
+  await link.tap();
+  await page.locator("#year-end").fill("2026-12-30");
+  await expect(dialog).toContainText("Leaving · Read · 30 min");
+  await dialog.getByText("Cancel",{exact:true}).tap();
+  await link.tap();
+  await expect(page.locator("#year-end")).toHaveValue("2026-12-31");
+  await page.locator("#year-start").fill("2026-06-01");
+  await expect(dialog).toContainText("Both periods combined · 1 · 30 min");
+  await page.locator("#year-end").fill("2026-12-30");
+  await dialog.getByText("Save period",{exact:true}).tap();
+  await page.getByText("Your year in VIMA").tap();
+  const story=page.locator(".annual");
+  await story.getByText("Detailed report").tap();
+  await expect(story).toContainText("Executed during the period 0");
+  await expect(story).toContainText("Executed 2026-12-31T11:00");
+});
+
+test("AC74 overlapping periods count weekly sessions once and protect private outcomes",async({page})=>{
+  await year(page,[{...base,weekly:{days:[2,3],minutes:"30",exceptions:{}},records:{
+    "2026-12-29":{time:"10:00",duration:30,completedAt:"2026-12-29T07:00:00Z"},
+    "2026-12-30":{time:"10:00",duration:30,completedAt:"2026-12-30T07:00:00Z"}}},
+    {...base,...done,action:"Confidential",isPrivate:true,duration:20}]);
+  await page.locator(".annual").getByText("Close",{exact:true}).tap();
+  await page.locator(".year-link").tap();
+  await page.locator("#year-start").fill("2026-12-30");
+  const dialog=page.locator("dialog.year");
+  await expect(dialog).toContainText("Both periods combined · 2 · 60 min");
+  await expect(dialog).not.toContainText("Confidential");
+  await dialog.getByText("Save period",{exact:true}).tap();
+  await page.getByText("Your year in VIMA").tap();
+  await page.locator(".annual").getByText("Detailed report").tap();
+  await expect(page.locator(".annual")).toContainText("Recorded minutes 50");
+});

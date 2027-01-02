@@ -3,7 +3,8 @@ import { copy, dayLabel, locales, type Language } from "./labels";
 import { Icon } from "./icons";
 import { localDay, type Scheduled } from "./steps";
 
-type Period = { start: string; end: string };
+import {completedIn,duration,milestones,performed,within,type Period} from "./periodFacts";
+import {stepKey} from "./weeks";
 const modes = ["annual", "december", "custom"] as const;
 type Mode = typeof modes[number];
 type SavedYear = Period & { mode: Mode };
@@ -50,7 +51,15 @@ const symbols = { annual: "orbit", december: "finish", custom: "calendar" } as c
 function Impact({ steps, range, before, lang }: {
   steps: Scheduled[]; range: Period; before: Period | null; lang: Language;
 }) {
-  const within = (date: string, period: Period) => period.start <= date && date <= period.end;
+  const ar=lang==="ar";
+  const union=completedIn(steps,range,...(before?[before]:[]));
+  const totals=duration(union);
+  const unit=ar?" دقيقة":" min";
+  const change=(date:string)=>{
+    const included=within(date,range);
+    if(!before || included===within(date,before))return;
+    return included?(ar?"تدخل":"Entering"):(ar?"تخرج":"Leaving");
+  };
   const text = copy[lang];
   const format = new Intl.NumberFormat(locales[lang]);
   let added = 0;
@@ -62,8 +71,22 @@ function Impact({ steps, range, before, lang }: {
     else removed++;
   }
   return <div className="impact" aria-live="polite" aria-atomic="true">
+    <small>{ar?"بحسب الموعد المقرّر":"By scheduled date"}</small>
     <p>{before ? text.entering : text.inside} <strong>{format.format(added)}</strong></p>
     <p>{before ? text.leaving : text.outside} <strong>{format.format(removed)}</strong></p>
+    {before && <section className="period-facts">
+      <strong>{ar?"أثر التعديل على التنفيذ والنتائج":"Changes to actual activity and outcomes"}</strong>
+      {union.map(s=>{
+        const date=performed(s).slice(0,10);
+        const label=change(date);
+        return label && <div key={stepKey(s)}>{label} · <bdi>{s.action}</bdi> · {s.duration===undefined?
+          (ar?"المدة غير مسجلة":"Duration unknown"):format.format(s.duration)+unit} · <bdi>{date}</bdi></div>;
+      })}
+      {milestones(steps).map(({date,name},i)=>change(date) && <div key={i}>{change(date)} · <bdi>{name}</bdi> · <bdi>{date}</bdi></div>)}
+      <strong>{ar?"مجموع الفترتين دون تكرار":"Both periods combined"} · {format.format(union.length)} · {format.format(totals.minutes)}{unit}</strong>
+      {!!totals.missing && <div>{ar?"جلسات بلا مدة مسجلة ":"Sessions without duration "}{format.format(totals.missing)}</div>}
+      <small>{ar?"يشمل التنفيذ الفعلي للأهداف الظاهرة فقط. لا تُنسخ الجلسات ولا تُحذف.":"Actual completions for public goals only. No sessions are copied or removed."}</small>
+    </section>}
   </div>;
 }
 

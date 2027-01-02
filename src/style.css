@@ -335,3 +335,5 @@ button.tune:hover,button.tune:focus-visible { background: var(--wash) }
 .offline-info a { display: inline-flex; gap: 7px; align-items: center; min-height: 48px; color: var(--accent); font-weight: 580 }
 .offline-info [role=alert] { color: var(--ink); font-weight: 600 }
 [dir=rtl] .external { transform: scaleX(-1) }
+.period-facts { margin-top:12px; padding:12px; background:var(--wash); color:var(--ink); border-radius:14px; overflow-wrap:anywhere; display:grid; gap:8px }
+.period-facts small { font-size:.86rem }

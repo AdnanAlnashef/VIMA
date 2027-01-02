@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {completedIn,duration,performed} from "./periodFacts";
 import {AnnualRates,ConfirmSession} from "./AnnualReview";
 import {readYear} from "./PlanningYear";
 import {localMinuteOf,type Scheduled} from "./steps";
@@ -52,10 +53,11 @@ function Timeline({saved,rows,now,lang,start,end,textOnly}:Props&{start:string;e
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const within=(day:string)=>day>=start && day<=end;
   const inPeriod=(stamp?:string)=>!!stamp && within(localMinuteOf(stamp).slice(0,10));
-  const actual=(s:Scheduled)=>s.localTimes?.actual??localMinuteOf(s.completedAt!);
+  const actual=performed;
   const slots=dueSteps(rows,now);
   const due=slots.filter(s=>within(s.date));
-  const done=slots.filter(s=>s.completedAt && within(actual(s).slice(0,10))).sort((a,b)=>actual(a).localeCompare(actual(b)));
+  const done=completedIn(rows,{start,end});
+  const total=duration(done);
   const groups=new Map<string|number,Scheduled[]>();
   for(const row of rows){
     const key=row.dream??row.id;
@@ -92,6 +94,8 @@ function Timeline({saved,rows,now,lang,start,end,textOnly}:Props&{start:string;e
     <details>
       <summary>{ar?"التقرير التفصيلي":"Detailed report"}</summary>
       <strong>{ar?"التنفيذ الفعلي خلال الفترة ":"Executed during the period "}{n(done.length)}</strong>
+      <div>{ar?"الدقائق المسجّلة ":"Recorded minutes "}{n(total.minutes)}
+        {!!total.missing && (ar?" · جلسات دون مدة ":" · Sessions without duration ")+n(total.missing)}</div>
       <p>{ar?"بحسب الموعد · المنجز من المستحق ":"By schedule · completed / due "}{n(due.filter(s=>s.completedAt).length)} / {n(due.length)}</p>
       <AnnualRates due={due} start={start} end={end} lang={lang}/>
       {due.map(s=><div key={stepKey(s)} className="review-item">
