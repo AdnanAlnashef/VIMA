@@ -1,0 +1,42 @@
+import {test,expect,type Page} from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+const base={goal:"Library",action:"Read",date:"2026-12-29",time:"10:00"};
+const done={completedAt:"2026-12-31T08:00:00Z"};
+async function harvest(page:Page,rows:object[],en=false,day="2026-12-31"){
+  await page.clock.setFixedTime(new Date(day+"T12:00:00+03:00"));
+  await page.goto("http://localhost:4186/VIMA/");
+  await page.locator("#goal").waitFor();
+  await page.evaluate(async rows=>{
+    await new Promise<void>((resolve,reject)=>{
+      const db=indexedDB.open("vima");
+      db.onsuccess=()=>{
+        const tx=db.result.transaction("steps","readwrite");
+        rows.forEach(row=>tx.objectStore("steps").add(row));
+        tx.oncomplete=()=>resolve();
+        tx.onabort=()=>reject(tx.error);
+      };
+    });
+  },rows);
+  if(en) await page.evaluate(()=>localStorage.setItem("vima.display",JSON.stringify({language:"en",theme:"dark"})));
+  await page.reload();
+  await page.getByRole("button",{name:en?"Highlights":"الحصاد",exact:true}).tap();
+  const panel=page.locator(".insights");
+  await panel.locator("summary").first().tap({timeout:3000});
+  return panel;
+}
+for(const en of [true,false]) test("weekly evidence "+en,async({page})=>{
+  const panel=await harvest(page,[{...base,...done,reading:{target:2,titles:["A"],editions:[{title:"A",baseline:0,position:30,pages:30,finishedAt:done.completedAt}]}},
+    {...base,goal:"Study",stages:[{id:"1",name:"A",doneAt:done.completedAt},{id:"2",name:"B"}]},
+    {...base,goal:"Hidden",isPrivate:true}],en);
+  await expect(panel).toContainText(en?"Completed sessions 1":"الجلسات المنجزة ١");
+  await expect(panel).toContainText(en?"Late 1":"متأخرة ١");
+  await expect(panel).toContainText("2026-12-31T11:00");
+  await expect(panel).toContainText(en?"Books finished 1":"الكتب المنتهية ١");
+  await expect(panel).toContainText(en?"Stages 1 / 2":"المراحل ١ / ٢");
+  await expect(panel).not.toContainText("Hidden");
+    const audit=await new AxeBuilder({page}).include(".insights").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+  expect(audit.violations).toEqual([]);
+  await page.setViewportSize({width:320,height:650});
+  await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});

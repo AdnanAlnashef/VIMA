@@ -41,6 +41,7 @@ import { Editor } from "./Editor";
 import { Icon, Wordmark } from "./icons";
 import { WeekStrip,durationLabel } from "./Weekly";
 import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
+import {Insights} from "./Insights";
 import { Review } from "./Review";
 import { Outcome } from "./Measurement";
 import { Quantity } from "./Quantity";
@@ -324,6 +325,7 @@ function App() {
           {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}
             move={delta=>setWeek(delta?datesFrom(week,delta):undefined)}/>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? expanded : visible} />}
+          {active==="harvest" && !!steps.length && <Insights rows={steps} now={now} lang={lang}/>}
           {active === "harvest" && <Review all={allSteps??[]} rows={steps} now={now} lang={lang} saved={completion.saved}/>}
           {active === "harvest" && visible.length > 0 && <Comparison steps={expanded} lang={lang}/>}
           <div className="sr-complete" aria-live="polite" aria-atomic="true">{completion.notice}</div>
