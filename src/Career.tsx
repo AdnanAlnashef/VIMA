@@ -1,17 +1,15 @@
+import {Versions} from "./Versions";
+import {categories,states,datesAndStatus,expected} from "./careerFields";
 import {useEffect,useId,useState} from "react";
 import {careerEntries,CareerConflict,type Entry} from "./careerStore";
 import type {Language} from "./labels";
 import "./career.css";
 
-const categories={
-  education:["التعليم","Education"],work:["العمل","Work"],projects:["المشاريع","Projects"],
-  certificates:["الشهادات","Certificates"],skills:["المهارات","Skills"],
-  volunteering:["التطوع","Volunteering"],research:["الأبحاث","Research"]
-};
 const year=(s:string)=>s.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
 
 export function Career({lang}:{lang:Language}){
   const ar=lang==="ar";
+  const [keepCV,retain]=useState(false);
   const [folded,fold]=useState(false);
   const [rows,setRows]=useState<Entry[]>();
   const [draft,edit]=useState<Entry>();
@@ -49,11 +47,11 @@ export function Career({lang}:{lang:Language}){
   }
   return <section className="career">
     <button className="dream-toggle" disabled={busy} aria-expanded={!!rows && !folded} onClick={()=>{
-      if(draft)fold(!folded);
+      if(draft || keepCV || folded)fold(!folded);
       else if(!rows)void run();
       else{setRows(undefined);edit(undefined);warn("");report("");remember(undefined);}
     }}>{text("ملفي المهني","Career profile")}</button>
-    {rows && !folded && <div className="career-panel">
+    {rows && <div hidden={folded}><div className="career-panel">
       <small>{text("ملف اختياري على هذا الجهاز. يمكنك إضافة خبرات سبقت استخدام VIMA.","Optional and stored on this device. Include experience from before VIMA.")}</small>
       {draft?<EntryEditor lang={lang} draft={draft} edit={edit} busy={busy} warn={warn}
         save={after=>void run({before:rows.find(r=>r.id===after.id),after})}/>:<>
@@ -66,7 +64,7 @@ export function Career({lang}:{lang:Language}){
             {items.map(r=><article key={r.id}>
               <strong dir="auto">{r.title}</strong>
               {r.place && <span dir="auto">{r.place}</span>}
-              {(r.from||r.to) && <small>{r.from && text("من ","From ")+r.from} {r.to && text("إلى ","To ")+r.to}</small>}
+              <small>{datesAndStatus(r,ar)}</small>
               {r.notes && <p dir="auto">{r.notes}</p>}
               <button disabled={busy} onClick={()=>begin(r)}>{text("تعديل ","Edit ")}<bdi>{r.title}</bdi></button>
               <button disabled={busy} onClick={()=>run({before:r})}>{text("حذف ","Delete ")}<bdi>{r.title}</bdi></button>
@@ -74,7 +72,8 @@ export function Career({lang}:{lang:Language}){
           </div>;
         })}
       </>}
-    </div>}
+      <Versions rows={rows} lang={lang} retain={retain} hidden={!!draft || folded}/>
+    </div></div>}
     {notice && <p role="status">{notice}</p>}
     {!folded && error && <p role="alert">{error}</p>}
   </section>;
@@ -94,11 +93,28 @@ export function EntryEditor({lang,draft,edit,busy,warn,save}:{
   return <form autoComplete="off" onSubmit={e=>{e.preventDefault();submit(draft);}}>
         <fieldset disabled={busy}>
           <label htmlFor={id}>{text("القسم","Category")}</label>
-          <select id={id} value={draft.kind} onChange={e=>edit({...draft,kind:e.target.value})}>
+          <select id={id} value={draft.kind} onChange={e=>{
+            const next={...draft,kind:e.target.value};
+            if(next.status)next.to="";
+            delete next.status;edit(next);
+          }}>
             {Object.entries(categories).map(([key,n])=><option key={key} value={key}>{n[ar?0:1]}</option>)}
           </select>
+          {states[draft.kind] && <>
+            <label htmlFor={id+"status"}>{text("حالة الخبرة","Entry status")}</label>
+            <select id={id+"status"} value={draft.status??""} onChange={e=>{
+              const next={...draft,status:e.target.value};
+              if(draft.status && expected(draft)!==expected(next))next.to="";
+              edit(next);
+            }}>
+              <option value="">{text("غير محددة","Unspecified")}</option>
+              {Object.entries(states[draft.kind]).map(([key,n])=><option key={key} value={key}>{n[ar?0:1]}</option>)}
+            </select>
+          </>}
+          {draft.kind==="courses" && <small>{text("سجّل الشهادة منفصلة عند الحصول عليها.","Add a certificate separately when you receive it.")}</small>}
           {(["title","place","from","to","notes"] as const).map(key=>{
-            const name={title:text("العنوان","Title"),place:text("الجهة","Organization"),from:text("من سنة","Start year"),to:text("إلى سنة","End year"),notes:text("التفاصيل","Details")}[key];
+            const name={title:text("العنوان","Title"),place:text("الجهة","Organization"),from:text("من سنة","Start year"),to:draft.status==="studying"?text("سنة التخرج المتوقعة","Expected graduation year"):
+              expected(draft)?text("سنة النهاية المتوقعة","Expected end year"):text("إلى سنة","End year"),notes:text("التفاصيل","Details")}[key];
             const props={id:id+key,value:draft[key],dir:"auto",onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>edit({...draft,[key]:e.target.value})};
             return <div key={key}>
               <label htmlFor={props.id}>{name}</label>

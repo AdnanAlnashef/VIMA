@@ -124,3 +124,4 @@ npm run build
 - [55 · اقتراح متابعة طلب العمل](docs/implementation/55-followup.md)
 - [56 · ملف مهني اختياري يشمل الخبرات السابقة](docs/implementation/56-career.md)
 - [57 · نقل إنجاز إلى الملف المهني باختيار صاحبه](docs/implementation/57-career-add.md)
+- [58 · نسخ السيرة الذاتية](docs/implementation/58-cv-versions.md)
