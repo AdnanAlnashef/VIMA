@@ -48,6 +48,9 @@ final class PhotoChooser extends WebChromeClient {
             intent.putExtra(MediaStore.EXTRA_OUTPUT, CaptureProvider.PHOTO);
             intent.setClipData(ClipData.newRawUri("VIMA", CaptureProvider.PHOTO));
             intent.addFlags(GRANTS);
+        } else if (java.util.Arrays.asList(params.getAcceptTypes()).contains("application/octet-stream")) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .putExtra(Intent.EXTRA_LOCAL_ONLY, true).setType("*/*");
         } else if (Build.VERSION.SDK_INT >= 33) {
             intent = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
         } else {

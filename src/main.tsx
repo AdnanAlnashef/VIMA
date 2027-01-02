@@ -48,6 +48,7 @@ import { Icon, Wordmark } from "./icons";
 import { WeekStrip,durationLabel } from "./Weekly";
 import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
 import {GoalManager} from "./GoalManager";
+import {recover,interrupted} from "./restore";
 import {Backup} from "./BackupPanel";
 import {SharePreview} from "./SharePreview";
 import {Award} from "./Award";
@@ -143,6 +144,7 @@ function App() {
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel("vima-privacy");
       channel.current.onmessage = event=>{
+        if(event.data==="restore"){location.reload();return;}
         // When another tab creates the first goal, keep this draft open so
         // validation and transaction conflicts remain visible.
         if(event.data==="finance" && firstDraft.current)setCreatingStep(true);
@@ -451,4 +453,6 @@ function App() {
 const root=document.getElementById("root")!;
 root.addEventListener("input",normalizeInput,true);
 root.addEventListener("compositionend",normalizeInput,true);
-createRoot(root).render(<App />);
+function mount(){createRoot(root).render(<App />);}
+if(interrupted())recover().then(mount).catch(()=>{root.textContent="تعذّر استرجاع السجل. وفّر مساحة وأعد الفتح. / Free storage and reopen to recover.";});
+else mount();

@@ -1,4 +1,5 @@
 import {useState,useEffect} from "react";
+import {Restore} from "./RestorePanel";
 import {collect,pack,encrypt} from "./backup";
 import {save} from "./CVExport";
 import {numericDate} from "./labels";
@@ -13,7 +14,7 @@ export function Backup({ar}:{ar:boolean}){
  },[]);
  return <details className="share-panel backup" onToggle={e=>set(e.currentTarget.open)}>
  <summary>{ar?"النسخ الاحتياطي":"Backup"}{due&&(ar?" · حان وقت نسخة جديدة":" · New backup due")}</summary>
- {open&&<BackupForm ar={ar}/>}</details>;
+ {open&&<><BackupForm ar={ar}/><Restore ar={ar}/></>}</details>;
 }
 export function BackupForm({ar}:{ar:boolean}){
  const [size,estimate]=useState(0),[pass,secret]=useState(""),[again,repeat]=useState("");
