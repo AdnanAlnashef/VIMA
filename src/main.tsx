@@ -1,3 +1,4 @@
+import {Career} from './Career';
 import {searchHistory} from './searchHistory';
 import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
@@ -338,6 +339,7 @@ function App() {
                 {card(step)}
               </div>)}
           </div>}
+          {board && <Career lang={lang}/>}
         </>}
       </div>
       {import.meta.env.PROD && steps && <Offline lang={lang} />}

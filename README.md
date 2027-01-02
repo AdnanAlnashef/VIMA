@@ -122,3 +122,4 @@ npm run build
 - [53 · قالب البحث عن عمل وتسجيل الحصيلة](docs/implementation/53-job-search.md)
 - [54 · اعتماد الأسبوع الأول لزيادة الدخل](docs/implementation/54-job-week.md)
 - [55 · اقتراح متابعة طلب العمل](docs/implementation/55-followup.md)
+- [56 · ملف مهني اختياري يشمل الخبرات السابقة](docs/implementation/56-career.md)
