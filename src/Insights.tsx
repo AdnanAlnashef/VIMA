@@ -1,3 +1,4 @@
+import {Supporting,LinkedGoals} from "./Supporting";
 import {NextDecision} from "./NextDecision";
 import {useState} from "react";
 import {reviewStep,type Decision,localMinuteOf,onTime,type Scheduled} from "./steps";
@@ -103,6 +104,10 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
         </div>)}
         <Encouragement history={history.filter(s=>goals.some(g=>g.id===s.id))} jobs={jobs} lang={lang} start={start} tone={tone}/>
         {!!jobs.length && <div>{ar?"فرص مسجلة ":"Recorded opportunities "}{n(jobs.reduce((a,b)=>a+b,0))}</div>}
+        {!offset && <>
+          <LinkedGoals parent={goals[0]} lang={lang} update={saved}/>
+          <Supporting parent={goals[0]} lang={lang} today={now.slice(0,10)} saved={saved}/>
+        </>}
         {!!words && <div>{ar?"كلمات ":"Words "}{n(words)}</div>}
       </article>;
     })}

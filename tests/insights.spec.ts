@@ -78,3 +78,15 @@ test("AC66",async({page})=>{
   await expect(panel).toContainText("2 search sessions");
   await expect(panel).toContainText("another job title");
 });
+
+test("AC67",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("vima.availability.v1",JSON.stringify([{id:"a",date:"2026-12-31",start:780,end:900,busy:false,weekly:false}])));
+  const panel=await harvest(page,[base],true);
+  await panel.getByText("Compare time").tap({timeout:3000});
+  await panel.getByLabel("Hours needed").fill("4");
+  await panel.getByText("Check availability").tap();
+  await expect(panel).toContainText("Shortfall · 2 h");
+  await panel.getByText("Free up time",{exact:true}).tap();
+  await panel.getByText("Add supporting goal",{exact:true}).tap();
+  await expect(panel).toContainText("Supporting goal added without a booking");
+});
