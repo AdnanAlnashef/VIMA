@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 128">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#ec956d"/><stop offset=".58" stop-color="#ffdc9b"/><stop offset="1" stop-color="#ffebc5"/>
+    </linearGradient>
+    <linearGradient id="page">
+      <stop stop-color="#fff5d5"/><stop offset=".76" stop-color="#fffbe9"/><stop offset="1" stop-color="#dbac73"/>
+    </linearGradient>
+    <g id="leaf" stroke-linejoin="round">
+      <path d="M180 119Q134 110 88 114L105 71Q155 67 180 89" fill="#b55032" stroke="#092934" stroke-width="4"/>
+      <path d="M180 115Q139 105 93 110L110 70Q149 65 180 86" fill="#dfa879"/>
+      <path d="M180 113Q141 102 97 107L111 69Q143 62 180 84" fill="#ffe2aa"/>
+      <path d="M180 111Q144 99 100 104L113 66Q149 61 180 84" fill="#cf9564"/>
+      <path d="M180 110Q153 95 103 102L119 62Q155 59 180 85" fill="url(#page)"/>
+      <path d="M121 71Q146 69 168 81M118 77Q147 75 168 86M116 83Q139 80 165 91M114 89Q135 86 149 90" fill="none" stroke="#bf995e" stroke-width="1.5" opacity=".58"/>
+    </g>
+    <path id="pine" d="M0 0l-5 16h3l-6 10h4l-7 12H-2v7h4v-7h9L4 26h4L2 16h3Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h360v128H0z"/>
+  <circle cx="181" cy="50" r="32" fill="#ffefae" opacity=".4"/>
+  <circle cx="181" cy="50" r="24" fill="#fffae2"/>
+  <path fill="#fff3cf" opacity=".67" d="M0 26h125l-22-3-15-6-21 4-28-3-17 4H0zM222 35h138V24l-19 6-37-4-10 3-27-1-12 5z"/>
+  <path fill="#ae8981" d="M0 44l37-14 40 25 31-19 30 18 26 6 25-8 12 3 39-20 19 10 24-11 38 14 39-18v98H0z"/>
+  <path fill="#56777a" d="M0 52l65-16 31 26 28-12 46 21h29l25-13 25 2 38-27 53 24 20-6v77H0z"/>
+  <path fill="#ffdaac" d="M48 40l17-4 18 15-15-8-4 4-3-7-10 5 5-6zM269 46l18-13 20 9-15-2-3 5-5-7-4 7 1-4z"/>
+  <path fill="#246065" d="M0 48Q103 78 184 76Q270 74 360 45V128H0z"/>
+  <path fill="#123d49" d="M0 62Q104 96 186 87Q279 93 360 67v61H0z"/>
+  <g fill="#0c303e">
+    <use href="#pine" transform="translate(24 39) scale(1.7)"/><use href="#pine" x="48" y="61"/>
+    <use href="#pine" transform="translate(339 32) scale(1.8)"/><use href="#pine" x="307" y="54"/>
+    <path d="M0 77Q82 87 126 100H241Q322 84 360 75v53H0z"/>
+  </g>
+  <ellipse cx="180" cy="115" rx="105" ry="7" fill="#081f2b"/>
+  <use href="#leaf"/><use href="#leaf" transform="translate(360) scale(-1 1)"/>
+  <path d="M233 65l11 1 17 51-9-6-4 9Z" fill="#d55c37"/>
+  <path d="M197 31q7-2 10 4 2-7 10-7m8-11q4-1 6 3 1-5 7-6M134 32q5-1 8 3 2-5 6-5" fill="none" stroke="#284857" stroke-width="1.9" stroke-linecap="round"/>
+</svg>
