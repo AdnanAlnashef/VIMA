@@ -48,6 +48,7 @@ import { Icon, Wordmark } from "./icons";
 import { WeekStrip,durationLabel } from "./Weekly";
 import { history, datesFrom,weekOf,sessions,nextSession,stepKey,stepActionId } from "./weeks";
 import {GoalManager} from "./GoalManager";
+import {SharePreview} from "./SharePreview";
 import {Award} from "./Award";
 import {YearStory} from "./YearStory";
 import {Insights} from "./Insights";
@@ -359,6 +360,7 @@ function App() {
           {active==="calendar" && hasWeekly && <WeekStrip rows={steps} week={week} lang={lang}
             move={delta=>setWeek(delta?datesFrom(week,delta):undefined)}/>}
           {visible.length > 0 && !board && <Tally lang={lang} steps={active === "harvest" ? expanded : visible} />}
+          {active==="harvest" && <SharePreview lang={lang} wallet={wallet} rows={storedSteps??[]}/>}
           {active==="harvest" && <Award lang={lang} wallet={wallet} rows={[...(storedSteps??[]),...archived]}/>}
           {active==="harvest" && <YearStory wallet={wallet} refreshGoals={()=>{refresh();channel.current?.postMessage("refresh");}} saved={completion.saved} rows={[...(allSteps??[]),...archived]} lang={lang} now={now}/>}
           {active==="harvest" && !!steps.length && <Insights tone={display.values.tone} all={allSteps??[]} update={items=>{setAllSteps(items);channel.current?.postMessage("refresh");}} saved={completion.saved} rows={steps} now={now} lang={lang}/>}
