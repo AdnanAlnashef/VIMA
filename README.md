@@ -128,3 +128,4 @@ npm run build
 - [59 · عبارات السيرة في لغتين](docs/implementation/59-cv-language.md)
 - [60 · معاينة الإفصاح في السيرة](docs/implementation/60-cv-preview.md)
 - [61 · معاينة التصميمين وتصدير السيرة إلى PDF](docs/implementation/61-cv-pdf.md)
+- [62 · سيرة Word قابلة للتحرير بالتصميمين](docs/implementation/62-cv-word.md)

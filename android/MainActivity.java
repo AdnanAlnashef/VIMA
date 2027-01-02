@@ -34,9 +34,10 @@ public final class MainActivity extends Activity {
             if(id==null || !id.matches("[0-9a-f-]{36}"))return;
             runOnUiThread(()->{
                 if(isDestroyed())return;
+                boolean word=name!=null && name.endsWith(".docx");
                 if(pendingId!=null || !(ORIGIN+"index.html").equals(browser.getUrl()) ||
-                    name==null || !name.matches("VIMA-(ar|en)-(visual|formal)[.]pdf") ||
-                    data==null || !data.startsWith("JVBERi0") || data.length()>32000000){
+                    name==null || !name.matches("VIMA-(ar|en)-(visual|formal)[.](pdf|docx)") ||
+                    data==null || !data.startsWith(word?"UEsDB":"JVBERi0") || data.length()>32000000){
                     pdfResult(id,"error");
                     return;
                 }
@@ -44,7 +45,8 @@ public final class MainActivity extends Activity {
                 pendingData=data;
                 try{
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf")
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(word?
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document":"application/pdf")
                         .putExtra(Intent.EXTRA_LOCAL_ONLY,true).putExtra(Intent.EXTRA_TITLE,name),CREATE_PDF);
                 }catch(RuntimeException unavailable){
                     pendingId=pendingData=null;

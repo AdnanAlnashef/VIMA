@@ -10,7 +10,7 @@ export function cvContent(version:Version,rows:Entry[],language:Language){
   const visible=(key:string)=>values[key] && validField(key,values[key])?values[key]:undefined;
   const contact=["name","email","phone","website"].flatMap(key=>{
     const value=visible(key);
-    return value?[{value,ltr:key!=="name"}]:[];
+    return value?[{value,ltr:key!=="name",website:key==="website"}]:[];
   });
   const sections=version.sections.flatMap(({kind,ids})=>{
     const lines=rows.filter(r=>r.kind===kind && ids.includes(r.id)).map(r=>({

@@ -20,7 +20,14 @@
 .cv-disclosure label { cursor:pointer; margin:0 }
 .cv-contact { border-bottom:1px solid var(--line); padding-block:8px }
 
-.cv-pdf { display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
-.cv-pdf [aria-pressed=true] { border:3px solid currentColor; font-weight:700 }
+.cv-word,.cv-pdf { display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
+.cv-word [aria-pressed=true],.cv-pdf [aria-pressed=true] { border:3px solid currentColor; font-weight:700 }
 .cv-paper { overflow:auto; border:1px solid var(--line) }
 .cv-sheet { display:block; max-width:none; height:auto }
+.word-sheet { background:white; color:#162638; padding:1rem; text-align:start; font-family:Arial,sans-serif; overflow-wrap:anywhere; white-space:pre-wrap }
+.word-sheet > div { margin-block:.35rem }
+.word-sheet .heading { font-size:1.35rem; margin-block-start:1rem }
+.word-sheet :is(.heading,.contact,.title) { font-weight:700 }
+.word-sheet .link { color:#005a8a; text-decoration:underline }
+.word-sheet.visual { border-inline-start:6px solid #006459 }
+.word-sheet.visual .heading { color:#006459; background:#e0f3ef }
