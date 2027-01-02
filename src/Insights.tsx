@@ -1,3 +1,4 @@
+import {Returns} from "./Returns";
 import {Traits} from "./Traits";
 import {Growth} from "./Growth";
 import {Supporting,LinkedGoals} from "./Supporting";
@@ -72,7 +73,8 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
   };
   const start=monthly?month(offset):datesFrom(weekOf(now.slice(0,10)),offset*7);
   const end=monthly?datesFrom(month(offset+1),-1):datesFrom(start,6);
-  const history=dueSteps(rows,now);
+  const timeline=dueSteps(rows,now,true);
+  const history=timeline.filter(s=>!s.planned || !s.skippedAt);
   const due=history.filter(s=>s.date>=start && s.date<=end);
   const groups=new Map<string,Scheduled[]>();
   for(const row of rows){
@@ -126,6 +128,7 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
         {!monthly && <Encouragement history={records} jobs={jobs} lang={lang} start={start} tone={tone}/>}
         {!!jobs.length && <div>{ar?"فرص مسجلة ":"Recorded opportunities "}{n(jobs.reduce((a,b)=>a+b,0))}</div>}
         {!monthly && !offset && <>
+          <Returns history={timeline.filter(s=>ids.has(s.id))} slots={slots} lang={lang}/>
           <Growth history={records} start={start} lang={lang}/>
           <Traits goals={goals} history={records} start={start} lang={lang} saved={saved}/>
           <LinkedGoals parent={goals[0]} lang={lang} update={saved}/>

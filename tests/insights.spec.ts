@@ -134,3 +134,14 @@ test("AC70",async({page})=>{
   await panel.locator("summary").first().tap();
   await expect(panel.getByText("Persistence · Read")).toBeVisible();
 });
+
+test("AC71",async({page})=>{
+  const miss={...base,skippedAt:done.completedAt};
+  const panel=await harvest(page,[{...miss,date:"2026-12-01"},{...base,date:"2026-12-04",completedAt:"2026-12-04T07:00:00Z"},
+    miss,{...base,...done,date:"2026-12-31"},{...miss,goal:"Restart"},{...base,goal:"Unknown"},
+    {...miss,goal:"Planned",planned:done.completedAt,activityBreak:true}],true);
+  await expect(panel).toContainText("Returned to Read");
+  await expect(panel).toContainText("3 days");
+  await expect(panel).toContainText("2 days");
+  await expect(panel.getByText("Start with five minutes",{exact:false})).toHaveCount(1);
+});

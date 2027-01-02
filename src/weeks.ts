@@ -97,7 +97,7 @@ export function hasRecords(row?:Scheduled){
 }
 
 // Include unanswered weeks and retained dates from earlier schedules exactly once.
-export function dueSteps(rows:Scheduled[],now:string){
+export function dueSteps(rows:Scheduled[],now:string,includeBreaks=false){
   const today=now.slice(0,10);
   const due:Scheduled[]=[];
   for(const row of rows){
@@ -111,5 +111,5 @@ export function dueSteps(rows:Scheduled[],now:string){
       for(const slot of sessions(row,week)) if(slot.date+"T"+slot.time<=now) due.push(slot);
     }
   }
-  return due.filter(s=>!s.planned || !s.skippedAt).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  return due.filter(s=>includeBreaks || !s.planned || !s.skippedAt).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
 }
