@@ -1,4 +1,5 @@
 import {useEffect,useState} from "react";
+import {PlanPdf} from "./PlanPdf";
 import {latinDigits} from "./digits";
 import {numericDate,type Language} from "./labels";
 import type {Scheduled} from "./steps";
@@ -69,6 +70,7 @@ function Choices({rows,wallet,lang}:Props){
  {items.map((item,i)=><article key={i}><h4 dir="auto">{item.title}</h4>
  {item.lines.map((line,j)=><p dir="auto" key={j}>{line}</p>)}
  {item.photos.map((bytes,j)=><Picture key={j} bytes={bytes} alt={item.title}/>)}</article>)}
+ <PlanPdf key={JSON.stringify([lang,selected,items])} items={items} lang={lang}/>
  <button type="button" onClick={()=>{set([]);toggle(false);}}>{ar?"إلغاء التقرير":"Cancel report"}</button>
  </div>}
  </>;

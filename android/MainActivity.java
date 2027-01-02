@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
                 boolean png="VIMA-card.png".equals(name);
                 boolean word=name!=null && name.endsWith(".docx");
                 if(pendingId!=null || !(ORIGIN+"index.html").equals(browser.getUrl()) ||
-                    name==null || (!png && !name.matches("VIMA-(ar|en)-(visual|formal)[.](pdf|docx)")) ||
+                    name==null || (!png && !name.matches("VIMA-(ar|en)-plan[.]pdf") && !name.matches("VIMA-(ar|en)-(visual|formal)[.](pdf|docx)")) ||
                     data==null || !data.startsWith(png?"iVBORw0KGgo":word?"UEsDB":"JVBERi0") || data.length()>32000000){
                     pdfResult(id,"error");
                     return;
