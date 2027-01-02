@@ -1,0 +1,7 @@
+.gap-tool { margin-block:12px; min-width:0; overflow-wrap:anywhere }
+.gap-tool button { white-space:normal }
+.funding-gap { margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:14px }
+.funding-gap input[type=date],.funding-gap select { min-width:0; max-width:100%; width:100%; box-sizing:border-box }
+.funding-gap summary { margin-top:8px }
+.funding-gap small { display:block; margin-block:8px }
+.funding-gap input[type=date] { appearance:none }
