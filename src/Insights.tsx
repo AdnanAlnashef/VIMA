@@ -1,3 +1,4 @@
+import {Growth} from "./Growth";
 import {Supporting,LinkedGoals} from "./Supporting";
 import {NextDecision} from "./NextDecision";
 import {useState} from "react";
@@ -90,7 +91,9 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
     <small>{ar?"حسب الموعد المقرّر حتى الآن. وقت التنفيذ الفعلي بجانب كل جلسة.":"By due date so far. Each session shows its actual execution time."}</small>
     <Audit rows={due} start={start} end={end} lang={lang} saved={saved}/>
     {[...groups].map(([key,goals])=>{
-      const slots=due.filter(s=>goals.some(g=>g.id===s.id));
+      const ids=new Set(goals.map(g=>g.id));
+      const records=history.filter(s=>ids.has(s.id));
+      const slots=due.filter(s=>ids.has(s.id));
       const done=slots.filter(s=>s.completedAt);
       const late=done.filter(s=>!onTime(s)).length;
       const missed=slots.filter(s=>s.skippedAt).length;
@@ -119,9 +122,10 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
           {g.achievedAt && <div>{ar?"تحقق الهدف":"Goal reached"}</div>}
           {!g.achievedAt && !g.measure && !g.reading && !g.stages && g.goalProgress===undefined && <small>{ar?"الهدف مفتوح":"Goal open"}</small>}
         </div>)}
-        {!monthly && <Encouragement history={history.filter(s=>goals.some(g=>g.id===s.id))} jobs={jobs} lang={lang} start={start} tone={tone}/>}
+        {!monthly && <Encouragement history={records} jobs={jobs} lang={lang} start={start} tone={tone}/>}
         {!!jobs.length && <div>{ar?"فرص مسجلة ":"Recorded opportunities "}{n(jobs.reduce((a,b)=>a+b,0))}</div>}
         {!monthly && !offset && <>
+          <Growth history={records} start={start} lang={lang}/>
           <LinkedGoals parent={goals[0]} lang={lang} update={saved}/>
           <Supporting parent={goals[0]} lang={lang} today={now.slice(0,10)} saved={saved}/>
         </>}

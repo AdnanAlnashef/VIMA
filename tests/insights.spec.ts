@@ -101,3 +101,22 @@ test("AC68",async({page})=>{
   await panel.getByText("Earlier month").tap();
   await expect(panel).toContainText("New pages 0");
 });
+
+test("AC69",async({page})=>{
+  const panel=await harvest(page,training(),true);
+  await panel.getByText("Growth in adherence").tap({timeout:3000});
+  await expect(panel).toContainText("6 / 12");
+  await expect(panel).toContainText("10 / 12");
+  await expect(panel).toContainText("33.3 percentage points");
+});
+function training(){
+  return Array.from({length:24},(_,i)=>{
+    const date=new Date(Date.UTC(2026,10,1+Math.floor(i/3)*7+i%3)).toISOString().slice(0,10);
+    return {...base,date,...(i<6 || i>=12 && i<22?{completedAt:date+"T07:00:00Z"}:{skippedAt:date+"T09:00:00Z"})};
+  });
+}
+test("AC69 unequal",async({page})=>{
+  const panel=await harvest(page,training().slice(1),true);
+  await panel.getByText("Growth in adherence").tap({timeout:3000});
+  await expect(panel).not.toContainText("percentage points");
+});
