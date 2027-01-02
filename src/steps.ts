@@ -51,6 +51,7 @@ type TimingData={application?:{waiting:boolean;revision:string};jobResult?:{coun
 type SessionRecord=TimingData & {bookAction?:string;skippedAt?:string;time:string;duration:number;completedAt?:string;memory?:Memory};
 export type Measurements=Pick<Step,"stages"|"weekly"|"measure">;
 export type Scheduled = Step & TimingData & {
+  traits?:{action:string;name:string}[];
   studyEffects?:Record<string,StudyEffect>;
   studySettings?:{margin:number;daily:boolean};
   reviewFrom?:string;
@@ -198,6 +199,16 @@ export function reviewStep(step:Scheduled,decision:Decision,execution?:string,fr
       localTimes:decision==="done"?{actual,logged}:undefined,
       recordedAt:decision==="done"?recorded:undefined,
       skippedAt:decision==="skipped"?current.skippedAt??now:decision==="pending"?current.planned:undefined};
+  });
+}
+
+export function setTrait(row:Scheduled,action:string,name?:string){
+  return updateStep(row.id,current=>{
+    if(current.isPrivate || current.goal!==row.goal || current.action!==row.action ||
+      JSON.stringify(current.traits)!==JSON.stringify(row.traits))throw new ReviewConflict();
+    const traits=(current.traits??[]).filter(t=>t.action!==action);
+    if(name)traits.push({action,name});
+    return {...current,traits};
   });
 }
 

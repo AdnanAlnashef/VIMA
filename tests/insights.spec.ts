@@ -120,3 +120,17 @@ test("AC69 unequal",async({page})=>{
   await panel.getByText("Growth in adherence").tap({timeout:3000});
   await expect(panel).not.toContainText("percentage points");
 });
+
+test("AC70",async({page})=>{
+  const panel=await harvest(page,training(),true);
+  await panel.getByText("Link a trait").tap({timeout:3000});
+  await panel.getByLabel("Trait name").fill("Persistence");
+  await panel.getByText("Save link").tap();
+  await panel.getByText("Persistence · Read").tap();
+  await expect(panel.locator("details").filter({hasText:"Persistence · Read"}).last()).toContainText("33.3 percentage points");
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.getByRole("button",{name:"Highlights",exact:true}).tap();
+  await panel.locator("summary").first().tap();
+  await expect(panel.getByText("Persistence · Read")).toBeVisible();
+});

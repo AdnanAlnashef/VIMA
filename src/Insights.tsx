@@ -1,3 +1,4 @@
+import {Traits} from "./Traits";
 import {Growth} from "./Growth";
 import {Supporting,LinkedGoals} from "./Supporting";
 import {NextDecision} from "./NextDecision";
@@ -126,6 +127,7 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
         {!!jobs.length && <div>{ar?"فرص مسجلة ":"Recorded opportunities "}{n(jobs.reduce((a,b)=>a+b,0))}</div>}
         {!monthly && !offset && <>
           <Growth history={records} start={start} lang={lang}/>
+          <Traits goals={goals} history={records} start={start} lang={lang} saved={saved}/>
           <LinkedGoals parent={goals[0]} lang={lang} update={saved}/>
           <Supporting parent={goals[0]} lang={lang} today={now.slice(0,10)} saved={saved}/>
         </>}
