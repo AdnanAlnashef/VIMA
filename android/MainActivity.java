@@ -20,6 +20,61 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView browser;
     private PhotoChooser photos;
+    private static final int CREATE_PDF = 71;
+    private String pendingId;
+    private String pendingData;
+
+    private void pdfResult(String id,String status){
+        if(!isDestroyed()) browser.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('vima-pdf-"+id+"',{detail:'"+status+"'}))",null);
+    }
+
+    private final class PdfExport {
+        @android.webkit.JavascriptInterface public void save(String name,String data,String id){
+            if(id==null || !id.matches("[0-9a-f-]{36}"))return;
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                if(pendingId!=null || !(ORIGIN+"index.html").equals(browser.getUrl()) ||
+                    name==null || !name.matches("VIMA-(ar|en)-(visual|formal)[.]pdf") ||
+                    data==null || !data.startsWith("JVBERi0") || data.length()>32000000){
+                    pdfResult(id,"error");
+                    return;
+                }
+                pendingId=id;
+                pendingData=data;
+                try{
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf")
+                        .putExtra(Intent.EXTRA_LOCAL_ONLY,true).putExtra(Intent.EXTRA_TITLE,name),CREATE_PDF);
+                }catch(RuntimeException unavailable){
+                    pendingId=pendingData=null;
+                    pdfResult(id,"error");
+                }
+            });
+        }
+    }
+
+    private void finishPdf(int result,Intent intent){
+        String id=pendingId, data=pendingData;
+        pendingId=pendingData=null;
+        if(id==null)return;
+        android.net.Uri uri=intent==null?null:intent.getData();
+        if(result!=RESULT_OK || uri==null || !"content".equals(uri.getScheme())){
+            pdfResult(id,result==RESULT_CANCELED?"cancel":"error");
+            return;
+        }
+        new Thread(()->{
+            try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                if(out==null)throw new IOException();
+                out.write(android.util.Base64.decode(data,android.util.Base64.NO_WRAP));
+            }catch(IOException | RuntimeException failure){
+                runOnUiThread(()->pdfResult(id,"error"));
+                return;
+            }
+            runOnUiThread(()->pdfResult(id,"saved"));
+        },"cv-pdf").start();
+    }
+
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -32,6 +87,7 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         browser.setWebViewClient(new LocalPlan());
+        browser.addJavascriptInterface(new PdfExport(),"VimaPdf");
         photos = new PhotoChooser(this);
         browser.setWebChromeClient(photos);
         FrameLayout root = new FrameLayout(this);
@@ -196,6 +252,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CREATE_PDF) finishPdf(resultCode,data);
         if (requestCode == PhotoChooser.REQUEST) photos.finish(resultCode, data);
     }
 

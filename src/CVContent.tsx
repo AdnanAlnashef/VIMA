@@ -8,7 +8,10 @@ import type {Language} from "./labels";
 export function cvContent(version:Version,rows:Entry[],language:Language){
   const values=selectedValues(version);
   const visible=(key:string)=>values[key] && validField(key,values[key])?values[key]:undefined;
-  const contact=["name","email","phone","website"].map(visible).filter(Boolean);
+  const contact=["name","email","phone","website"].flatMap(key=>{
+    const value=visible(key);
+    return value?[{value,ltr:key!=="name"}]:[];
+  });
   const sections=version.sections.flatMap(({kind,ids})=>{
     const lines=rows.filter(r=>r.kind===kind && ids.includes(r.id)).map(r=>({
       demo:kind==="projects"?visible(projectKey(r.id)):undefined,title:r.title,place:r.place,dates:datesAndStatus(r,language==="ar"),
@@ -23,7 +26,7 @@ export function CVContent({version,rows,language}:{version:Version;rows:Entry[];
   const {sections,contact}=cvContent(version,rows,language);
   return <div className="cv-content" lang={language} dir={language==="ar"?"rtl":"ltr"}>
     {!!contact.length && <div className="cv-contact">
-      {contact.map((item,index)=><bdi key={index}>{item}</bdi>)}
+      {contact.map((item,index)=><bdi key={index} dir={item.ltr?"ltr":"auto"}>{item.value}</bdi>)}
     </div>}
     {sections.map(s=><div key={s.heading}>
       <h4>{s.heading}</h4>

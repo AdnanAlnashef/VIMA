@@ -127,3 +127,4 @@ npm run build
 - [58 · نسخ السيرة الذاتية](docs/implementation/58-cv-versions.md)
 - [59 · عبارات السيرة في لغتين](docs/implementation/59-cv-language.md)
 - [60 · معاينة الإفصاح في السيرة](docs/implementation/60-cv-preview.md)
+- [61 · معاينة التصميمين وتصدير السيرة إلى PDF](docs/implementation/61-cv-pdf.md)

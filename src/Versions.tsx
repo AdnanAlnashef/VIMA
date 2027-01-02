@@ -1,5 +1,6 @@
 import {DisclosureFields,selectedValues,validField} from "./DisclosureFields";
-import {CVContent} from "./CVContent";
+import {CVPdf} from './CVPdf';
+import {CVContent,cvContent} from "./CVContent";
 import {PhraseEditor} from "./PhraseEditor";
 import {useEffect,useId,useState} from "react";
 import type {Language} from "./labels";
@@ -73,6 +74,7 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
     next.splice(index+delta,0,...next.splice(index,1));update(next);
   }
   if(hidden)return null;
+  const content=preview && cvContent(preview,rows,language);
   return <section className="cv">
     <strong>{text("نسخ السيرة الذاتية","CV versions")}</strong>
     {draft?<form onSubmit={e=>{e.preventDefault();save(draft);}}>
@@ -133,6 +135,8 @@ export function Versions({rows,lang,hidden,retain}:{rows:Entry[];lang:Language;h
       {preview.sections.some(s=>s.ids.some(id=>!items(s.kind).some(r=>r.id===id))) &&
         <p lang={lang} role="status">{text("لم تعد بعض الخبرات في أقسامها. راجع اختيارات النسخة.","Some entries are no longer in their sections. Review the selection.")}</p>}
       <CVContent version={preview} rows={rows} language={language}/>
+      {content && <CVPdf key={JSON.stringify([language,content])}
+        content={content} language={language} lang={lang}/>}
       <button lang={lang} onClick={()=>begin(preview)}>{text("تعديل النسخة","Edit CV")}</button>
       <button lang={lang} onClick={()=>show(undefined)}>{text("إغلاق المعاينة","Close preview")}</button>
     </div>:<>
