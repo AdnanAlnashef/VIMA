@@ -22,7 +22,7 @@ async function project(page:Page,ar=true,hidden=false){
   if(hidden){
     await button(page,"لوحتي").tap();
     await button(page,"الأحلام الخاصة").tap();
-    await button(page,"فتح الحلم الخاص ١").tap();
+    await button(page,"فتح الحلم الخاص 1").tap();
   }
   await expect(offer(page,ar)).toHaveCount(0);
   await button(page,ar?"أنجزت":"Done").tap();

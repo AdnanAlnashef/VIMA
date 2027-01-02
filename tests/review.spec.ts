@@ -24,7 +24,7 @@ test("only appointments due by the current local minute enter review",async({pag
   await expect(page.getByText("لا توجد خطوات مستحقة حتى الآن")).toBeVisible();
   await add(page,1,"12:00");
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("بانتظار الرد ١")).toBeVisible();
+  await expect(page.getByText("بانتظار الرد 1")).toBeVisible();
   await expect(page.getByText("نسبة الالتزام معلّقة")).toBeVisible();
 });
 
@@ -42,20 +42,20 @@ test("six done, two skipped and two pending defer only adherence until resolved"
     await expect(choice).toHaveAttribute("aria-pressed","true");
   };
   for(let i=0;i<8;i++) await mark(i,i<6?"منجزة":"لم تُنفّذ");
-  await expect(review).toContainText("منجزة ٦");
-  await expect(review).toContainText("لم تُنفّذ ٢");
-  await expect(review).toContainText("بانتظار الرد ٢");
+  await expect(review).toContainText("منجزة 6");
+  await expect(review).toContainText("لم تُنفّذ 2");
+  await expect(review).toContainText("بانتظار الرد 2");
   await expect(review).toContainText("نسبة الالتزام معلّقة");
-  await expect(review).not.toContainText(/[٪%]/);
+  await expect(review).not.toContainText(/[%%]/);
   await mark(8,"منجزة");
   await mark(9,"لم تُنفّذ");
-  await expect(review).toContainText("٧٠٪");
+  await expect(review).toContainText("70%");
   await mark(9,"منجزة");
-  await expect(review).toContainText("٨٠٪");
+  await expect(review).toContainText("80%");
   await context.setOffline(true);
   await page.reload();
   await button(page,"الحصاد").tap();
-  await expect(review).toContainText("٨٠٪");
+  await expect(review).toContainText("80%");
   await button(page,"مراجعة الخطوات").tap();
   await mark(9,"بانتظار الرد");
   await expect(review).toContainText("نسبة الالتزام معلّقة");
@@ -72,16 +72,16 @@ test("weekly review includes past weeks and preserves a skipped session by date"
   await page.getByLabel("مدة الجلسة بالدقائق").fill("20");
   await button(page,"حفظ الخطوة").tap();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("بانتظار الرد ٤")).toBeVisible();
+  await expect(page.getByText("بانتظار الرد 4")).toBeVisible();
   await button(page,"مراجعة الخطوات").tap();
   await button(page,"لم تُنفّذ").first().tap();
-  await expect(page.getByText("لم تُنفّذ ١")).toBeVisible();
+  await expect(page.getByText("لم تُنفّذ 1")).toBeVisible();
   await button(page,"اليوم").tap();
   await expect(page.locator(".step-state")).toContainText("لم تُنفّذ");
   await expect(page.getByText("اكتملت خطوات اليوم")).toHaveCount(0);
   await page.reload();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("بانتظار الرد ٣")).toBeVisible();
+  await expect(page.getByText("بانتظار الرد 3")).toBeVisible();
   await button(page,"التقويم").tap();
   await page.getByRole("button",{name:/جولة/}).first().tap();
   await button(page,"تعديل الخطوة").tap();
@@ -91,10 +91,10 @@ test("weekly review includes past weeks and preserves a skipped session by date"
   await button(page,"الحصاد").tap();
   await button(page,"مراجعة الخطوات").tap();
   await button(page,"بانتظار الرد").first().tap();
-  await expect(page.getByText("بانتظار الرد ٣")).toBeVisible();
+  await expect(page.getByText("بانتظار الرد 3")).toBeVisible();
   await page.reload();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("بانتظار الرد ٣")).toBeVisible();
+  await expect(page.getByText("بانتظار الرد 3")).toBeVisible();
 });
 
 test("private decisions stay within the private dream",async({page})=>{
@@ -105,14 +105,14 @@ test("private decisions stay within the private dream",async({page})=>{
   await expect(page.getByText("لا توجد خطوات مستحقة حتى الآن")).toBeVisible();
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await button(page,"مراجعة الخطوات").tap({timeout:3000});
   await button(page,"لم تُنفّذ").tap();
-  await expect(page.getByText("لم تُنفّذ ١")).toBeVisible();
+  await expect(page.getByText("لم تُنفّذ 1")).toBeVisible();
   await button(page,"إغلاق").tap();
   await button(page,"الحصاد").tap();
   await expect(page.getByText("لا توجد خطوات مستحقة حتى الآن")).toBeVisible();
-  await expect(page.getByText("لم تُنفّذ ١")).toHaveCount(0);
+  await expect(page.getByText("لم تُنفّذ 1")).toHaveCount(0);
 });
 
 test("failed review preserves the pending step and a stale window cannot overwrite a reply",async({page,context})=>{
@@ -143,7 +143,7 @@ test("failed review preserves the pending step and a stale window cannot overwri
   await expect(page.getByRole("alert")).toContainText("تغيّرت");
   await page.reload();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("منجزة ١")).toBeVisible();
+  await expect(page.getByText("منجزة 1")).toBeVisible();
 });
 async function openExisting(page:Page){
   await page.clock.setFixedTime(new Date("2026-12-31T12:00:00+03:00"));
@@ -177,7 +177,7 @@ for(const locale of ["ar","en"]) for(const colorScheme of ["light","dark"] as co
         }
         await inspect(palette);
         await button(page,ar?"لم تُنفّذ":"Not done").tap();
-        await expect(review).toContainText(ar?"٠٪":"0%");
+        await expect(review).toContainText("0%");
         await inspect(palette+"-zero");
         await button(page,ar?"بانتظار الرد":"Awaiting reply").tap();
         await expect(review).toContainText(ar?"نسبة الالتزام معلّقة":"Adherence pending");
@@ -199,7 +199,7 @@ test("a skipped dream step is not recommended and known goal progress stays visi
   const meter=page.locator(".review").getByRole("meter");
   await expect(meter).toHaveAttribute("aria-valuenow","40");
   await button(page,"لم تُنفّذ").tap();
-  await expect(page.getByText("لم تُنفّذ ١")).toBeVisible();
+  await expect(page.getByText("لم تُنفّذ 1")).toBeVisible();
   await expect(meter).toHaveAttribute("aria-valuenow","40");
   await button(page,"لوحتي").tap();
   await expect(page.getByText("لا توجد خطوة مجدولة أخرى")).toBeVisible();

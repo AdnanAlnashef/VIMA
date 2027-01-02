@@ -42,6 +42,5 @@ export function displayMoney(units:bigint,base:string,lang:Language){
   const digits=precision(base),scale=10n**BigInt(digits);
   const integer=(units/scale).toLocaleString(locales[lang]);
   const tail=(units%scale).toString().padStart(digits,"0").replace(/0+$/,"");
-  const fraction=lang==="ar"?tail.replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]):tail;
-  return integer+(tail?(lang==="ar"?"٫":".")+fraction:"")+" "+base;
+  return integer+(tail?"."+tail:"")+" "+base;
 }

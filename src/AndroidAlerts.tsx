@@ -128,7 +128,7 @@ export function useAndroidAlerts(rows:Scheduled[]|undefined,lang:Language,today:
       <Icon name="bell"/>{ar?"إشعارات أندرويد":"Android notifications"}<Icon name="down"/>
     </button>
     {expanded && <div className="planner">
-      <p>{ar?"اسمح بالإشعارات لتلقّي تذكير محلي بعد إغلاق التطبيق ودون شبكة. قد يؤخّره النظام. يمكنك التأجيل ١٥ دقيقة.":"Allow local reminders offline after closing the app. Android may delay them. You can snooze for 15 minutes."}</p>
+      <p>{ar?"اسمح بالإشعارات لتلقّي تذكير محلي بعد إغلاق التطبيق ودون شبكة. قد يؤخّره النظام. يمكنك التأجيل 15 دقيقة.":"Allow local reminders offline after closing the app. Android may delay them. You can snooze for 15 minutes."}</p>
       <p role="status">{mode==="blocked"?(ar?"الإشعارات محجوبة. تبقى مواعيدك في اليوم والتقويم. يمكنك السماح بها من الإعدادات.":"Notifications blocked. Your appointments stay in Today and Calendar. Allow notifications in Settings."):
         mode==="on" && regular?(ar?"الإشعارات مفعّلة":"Notifications enabled"):""}</p>
       {mode==="on" && (bridge.exact()?

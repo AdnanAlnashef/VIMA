@@ -21,7 +21,7 @@ test("minimum stays unknown until entered and includes its endpoint",async({page
   await expect(page.locator(".quantity").getByText("لم تُسجّل كمية بعد")).toBeVisible();
   await expect(page.getByRole("meter")).toHaveCount(0);
   await record(page,"١٩");
-  await expect(page.getByText("المتبقي ١ صفحة")).toBeVisible();
+  await expect(page.getByText("المتبقي 1 صفحة")).toBeVisible();
   await record(page,"٢٠");
   await expect(page.getByText("بلغت الحد الأدنى")).toBeVisible();
 });
@@ -38,7 +38,7 @@ test("maximum accepts recorded zero, equality and warns above",async({page})=>{
     await expect(page.getByText("ضمن الحد الأقصى")).toBeVisible();
   }
   await record(page,"٣١");
-  await expect(page.getByText("تجاوزت الحد بمقدار ١ دقيقة")).toBeVisible();
+  await expect(page.getByText("تجاوزت الحد بمقدار 1 دقيقة")).toBeVisible();
   await expect(page.getByRole("meter")).toHaveCount(0);
 });
 
@@ -62,9 +62,9 @@ test("range includes both endpoints and survives offline with an unknown amount"
     await expect(page.getByText("داخل النطاق")).toBeVisible();
   }
   await record(page,"٥");
-  await expect(page.getByText("فوق النطاق بمقدار ١ صفحة")).toBeVisible();
+  await expect(page.getByText("فوق النطاق بمقدار 1 صفحة")).toBeVisible();
   await record(page,"١٫٨");
-  await expect(page.getByText("دون النطاق بمقدار ٠٫٢ صفحة")).toBeVisible();
+  await expect(page.getByText("دون النطاق بمقدار 0.2 صفحة")).toBeVisible();
 });
 
 for(const locale of ["ar","en"]) for(const colorScheme of ["light","dark"] as const){
@@ -113,7 +113,7 @@ test("preview distinguishes changed rule without inventing a quantity",async({pa
   await button(page,"تعديل الخطوة").tap();
   await button(page,"على الأكثر").tap();
   const impact=page.getByRole("region",{name:"أثر تغيير القياس"});
-  await expect(impact).toContainText("على الأقل ٢٠ صفحة");
-  await expect(impact).toContainText("على الأكثر ٢٠ صفحة");
+  await expect(impact).toContainText("على الأقل 20 صفحة");
+  await expect(impact).toContainText("على الأكثر 20 صفحة");
   await expect(impact.getByText("لم تُسجّل كمية بعد",{exact:true})).toHaveCount(2);
 });

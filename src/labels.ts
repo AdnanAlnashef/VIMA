@@ -2,7 +2,7 @@ export const copy = {
   ar: {
     edit: "تعديل الخطوة", saveEdit: "حفظ التعديل", changed: "حُفظ التعديل",
     myYear: "عامي في VIMA", chooseYear: "فترة متابعة الأهداف",
-    annual: "١٢ شهرًا من اليوم", december: "حتى نهاية السنة الحالية",
+    annual: "12 شهرًا من اليوم", december: "حتى نهاية السنة الحالية",
     startDate: "تاريخ البداية", endDate: "تاريخ النهاية", custom: "فترة مخصّصة",
     reversed: "لا يمكن أن تسبق النهاية تاريخ البداية. يمكن تعديل أيّ من التاريخين.",
     saveYear: "حفظ الفترة", yearSaved: "حُفظت الفترة", kept: "الفترة المحفوظة", proposed: "معاينة الفترة",
@@ -68,12 +68,30 @@ export const copy = {
 export type Language = keyof typeof copy;
 export const deviceLanguage = (): Language => navigator.language.startsWith("en") ? "en" : "ar";
 
-export const locales = { ar: "ar-EG", en: "en-GB" };
+export const locales = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
 
-export function dayLabel(date: string, lang: Language, weekday = false) {
-  return new Date(date + "T12:00").toLocaleDateString(locales[lang], {
-    weekday: weekday ? "long" : undefined, day: "numeric", month: "long", year: "numeric",
-  });
+// Stored dates are local ISO calendar values. Format their parts directly
+// so rendering cannot move them into yesterday in another time zone.
+export function numericDate(date:string){
+  const [year,month,day]=date.split("-");
+  return day?day+"/"+month+"/"+year:"";
+}
+
+export function monthLabel(month:string){
+  const [year,number]=month.split("-");
+  return number+"/"+year;
+}
+
+export function numericStamp(stamp:string){
+  const [date,time]=stamp.split("T");
+  return numericDate(date)+(time?" "+time.slice(0,5):"");
+}
+
+export function dayLabel(date:string,lang:Language,weekday=false){
+  const label=numericDate(date);
+  if(!weekday || !label)return label;
+  const name=new Date(date+"T12:00").toLocaleDateString(locales[lang],{weekday:"long"});
+  return name+(lang==="ar"?"، ":", ")+label;
 }
 
 export function timeLabel(time: string, lang: Language) {

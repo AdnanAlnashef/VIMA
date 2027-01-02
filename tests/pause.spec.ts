@@ -43,9 +43,9 @@ test("planned pause keeps prior absence, excludes two dates and resumes once off
   await tap(page,"اليوم");
   await expect(page.locator(".entries").getByText("Run",{exact:true})).toHaveCount(1);
   await tap(page,"الحصاد");
-  await expect(page.locator(".review")).toContainText("المستحق حتى الآن · ٣");
-  await expect(page.locator(".review")).toContainText("لم تُنفّذ ١");
-  await expect(page.locator(".review")).toContainText("بانتظار الرد ٢");
+  await expect(page.locator(".review")).toContainText("المستحق حتى الآن · 3");
+  await expect(page.locator(".review")).toContainText("لم تُنفّذ 1");
+  await expect(page.locator(".review")).toContainText("بانتظار الرد 2");
 });
 
 test("early return checks new reservations and restores just one date",async({page})=>{
@@ -62,7 +62,7 @@ test("early return checks new reservations and restores just one date",async({pa
   await expect(page.locator(".activity-break [role=alert]")).toContainText("مشغول");
   await page.evaluate(()=>localStorage.removeItem("vima.availability.v1"));
   await tap(page,"اعتماد التغييرات");
-  await expect(page.locator(".activity-break [role=status]")).toContainText("١");
+  await expect(page.locator(".activity-break [role=status]")).toContainText("1");
   await expect(page.locator(".entries")).not.toContainText("توقّف مخطّط");
   await tap(page,"الأسبوع التالي");
   await expect(page.locator(".entries")).toContainText("توقّف مخطّط");
@@ -74,7 +74,7 @@ test("expired one-off preview is never shown under another activity",async({page
   const select=page.locator(".activity-break select");
   await select.selectOption("2");
   await tap(page,"معاينة الجلسات");
-  await expect(page.locator(".break-slots")).toContainText("٢:٠٠");
+  await expect(page.locator(".break-slots")).toContainText("2:00");
   await page.clock.setFixedTime(new Date("2031-06-07T15:00:00+03:00"));
   await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
   await select.selectOption("1",{timeout:3000});
@@ -108,11 +108,11 @@ for(const locale of ["ar","en"]) for(const colorScheme of ["dark","light"] as co
       await panel.locator(".break-slots button").last().tap();
       await audit("zoom");
       await tap(page,ar?"اعتماد التغييرات":"Apply changes");
-      await expect(panel.getByRole("status")).toContainText(ar?"١":"1");
+      await expect(panel.getByRole("status")).toContainText("1");
       await expect(page.locator(".entries")).toContainText(ar?"توقّف مخطّط":"Planned break");
       await tap(page,ar?"الأسبوع التالي":"Next week");
       await expect(page.locator(".entries")).not.toContainText(ar?"توقّف مخطّط":"Planned break");
-      await expect(page.locator(".entries")).toContainText(ar?"١١:٠٠":"11:00");
+      await expect(page.locator(".entries")).toContainText("11:00");
     });
   });
 }

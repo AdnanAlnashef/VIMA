@@ -31,7 +31,7 @@ test("Tuesday execution recorded Thursday counts once and survives offline",asyn
   await context.setOffline(true);
   await page.reload();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("منجزة ١")).toBeVisible();
+  await expect(page.getByText("منجزة 1")).toBeVisible();
   await button(page,"تفاصيل التوقيت").tap();
   await expect(panel.getByText("في الموعد",{exact:true})).toBeVisible();
 });
@@ -44,8 +44,8 @@ test("late execution changes punctuality only and corrections preserve recording
   await expect(page.getByText("بعد الموعد",{exact:true})).toBeVisible();
   await button(page,"تفاصيل التوقيت").tap();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("الالتزام بالمواعيد · ٠ من ١")).toBeVisible();
-  await expect(page.getByText("نسبة الالتزام · ١٠٠٪")).toBeVisible();
+  await expect(page.getByText("الالتزام بالمواعيد · 0 من 1")).toBeVisible();
+  await expect(page.getByText("نسبة الالتزام · 100%")).toBeVisible();
   await clock(page,"2027-01-01");
   await button(page,"تفاصيل التوقيت").tap();
   await button(page,"تصحيح وقت التنفيذ").tap();
@@ -56,7 +56,7 @@ test("late execution changes punctuality only and corrections preserve recording
   await day.fill("2026-12-29");
   await page.getByLabel("ساعة التنفيذ",{exact:true}).fill("09:55");
   await button(page,"حفظ وقت التنفيذ").tap();
-  await expect(page.getByText("الالتزام بالمواعيد · ١ من ١")).toBeVisible();
+  await expect(page.getByText("الالتزام بالمواعيد · 1 من 1")).toBeVisible();
   await expect(page.locator(".timing time").last()).toHaveAttribute("datetime","2026-12-31T12:00");
   await expect(button(page,"تراجع")).toHaveCount(1);
 });
@@ -84,7 +84,7 @@ for(const weekly of [false,true]) test("move Tuesday in advance to Thursday once
   await expect(button(page,"تراجع")).toHaveCount(1);
   await button(page,"تفاصيل التوقيت").tap();
   await button(page,"الحصاد").tap();
-  await expect(page.getByText("الالتزام بالمواعيد · ١ من ١")).toBeVisible();
+  await expect(page.getByText("الالتزام بالمواعيد · 1 من 1")).toBeVisible();
   await button(page,"تفاصيل التوقيت").tap();
   const times=page.locator(".timing time");
   await expect(times.first()).toHaveAttribute("datetime","2026-12-29T10:00");
@@ -159,7 +159,7 @@ for(const locale of ["ar","en"]) for(const colorScheme of ["light","dark"] as co
       };
       await button(page,ar?"تفاصيل التوقيت":"Timing details").tap();
       await button(page,ar?"نقل الموعد":"Reschedule").tap();
-      await expect(panel.locator(".time-fields")).toContainText(ar?"٢٩ ديسمبر ٢٠٢٦":"29 December 2026");
+      await expect(panel.locator(".time-fields")).toContainText("29/12/2026");
       await audit("move");
       await button(page,ar?"تأكيد نقل الموعد":"Confirm reschedule").tap();
       await expect(page.getByRole("alert")).toBeVisible();
@@ -223,7 +223,7 @@ test("travel keeps the local execution and registration times",async({page,conte
     await clock(away,"2027-01-02");
     await away.goto(page.url());
     await button(away,"الحصاد").click();
-    await expect(away.getByText("الالتزام بالمواعيد · ١ من ١")).toBeVisible();
+    await expect(away.getByText("الالتزام بالمواعيد · 1 من 1")).toBeVisible();
     await button(away,"تفاصيل التوقيت").click();
     await expect(away.locator(".timing time").last()).toHaveAttribute("datetime","2026-12-31T12:00");
   }finally{await travel.close();}

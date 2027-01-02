@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useEffect,useRef,useState} from "react";
 import {AlertType,alertLabel} from "./AlertType";
 import {approvePlan,loadSteps,ReviewConflict,type Scheduled} from "./steps";
@@ -11,7 +12,7 @@ import "./temporary.css";
 
 const words={
   ar:{title:"خطة مؤقتة",help:"أضف جلسة يومية حتى آخر يوم شاملًا. راجع التغييرات قبل الحفظ.",
-    name:"اكتب اسم الخطة.",range:"اختر فترة مرتّبة لا تتجاوز ٣٦٦ يومًا.",past:"اختر بداية في المستقبل.",
+    name:"اكتب اسم الخطة.",range:"اختر فترة مرتّبة لا تتجاوز 366 يومًا.",past:"اختر بداية في المستقبل.",
     duration:"اختر مدة بالدقائق تنتهي في اليوم نفسه.",blocked:"يتعارض الوقت مع موعد لا يمكن تغييره. اختر وقتًا أو فترة أخرى.",
     stale:"تغيّر الجدول أو مضى الموعد. عاين الخطة مجددًا.",failed:"تعذّر الحفظ أو قراءة الجدول. حاول مجددًا.",
     first:"أول يوم",last:"آخر يوم",time:"بداية الجلسة",length:"المدة بالدقائق",label:"اسم الخطة",session:"جلسة مؤقتة",
@@ -83,10 +84,10 @@ function PlanEditor({lang,now,saved,close,busy,setBusy}:Omit<Props,"saved"> & {
       <small>{t.help}</small>
       <label>{t.label}<input dir="auto" value={name} onChange={e=>setName(e.target.value)}/></label>
       <div className="slot">
-        <label>{t.first}<input type="date" min={now.slice(0,10)} value={first} onChange={e=>{
+        <label>{t.first}<DateInput aria-label={t.first} type="date" min={now.slice(0,10)} value={first} onChange={e=>{
           setFirst(e.target.value);if(last<e.target.value)setLast(e.target.value);
         }}/></label>
-        <label>{t.last}<input type="date" min={first} value={last} onChange={e=>setLast(e.target.value)}/></label>
+        <label>{t.last}<DateInput aria-label={t.last} type="date" min={first} value={last} onChange={e=>setLast(e.target.value)}/></label>
         <label>{t.time}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
         <label>{t.length}<input inputMode="numeric" value={length} onChange={e=>setLength(e.target.value)}/></label>
       </div>

@@ -10,11 +10,11 @@ test("a named measure shows two pieces offline without confirming the step",asyn
   await context.setOffline(true);
   await page.reload();
   await button(page,"لوحتي").tap();
-  await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 قطعة",{exact:true})).toBeVisible();
   await button(page,"أنجزت").tap();
   await button(page,"تراجع").tap();
   await expect(button(page,"أنجزت")).toBeVisible();
-  await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 قطعة",{exact:true})).toBeVisible();
 });
 
 test("invalid quantity and failed write keep the draft for one retry",async({page})=>{
@@ -37,13 +37,13 @@ test("invalid quantity and failed write keep the draft for one retry",async({pag
   });
   await button(page,"حفظ الخطوة").tap();
   await expect(page.getByRole("alert")).toContainText("تعذّر");
-  await expect(amount).toHaveValue("٢٫٥");
+  await expect(amount).toHaveValue("2.5");
   await expect(page.getByRole("status")).toHaveCount(0);
   await button(page,"حفظ الخطوة").dblclick();
-  await expect(page.getByText("٢٫٥ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("2.5 قطعة",{exact:true})).toBeVisible();
   await page.reload();
   await button(page,"لوحتي").tap();
-  await expect(page.getByText("٢٫٥ قطعة",{exact:true})).toHaveCount(1);
+  await expect(page.getByText("2.5 قطعة",{exact:true})).toHaveCount(1);
 });
 
 test("choose a target and rename its field and unit without changing the amount",async({page})=>{
@@ -62,7 +62,7 @@ test("choose a target and rename its field and unit without changing the amount"
   await field(page,"اسم القياس").fill("الفناجين");
   await field(page,"الوحدة").fill("فنجان");
   await button(page,"حفظ التعديل").tap();
-  await expect(page.getByText("٢ فنجان",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 فنجان",{exact:true})).toBeVisible();
   await expect(page.getByText("الفناجين",{exact:true})).toBeVisible();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuemax","8");
 });
@@ -74,13 +74,13 @@ test("record a new total directly and correct it without accumulating twice",asy
   await button(page,"تحديث الكمية").tap({timeout:3000});
   await field(page,"المجموع الجديد").fill("٢");
   await button(page,"حفظ الكمية").dblclick();
-  await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 قطعة",{exact:true})).toBeVisible();
   await button(page,"تحديث الكمية").tap();
   await field(page,"المجموع الجديد").fill("٣");
   await button(page,"حفظ الكمية").tap();
-  await expect(page.getByText("٣ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("3 قطعة",{exact:true})).toBeVisible();
   await page.reload();
-  await expect(page.getByText("٣ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("3 قطعة",{exact:true})).toBeVisible();
   await expect(button(page,"أنجزت")).toBeVisible();
 });
 
@@ -143,7 +143,7 @@ for(const changeAmount of [false,true]){
     await button(other,"تحديث الكمية").tap();
     await field(other,"المجموع الجديد").fill("2");
     await button(other,"حفظ الكمية").tap();
-    await expect(other.getByText("٢ قطعة",{exact:true})).toBeVisible();
+    await expect(other.getByText("2 قطعة",{exact:true})).toBeVisible();
     await page.bringToFront();
     await button(page,"حفظ التعديل").tap();
     if(changeAmount){
@@ -156,10 +156,10 @@ for(const changeAmount of [false,true]){
       await expect(page.getByRole("region",{name:"أثر تغيير القياس"})).toHaveCount(0);
       await button(page,"حفظ التعديل").tap();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(page.locator(".quantity").getByText("٢ قطعة",{exact:true})).toBeVisible();
+      await expect(page.locator(".quantity").getByText("2 قطعة",{exact:true})).toBeVisible();
     }else{
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(page.locator(".quantity").getByText("٢ قطعة",{exact:true})).toBeVisible();
+      await expect(page.locator(".quantity").getByText("2 قطعة",{exact:true})).toBeVisible();
     }
   });
 }
@@ -181,11 +181,11 @@ test("failed total update retains the number and retries only once",async({page}
   });
   await button(page,"حفظ الكمية").tap();
   await expect(page.getByRole("alert")).toContainText("تعذّر");
-  await expect(field(page,"المجموع الجديد")).toHaveValue("٢");
+  await expect(field(page,"المجموع الجديد")).toHaveValue("2");
   await expect(page.getByText("حُفظت الكمية")).toHaveCount(0);
-  await expect(page.getByText("٠ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("0 قطعة",{exact:true})).toBeVisible();
   await button(page,"حفظ الكمية").tap();
-  await expect(page.getByText("٢ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 قطعة",{exact:true})).toBeVisible();
 });
 
 test("a private quantity stays off public surfaces and can be corrected offline",async({page,context})=>{
@@ -201,11 +201,11 @@ test("a private quantity stays off public surfaces and can be corrected offline"
     expect(await page.locator("body").ariaSnapshot()).not.toMatch(/الأكواب|قطعة/);
   }
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await button(page,"تحديث الكمية").tap();
   await field(page,"المجموع الجديد").fill("3");
   await button(page,"حفظ الكمية").tap();
-  await expect(page.getByText("٣ قطعة",{exact:true})).toBeVisible();
+  await expect(page.getByText("3 قطعة",{exact:true})).toBeVisible();
   await button(page,"إغلاق").tap();
   expect(await page.locator("body").ariaSnapshot()).not.toMatch(/الأكواب|قطعة/);
 });
@@ -226,6 +226,6 @@ test("choosing fields at double size keeps a custom unit and validates empty lab
   expect(await page.evaluate(()=>document.body.scrollWidth <= innerWidth+1)).toBe(true);
   await button(page,"إزالة المستهدف").tap();
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByText("٠ متر مربع",{exact:true})).toBeVisible();
+  await expect(page.getByText("0 متر مربع",{exact:true})).toBeVisible();
   await expect(page.getByRole("meter")).toHaveCount(0);
 });

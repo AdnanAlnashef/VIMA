@@ -10,7 +10,7 @@ export type Mode=typeof modes[number];
 const icons={single:"seal",quantity:"ruler",stages:"stages",weekly:"repeat"} as const;
 const words={
   ar:{title:"كيف تقيس هدفك؟",single:"إنجاز واحد",quantity:"كمية",stages:"مراحل",weekly:"تكرار أسبوعي",
-    examples:["استلام جواز السفر","قراءة ١٢ كتابًا","إطلاق مشروع","المشي ٣ مرات"],
+    examples:["استلام جواز السفر","قراءة 12 كتابًا","إطلاق مشروع","المشي 3 مرات"],
     locked:"يبقى نوع الجدول ثابتًا لحماية الجلسات والذكريات المسجّلة."},
   en:{title:"How will you track your goal?",single:"One outcome",quantity:"Quantity",stages:"Stages",weekly:"Repeat weekly",
     examples:["Get a passport","Read 12 books","Launch a project","Walk 3 times"],

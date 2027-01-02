@@ -75,7 +75,7 @@ public final class AlarmActivity extends Activity {
         layout.addView(name);
         layout.addView(action(ar?"إيقاف":"Stop",token,false));
         layout.addView(new Space(this),1,dp(16));
-        layout.addView(action(ar?"غفوة ١٥ دقيقة":"Snooze 15 minutes",token,true));
+        layout.addView(action(ar?"غفوة 15 دقيقة":"Snooze 15 minutes",token,true));
         scroll.addView(layout);
         setContentView(scroll);
     }

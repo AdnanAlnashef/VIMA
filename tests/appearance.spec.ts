@@ -23,7 +23,7 @@ for (const language of ["ar", "en"]) {
         await page.getByLabel(ar ? "الخطوة الأولى" : "First step", { exact: true }).fill(ar ? "قراءة الفصل الأول" : "Read the first chapter");
         await page.getByLabel(ar ? "تاريخ بدء العمل على الهدف" : "Goal start date", {exact: true}).fill("2028-07-14");
         await page.getByLabel(ar ? "الوقت" : "Time", {exact: true}).fill("15:30");
-        await expect(page.getByText(ar ? "٣:٣٠ م" : "3:30 pm", {exact: true})).toBeVisible();
+        await expect(page.getByText(ar ? "3:30 م" : "3:30 pm", {exact: true})).toBeVisible();
         await page.getByRole("button", {name: ar ? "حفظ الخطوة" : "Save step"}).tap();
         await expect(page.getByRole("status")).toBeVisible();
         await capture("saved");

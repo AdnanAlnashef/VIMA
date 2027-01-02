@@ -28,7 +28,7 @@ test("500 less 200 leaves 300 offline, with no implied deadline",async({page,con
   await start(page);
   await plan(page);
   await save(page).tap();
-  await expect(summary(page)).toContainText("المتبقي · ٣٠٠ SYP");
+  await expect(summary(page)).toContainText("المتبقي · 300 SYP");
   await page.reload();
   await expect(summary(page)).toContainText("دون أجل");
   await expect(summary(page)).toContainText("عالية");
@@ -65,14 +65,14 @@ test("editing savings replaces the total, supports correction and never confirms
   await field(page,"أجل التمويل (اختياري)").fill("2032-03-04");
   await button(page,"حفظ التعديل").tap();
   await expect(summary(page)).toContainText("اكتمل التمويل");
-  await expect(summary(page)).toContainText("٢٠٣٢");
+  await expect(summary(page)).toContainText("2032");
   await expect(button(page,"أنجزت")).toBeVisible();
   await expect(page.locator(".finished")).toHaveCount(0);
   await edit(page);
   await field(page,"مجموع ما ادّخرته لاحقًا").fill("299.9999");
   await field(page,"أجل التمويل (اختياري)").fill("");
   await button(page,"حفظ التعديل").tap();
-  await expect(summary(page)).toContainText("المتبقي · ٠٫٠٠٠١ SYP");
+  await expect(summary(page)).toContainText("المتبقي · 0.0001 SYP");
   await expect(summary(page)).toContainText("دون أجل");
 });
 test("a stale edit cannot overwrite savings",async({page,context})=>{
@@ -83,12 +83,12 @@ test("a stale edit cannot overwrite savings",async({page,context})=>{
   await edit(page);
   await field(page,"مجموع ما ادّخرته لاحقًا").fill("50");
   await button(page,"حفظ التعديل").tap();
-  await expect(summary(page)).toContainText("٢٥٠");
+  await expect(summary(page)).toContainText("250");
   await field(other,"تكلفة الهدف").fill("600");
   await button(other,"حفظ التعديل").tap();
   await expect(other.locator("dialog [role=alert]")).toContainText("التمويل");
   await other.reload();
-  await expect(summary(other)).toContainText("٢٥٠");
+  await expect(summary(other)).toContainText("250");
 });
 test("same source in concurrent saves can be reserved only once",async({page,context})=>{
   const other=await context.newPage();
@@ -136,13 +136,13 @@ test("aborted save keeps the draft, retry commits once and cancelling edits rest
   await expect(page.locator("dialog [role=alert]")).toBeVisible();
   await expect(extra).toHaveValue("350");
   await button(page,"حفظ التعديل").tap();
-  await expect(summary(page)).toContainText("المتبقي · ٠ SYP");
-  await expect(summary(page)).toContainText("جمعت · ٥٥٠ SYP");
+  await expect(summary(page)).toContainText("المتبقي · 0 SYP");
+  await expect(summary(page)).toContainText("جمعت · 550 SYP");
   await edit(page);
   await extra.fill("5");
   await button(page,"إلغاء").tap();
   await button(page,"إغلاق").tap();
-  await expect(summary(page)).toContainText("٥٥٠");
+  await expect(summary(page)).toContainText("550");
 });
 for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
   test.describe(locale+" "+colorScheme,()=>{
@@ -188,7 +188,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       await audit("zoom");
       await extra.fill("299.99");
       await submit.tap();
-      await expect(summary(page)).toContainText(ar?"٠٫٠١ SYP":"0.01 GBP");
+      await expect(summary(page)).toContainText(ar?"0.01 SYP":"0.01 GBP");
     });
   });
 }
@@ -199,7 +199,7 @@ test("searching for the same currency keeps the draft and changing it never rela
   await plan(page);
   await field(page,"بحث بالاسم أو الرمز").fill("SYP");
   await field(page,"العملة الأساسية").selectOption("SYP");
-  await expect(field(page,"تكلفة الهدف")).toHaveValue("٥٠٠");
+  await expect(field(page,"تكلفة الهدف")).toHaveValue("500");
   await field(page,"العملة الأساسية").selectOption("EUR");
   await field(page,"الدخل الشهري").fill("500");
   await save(page).tap();

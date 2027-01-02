@@ -26,7 +26,17 @@ final class AlarmOccurrence {
         }while(except.contains(next.minusDays(next.getDayOfWeek().getValue()%7).toString()));
         return next.toString();
     }
+    // Also cover plans persisted by older builds and the system time format.
+    static String latinDigits(String value){
+        StringBuilder text=new StringBuilder(value);
+        for(int i=0;i<text.length();i++){
+            char ch=text.charAt(i);
+            if((ch>='\u0660' && ch<='\u0669') || (ch>='\u06f0' && ch<='\u06f9'))
+                text.setCharAt(i,(char)('0'+(ch&15)));
+        }
+        return text.toString();
+    }
     static String label(boolean hidden,String goal,boolean ar){
-        return hidden?(ar?"منبّه خاص":"Private alarm"):goal;
+        return hidden?(ar?"منبّه خاص":"Private alarm"):latinDigits(goal);
     }
 }

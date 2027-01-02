@@ -86,7 +86,7 @@ test("daily submission countdown ends on early confirmation",async({page})=>{
   const countdown=async()=>(await items(page)).filter(x=>x.advance);
   await expect.poll(countdown).toHaveLength(6);
   const notices=await countdown();
-  expect(notices[0].body).toContain("٥ أيام");
+  expect(notices[0].body).toContain("5 أيام");
   expect(notices[2].body).toContain("كيف يسير");
   expect(notices[4].body).toContain("غدًا");
   expect(notices[5].body).toContain("اليوم");

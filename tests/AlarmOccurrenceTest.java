@@ -23,6 +23,9 @@ public class AlarmOccurrenceTest {
         assert !new AlarmOccurrence("x",100,true,true).due(101);
         assert AlarmOccurrence.label(true,"Secret",false).equals("Private alarm");
         assert AlarmOccurrence.label(false,"Physics",true).equals("Physics");
+        assert AlarmOccurrence.label(false,"الدرس ٣٤",true).equals("الدرس 34");
+        assert AlarmOccurrence.label(false,"Read ٠١٢٣٤٥٦٧٨٩",false).equals("Read 0123456789");
+        assert AlarmOccurrence.label(false,"۱۲۳ ۴۵",true).equals("123 45");
         java.util.Set<String> exceptions=java.util.Collections.singleton("2031-09-14");
         assert AlarmOccurrence.nextDate("2031-09-07","",exceptions).equals("2031-09-21");
         assert AlarmOccurrence.nextDate("2031-09-09","2031-09-23",exceptions).equals("2031-09-23");

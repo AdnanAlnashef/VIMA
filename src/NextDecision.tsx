@@ -2,7 +2,7 @@ import {useState} from "react";
 import {clashes,reviewTimes,signature} from "./clashes";
 import {sessions,datesFrom,weekOf} from "./weeks";
 import {resolveClash,type Scheduled} from "./steps";
-import type {Language} from "./labels";
+import {numericDate,numericStamp,type Language} from "./labels";
 
 type Props={rows:Scheduled[];all:Scheduled[];now:string;lang:Language;update:(rows:Scheduled[])=>void};
 export function NextDecision({rows,all,now,lang,update}:Props){
@@ -33,14 +33,14 @@ export function NextDecision({rows,all,now,lang,update}:Props){
   }
   return <section className="review-item">
     <strong>{ar?"قرار الأسبوع المقبل · أول تعارض":"Next week · First conflict"}</strong>
-    {pair.map(s=><div key={signature(s)}><bdi>{s.goal} · {s.action}</bdi> <bdi>{s.date} {s.time}</bdi></div>)}
+    {pair.map(s=><div key={signature(s)}><bdi>{s.goal} · {s.action}</bdi> <bdi>{numericDate(s.date)} {s.time}</bdi></div>)}
     <small>{options.length?(ar?"اختر ما تنقله. يبقى الموعد الآخر ثابتًا.":"Choose which to move. The other stays fixed."):(ar?"راجع أوقات الفراغ في التقويم.":"Review availability in Calendar.")}</small>
     {options.map(({s,times})=><button key={signature(s)} disabled={busy} onClick={()=>{select(signature(s));setTime(times[0]);show(false);}}>
       {ar?"نقل ":"Move "}{s.action}</button>)}
     {choice && target && <div>
       <label>{ar?"وقت متاح":"Open time"}<select style={{maxWidth:"100%",minHeight:48}} disabled={busy} value={target} onChange={e=>{setTime(e.target.value);show(false);}}>
-        {choice.times.map(t=><option key={t}>{t}</option>)}</select></label>
-      {preview && target===time?<><strong dir="ltr">{choice.s.date}T{choice.s.time} → {time}</strong>
+        {choice.times.map(t=><option key={t} value={t}>{numericStamp(t)}</option>)}</select></label>
+      {preview && target===time?<><strong dir="ltr">{numericDate(choice.s.date)} {choice.s.time} → {numericStamp(time)}</strong>
         <button disabled={busy} onClick={approve}>{ar?"تأكيد النقل":"Confirm move"}</button></>:
         <button onClick={()=>{setTime(target);show(true);}}>{ar?"معاينة النقل":"Preview move"}</button>}
     </div>}

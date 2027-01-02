@@ -27,7 +27,7 @@ async function setup(p:Page,{ar=true,near="2031-11-15",income="800",mode=""}:{ar
     await expect(p.locator(".saved")).toBeVisible();
   }
   await button(p,ar?"ميزانية الشهر":"Monthly budget").tap();
-  if(income!=="0")await field(p,ar?"يوم القبض ١":"Payday 1").fill("15");
+  if(income!=="0")await field(p,ar?"يوم القبض 1":"Payday 1").fill("15");
   await field(p,ar?"المصاريف الأساسية":"Essential expenses").fill("400");
   await field(p,ar?"الالتزامات":"Commitments").fill("150");
   await field(p,ar?"الاحتياطي المحمي":"Protected reserve").fill("50");
@@ -53,12 +53,12 @@ test("AC-066 decline creates no goal, reminder or payment",async({page})=>{
   const original=await snapshot(page);
   await show(page);
   await expect(area(page)).toContainText("البحث عن عمل",{timeout:2000});
-  await expect(area(page)).toContainText("١٥٠ SYP");
+  await expect(area(page)).toContainText("150 SYP");
   await button(page,"تجاهل اقتراح العمل").tap();
   await expect(button(page,"ربط هدف زيادة الدخل")).toHaveCount(0);
   expect(await snapshot(page)).toBe(original);
   await button(page,"إعادة عرض اقتراح العمل").tap();
-  await expect(area(page)).toContainText("١٥٠ SYP");
+  await expect(area(page)).toContainText("150 SYP");
   await page.reload();await button(page,"لوحتي").tap();
   await expect(page.locator(".income-goal")).toHaveCount(0);
   expect(await snapshot(page)).toBe(original);
@@ -80,7 +80,7 @@ test("AC-066 acceptance is scoped, persists offline and writes only the supporti
   const goal=page.locator(".income-goal");
   await expect(goal).toHaveCount(1);
   await expect(goal).toContainText("زيادة الدخل");
-  await expect(goal).toContainText("١٥٠ SYP");
+  await expect(goal).toContainText("150 SYP");
   await expect(page.locator(".step-card").filter({has:goal})).toContainText("Laptop");
   const after=JSON.parse(await snapshot(page));
   const parent=after.find((r:{goal:string})=>r.goal==="Laptop");
@@ -90,7 +90,7 @@ test("AC-066 acceptance is scoped, persists offline and writes only the supporti
   expect(after).toEqual(before);
   await button(page,"ميزانية الشهر").tap();await show(page);
   await expect(choose(page).locator("option",{hasText:"Laptop"})).toHaveCount(0);
-  await expect(page.locator(".receipts")).toContainText("المقبوض هذا الشهر · ٠ SYP");
+  await expect(page.locator(".receipts")).toContainText("المقبوض هذا الشهر · 0 SYP");
 });
 
 async function accept(p:Page){
@@ -115,12 +115,12 @@ test("private aggregate and link stay off the public board",async({page})=>{
   await setup(page,{mode:"private"});await show(page);
   await expect(area(page)).toHaveCount(0);
   await button(page,"لوحتي").tap();await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   const shelf=page.locator(".private-shelf");
   await shelf.getByRole("button",{name:"ميزانية الشهر"}).tap();
   await shelf.getByRole("button",{name:"فجوة التمويل لجميع الأهداف بما فيها الخاصة"}).tap();
   await accept(page);
-  await expect(shelf.locator(".income-goal")).toContainText("١٥٠ SYP");
+  await expect(shelf.locator(".income-goal")).toContainText("150 SYP");
   await page.keyboard.press("Escape");
   await expect(page.locator("body")).not.toContainText("Laptop");
   await expect(page.locator(".income-goal")).toHaveCount(0);
@@ -156,7 +156,7 @@ test("failures retry once and a second window cannot create a duplicate",async({
 });
 test("when income covers costs no job is offered",async({page})=>{
   await setup(page,{income:"1000"});await show(page);
-  await expect(page.locator(".funding-gap")).toContainText("الفجوة · ٠ SYP");
+  await expect(page.locator(".funding-gap")).toContainText("الفجوة · 0 SYP");
   await expect(area(page)).toHaveCount(0);
 });
 for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
@@ -200,7 +200,7 @@ test("unlink on the board clears the success notice immediately",async({page})=>
 test("duplicate titles can be distinguished by cost and identifier",async({page})=>{
   await setup(page,{mode:"same"});await show(page);
   const options=choose(page).locator("option",{hasText:"Laptop"});
-  await expect(options).toContainText(["٨٥٠ SYP","٥٠٠ SYP"],{timeout:1600});
+  await expect(options).toContainText(["850 SYP","500 SYP"],{timeout:1600});
   await choose(page).selectOption({index:2});await link(page).tap();
   await expect(area(page).getByRole("status")).toContainText("Laptop");
   const rows=JSON.parse(await snapshot(page));

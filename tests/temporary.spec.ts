@@ -37,7 +37,7 @@ test("temporary plan cancellation, offline approval and return to normal",async(
   await open(page);
   await draft(page);
   const preview=page.locator(".plan-preview");
-  await expect(preview).toContainText("١٢:٠٠");
+  await expect(preview).toContainText("12:00");
   await expect(preview).toContainText("تخطّي");
   await expect(page.locator(".entries")).not.toContainText("Finals");
   await tap(page,"إلغاء الخطة");
@@ -45,14 +45,14 @@ test("temporary plan cancellation, offline approval and return to normal",async(
   await draft(page);
   await context.setOffline(true);
   await tap(page,"اعتماد الخطة");
-  await expect(page.locator(".entries")).toContainText("١٢:٠٠");
+  await expect(page.locator(".entries")).toContainText("12:00");
   await page.clock.setFixedTime(new Date("2031-06-03T08:00:00+03:00"));
   await page.reload();
   await tap(page,"التقويم");
   const entries=page.locator(".entries");
   await expect(entries.getByText("Finals",{exact:true})).toHaveCount(2);
   await expect(entries.getByText("Draw",{exact:true})).toHaveCount(3);
-  await expect(entries.locator(".step-card").last()).toContainText("١٠:٠٠");
+  await expect(entries.locator(".step-card").last()).toContainText("10:00");
   await expect(entries).toContainText("توقّف مخطّط");
 });
 
@@ -75,7 +75,7 @@ test("an unseen conflict invalidates approval without changing other sessions",a
   await page.reload();
   await tap(page,"التقويم");
   await expect(page.locator(".entries")).not.toContainText("Finals");
-  await expect(page.locator(".entries")).not.toContainText("١٢:٠٠");
+  await expect(page.locator(".entries")).not.toContainText("12:00");
 });
 
 test("aborting the second write rolls back all exceptions and allows one retry",async({page})=>{

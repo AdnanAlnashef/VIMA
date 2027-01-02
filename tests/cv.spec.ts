@@ -218,7 +218,7 @@ test("AC-074 isolation between entries, manual reset, cancel and retry",async({p
   await field(page,"العبارة").fill("صياغة يدوية");
   await expect(field(page,"العمل")).toBeDisabled();
   await button(page,"إلغاء التعديل اليدوي والعودة إلى الحقول").tap();
-  await expect(field(page,"العبارة")).toHaveValue("اختبرتُ النظام، و١٢ اختبارًا");
+  await expect(field(page,"العبارة")).toHaveValue("اختبرتُ النظام، و12 اختبارًا");
   await button(page,"صياغة A").tap();await button(page,"صياغة B").tap();
   await expect(field(page,"العبارة")).toHaveValue("");
   await field(page,"العمل").fill("حلّلتُ النتائج");

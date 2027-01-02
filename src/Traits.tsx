@@ -27,7 +27,7 @@ export function Traits({history,goals,start,lang,saved}:{history:Scheduled[];goa
       <summary>{ar?"ربط صفة":"Link a trait"}</summary>
       <small>{ar?"يتتبع المؤشر هذا الفعل ضمن الهدف فقط.":"Tracks only this action within the goal."}</small>
       <label>{ar?"الفعل المسجّل":"Recorded action"}<select value={selected} onChange={e=>choose(e.target.value)}>
-        {actions.map(a=><option key={a}>{a}</option>)}</select></label>
+        {actions.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
       <label>{ar?"اسم الصفة":"Trait name"}<input maxLength={70} dir="auto" value={name} onChange={e=>edit(e.target.value)}/></label>
       <button disabled={busy || !name.trim()} onClick={()=>save(owner,selected,name.trim())}>{ar?"حفظ الربط":"Save link"}</button>
     </details>}

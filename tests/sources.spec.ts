@@ -18,7 +18,7 @@ async function setup(p:Page,ar=true,income="800"){
   await button(p,ar?"حفظ الخطوة":"Save step").tap();
   await expect(p.locator(".saved")).toBeVisible();
   await button(p,ar?"ميزانية الشهر":"Monthly budget").tap();
-  if(income!=="0")await field(p,ar?"يوم القبض ١":"Payday 1").fill("15");
+  if(income!=="0")await field(p,ar?"يوم القبض 1":"Payday 1").fill("15");
   await field(p,ar?"المصاريف الأساسية":"Essential expenses").fill("400");
   await field(p,ar?"الالتزامات":"Commitments").fill("150");
   await field(p,ar?"الاحتياطي المحمي":"Protected reserve").fill("50");
@@ -38,10 +38,10 @@ test("dated salary replaces the baseline in month three, offline",async({page,co
   await context.setOffline(true);
   await salary(page);
   await expect(months(page)).toHaveCount(6);
-  await expect(months(page)).toContainText(["٢٠٠ SYP","٢٠٠ SYP","٢٤٠ SYP","٢٤٠ SYP","٢٤٠ SYP","٢٤٠ SYP"]);
+  await expect(months(page)).toContainText(["200 SYP","200 SYP","240 SYP","240 SYP","240 SYP","240 SYP"]);
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
-  await expect(months(page).nth(2)).toContainText("٢٤٠ SYP");
+  await expect(months(page).nth(2)).toContainText("240 SYP");
 });
 async function source(p:Page,name="ترجمة",value="70",date="2031-10-01"){
   await button(p,"إضافة مصدر دخل").tap({timeout:3000});
@@ -56,18 +56,18 @@ test("an independent source starts in month five, giving 1500 without changing e
   await context.setOffline(true);
   await salary(page);
   await source(page);
-  await expect(months(page)).toContainText(["٢٠٠ SYP","٢٠٠ SYP","٢٤٠ SYP","٢٤٠ SYP","٣١٠ SYP","٣١٠ SYP"]);
-  await expect(page.locator(".forecast")).toContainText("إجمالي المتاح المتوقع · ١٬٥٠٠ SYP");
+  await expect(months(page)).toContainText(["200 SYP","200 SYP","240 SYP","240 SYP","310 SYP","310 SYP"]);
+  await expect(page.locator(".forecast")).toContainText("إجمالي المتاح المتوقع · 1,500 SYP");
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
   await expect(months(page)).toHaveCount(6);
-  await expect(budget(page)).toContainText("المتاح لكل الأهداف · ٢٠٠ SYP");
+  await expect(budget(page)).toContainText("المتاح لكل الأهداف · 200 SYP");
   await page.clock.setFixedTime(new Date("2031-10-02T08:00:00+03:00"));
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
-  await expect(budget(page)).toContainText("المتاح لكل الأهداف · ٣١٠ SYP");
+  await expect(budget(page)).toContainText("المتاح لكل الأهداف · 310 SYP");
   await budget(page).locator("summary").tap();
-  await expect(budget(page).locator("details")).toContainText("٩١٠ SYP");
+  await expect(budget(page).locator("details")).toContainText("910 SYP");
   await expect(budget(page).locator("details")).toContainText("ترجمة");
 });
 test("edit and remove a future source without changing the salary or original income",async({page})=>{
@@ -77,19 +77,19 @@ test("edit and remove a future source without changing the salary or original in
   await button(page,"تعديل ترجمة").tap({timeout:2500});
   await field(page,"الدخل الشهري الإضافي").fill("90.1234");
   await save(page).tap();
-  await expect(months(page).last()).toContainText("٣٣٠٫١٢٣٤ SYP");
+  await expect(months(page).last()).toContainText("330.1234 SYP");
   await button(page,"تعديل ترجمة").tap();
   await button(page,"إلغاء التغيير المجدول").tap();
   await button(page,"تأكيد الإلغاء").tap();
-  await expect(months(page).last()).toContainText("٢٤٠ SYP");
+  await expect(months(page).last()).toContainText("240 SYP");
   await button(page,"تعديل الراتب المجدول").tap();
   await field(page,"الراتب الشهري الجديد").fill("850");
   await save(page).tap();
-  await expect(months(page).nth(2)).toContainText("٢٥٠ SYP");
-  await expect(months(page).first()).toContainText("٢٠٠ SYP");
+  await expect(months(page).nth(2)).toContainText("250 SYP");
+  await expect(months(page).first()).toContainText("200 SYP");
   await button(page,"تعديل الميزانية").tap();
   await saveBudget(page);
-  await expect(months(page).last()).toContainText("٢٥٠ SYP");
+  await expect(months(page).last()).toContainText("250 SYP");
 });
 async function saveBudget(page:Page){
   await button(page,"حفظ الميزانية").tap();
@@ -99,46 +99,46 @@ test("split salary change between paydays affects only future installments",asyn
   await setup(page);
   await button(page,"تعديل الميزانية").tap();
   await button(page,"إضافة موعد قبض").tap();
-  await field(page,"يوم القبض ٢").fill("25");
-  await field(page,"قيمة الدفعة ١").fill("200");
-  await field(page,"قيمة الدفعة ٢").fill("600");
+  await field(page,"يوم القبض 2").fill("25");
+  await field(page,"قيمة الدفعة 1").fill("200");
+  await field(page,"قيمة الدفعة 2").fill("600");
   await saveBudget(page);
   await salary(page,"2031-06-20","840");
-  await expect(months(page).first()).toContainText("٢٣٠ SYP");
-  await expect(months(page).nth(1)).toContainText("٢٤٠ SYP");
+  await expect(months(page).first()).toContainText("230 SYP");
+  await expect(months(page).nth(1)).toContainText("240 SYP");
   await budget(page).locator("summary").tap();
   const details=budget(page).locator("details");
-  await expect(details).toContainText("١٥ يونيو ٢٠٣١ · ٢٠٠ SYP");
-  await expect(details).toContainText("٢٥ يونيو ٢٠٣١ · ٦٣٠ SYP");
+  await expect(details).toContainText("15/06/2031 · 200 SYP");
+  await expect(details).toContainText("25/06/2031 · 630 SYP");
   await expect(details).toContainText("بنسب الدفعات");
 });
 test("past dates are locked, later salaries replace instead of stacking",async({page})=>{
   await setup(page);
   await salary(page,"2031-08-16","860");
   await salary(page,"2031-07-15","820");
-  await expect(months(page)).toContainText(["٢٠٠ SYP","٢٢٠ SYP","٢٢٠ SYP","٢٦٠ SYP"]);
+  await expect(months(page)).toContainText(["200 SYP","220 SYP","220 SYP","260 SYP"]);
   await page.clock.setFixedTime(new Date("2031-09-01T07:00:00+03:00"));
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
   await expect(button(page,"تعديل الراتب المجدول")).toHaveCount(0);
-  await expect(months(page).first()).toContainText("٢٦٠ SYP");
+  await expect(months(page).first()).toContainText("260 SYP");
   await button(page,"تعديل الراتب").tap();
   await field(page,"الراتب الشهري الجديد").fill("900");
   await field(page,"تاريخ السريان").fill("2031-08-31");
   await save(page).tap();
   await expect(field(page,"تاريخ السريان")).toBeFocused();
   await budget(page).getByRole("button",{name:"إلغاء",exact:true}).tap();
-  await expect(months(page).first()).toContainText("٢٦٠ SYP");
+  await expect(months(page).first()).toContainText("260 SYP");
 });
 test("zero income can gain an independent source and shorter months use the last day",async({page})=>{
   await setup(page,true,"0");
   await source(page,"عمل حر","700","2031-07-31");
-  await expect(months(page)).toContainText(["٠ SYP","١٠٠ SYP","١٠٠ SYP","١٠٠ SYP"]);
+  await expect(months(page)).toContainText(["0 SYP","100 SYP","100 SYP","100 SYP"]);
   await page.clock.setFixedTime(new Date("2031-09-01T07:00:00+03:00"));
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
   await budget(page).locator("summary").tap();
-  await expect(budget(page).locator("details")).toContainText("٣٠ سبتمبر ٢٠٣١ · ٧٠٠ SYP");
+  await expect(budget(page).locator("details")).toContainText("30/09/2031 · 700 SYP");
 });
 
 test("reject duplicate salary dates and equivalent source names while allowing simultaneous independent payments",async({page})=>{
@@ -159,7 +159,7 @@ test("reject duplicate salary dates and equivalent source names while allowing s
   await expect(field(page,"اسم المصدر")).toBeFocused();
   await field(page,"اسم المصدر").fill("دروس");
   await save(page).tap();
-  await expect(months(page).nth(2)).toContainText("٣٤٠ SYP");
+  await expect(months(page).nth(2)).toContainText("340 SYP");
 });
 test("two tabs cannot overwrite another change, and a stale correction stays editable",async({page,context})=>{
   await setup(page);
@@ -176,7 +176,7 @@ test("two tabs cannot overwrite another change, and a stale correction stays edi
   await expect(field(other,"اسم المصدر")).toHaveValue("مبيعات");
   await other.reload();
   await button(other,"ميزانية الشهر").tap();
-  await expect(months(other).last()).toContainText("٢٤٠ SYP");
+  await expect(months(other).last()).toContainText("240 SYP");
 });
 test("failed save preserves the draft for a single retry",async({page})=>{
   await setup(page);
@@ -198,7 +198,7 @@ test("failed save preserves the draft for a single retry",async({page})=>{
   await expect(field(page,"اسم المصدر")).toHaveValue("أعمال");
   await expect(months(page)).toHaveCount(0);
   await save(page).tap();
-  await expect(months(page).first()).toContainText("٢٩٠ SYP");
+  await expect(months(page).first()).toContainText("290 SYP");
   await expect(page.locator(".income-change")).toHaveCount(1);
 });
 for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
@@ -240,7 +240,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       await amount.fill("۷۰");
       await field(page,ar?"أول دفعة متوقعة":"First expected payment").fill("2031-10-01");
       await submit.tap();
-      await expect(months(page).last()).toContainText(ar?"٣١٠ SYP":"310 GBP");
+      await expect(months(page).last()).toContainText(ar?"310 SYP":"310 GBP");
       await audit("zoom");
       await page.setViewportSize({width:390,height:810});
       await page.evaluate(()=>document.documentElement.style.fontSize="100%");
@@ -253,12 +253,12 @@ test("first salary from zero preserves its payday when a later raise starts afte
   await setup(page,true,"0");
   await salary(page,"2031-06-05","800");
   await salary(page,"2031-07-20","840");
-  await expect(months(page)).toContainText(["٢٠٠ SYP","٢٠٠ SYP","٢٤٠ SYP"]);
+  await expect(months(page)).toContainText(["200 SYP","200 SYP","240 SYP"]);
   await page.clock.setFixedTime(new Date("2031-07-21T07:00:00+03:00"));
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
   await budget(page).locator("summary").tap();
-  await expect(budget(page).locator("details")).toContainText("٥ يوليو ٢٠٣١ · ٨٠٠ SYP");
+  await expect(budget(page).locator("details")).toContainText("05/07/2031 · 800 SYP");
 });
 test("missing payday after correcting zero income requires budget review",async({page})=>{
   await setup(page,true,"0");
@@ -269,10 +269,10 @@ test("missing payday after correcting zero income requires budget review",async(
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(button(page,"تعديل الراتب")).toHaveCount(0);
   await button(page,"تعديل الميزانية").tap();
-  await field(page,"يوم القبض ١").fill("15");
+  await field(page,"يوم القبض 1").fill("15");
   await saveBudget(page);
   await salary(page,"2031-06-01","840");
-  await expect(months(page).first()).toContainText("٢٤٠ SYP");
+  await expect(months(page).first()).toContainText("240 SYP");
 });
 test("keyboard focus returns to the originating source button",async({page})=>{
   await setup(page);

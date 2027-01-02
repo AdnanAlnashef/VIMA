@@ -52,7 +52,7 @@ test("supporting goal explains four vs two, ignoring writes nothing and approval
   await tap(page,"التقويم");
   await expect(page.locator(".entries .step-card")).toHaveCount(1);
   await tap(page,"توزيع الوقت");
-  await expect(page.locator(".free-list")).toContainText("المتاح ١٢٠ دقيقة");
+  await expect(page.locator(".free-list")).toContainText("المتاح 120 دقيقة");
 });
 
 test.describe("english",()=>{

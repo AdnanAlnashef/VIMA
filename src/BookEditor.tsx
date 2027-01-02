@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {editionPercent} from "./editionValues";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {localDay,OutcomeConflict,schedule,WeeklyConflict,type Scheduled,type Step} from "./steps";
@@ -159,8 +160,8 @@ export function BookEditor({lang,initial,appointments,onSave,cancel}:Props){
         <fieldset><legend>{t.list}</legend>{options(catalogue)}</fieldset>
       </div>}
       <div className="book-dates">
-        <label>{t.start}<input type="date" value={first} onChange={e=>{start(e.target.value);book([]);}}/></label>
-        <label>{t.end}<input type="date" min={first} value={pattern.until} onChange={e=>{change({...pattern,until:e.target.value});book([]);}}/></label>
+        <label>{t.start}<DateInput aria-label={t.start} type="date" value={first} onChange={e=>{start(e.target.value);book([]);}}/></label>
+        <label>{t.end}<DateInput aria-label={t.end} type="date" min={first} value={pattern.until} onChange={e=>{change({...pattern,until:e.target.value});book([]);}}/></label>
         <label>{t.time}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
       </div>
       <AlertType lang={lang} sound={sound} set={setSound}/>

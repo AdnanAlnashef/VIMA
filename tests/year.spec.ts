@@ -18,7 +18,7 @@ test("presets preview both dates on the local calendar and never drift after sav
   await page.clock.setFixedTime(new Date("2027-11-19T21:15:00Z"));
   await page.goto("/");
   await openYear(page);
-  await expect(mode(page, "١٢ شهرًا من اليوم")).toBeChecked();
+  await expect(mode(page, "12 شهرًا من اليوم")).toBeChecked();
   await preview(page, "2027-11-20", "2028-11-19");
   await mode(page, "حتى نهاية السنة الحالية").check();
   await preview(page, "2027-11-20", "2027-12-31");
@@ -27,7 +27,7 @@ test("presets preview both dates on the local calendar and never drift after sav
   await page.reload();
   await openYear(page);
   await preview(page, "2027-11-20", "2027-12-31");
-  await mode(page, "١٢ شهرًا من اليوم").check();
+  await mode(page, "12 شهرًا من اليوم").check();
   await preview(page, "2028-01-03", "2029-01-02");
   await page.getByRole("button", { name: "إلغاء" }).tap();
   await openYear(page);
@@ -54,7 +54,7 @@ test("custom dates reject reversed and empty ranges, retaining both edits for co
   await end.fill("2028-07-14");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await preview(page, "2028-07-14", "2028-07-14");
-  await mode(page, "١٢ شهرًا من اليوم").check();
+  await mode(page, "12 شهرًا من اليوم").check();
   await mode(page, "فترة مخصّصة").check();
   await preview(page, "2028-07-14", "2028-07-14");
   await save(page);
@@ -78,7 +78,7 @@ test("a shorter year previews exclusions and leaves a distant appointment untouc
   await save(page);
   await openYear(page);
   await mode(page, "حتى نهاية السنة الحالية").check();
-  await expect(page.getByRole("dialog")).toContainText("تخرج من الفترة ١");
+  await expect(page.getByRole("dialog")).toContainText("تخرج من الفترة 1");
   await save(page);
   await page.reload();
   await page.getByRole("button", { name: "لوحتي", exact: true }).tap();
@@ -86,8 +86,8 @@ test("a shorter year previews exclusions and leaves a distant appointment untouc
   await expect(entry).toHaveCount(1);
   await expect(entry.locator("time")).toHaveAttribute("datetime", "2028-11-19T11:45");
   await openYear(page);
-  await mode(page, "١٢ شهرًا من اليوم").check();
-  await expect(page.getByRole("dialog")).toContainText("تدخل في الفترة ١");
+  await mode(page, "12 شهرًا من اليوم").check();
+  await expect(page.getByRole("dialog")).toContainText("تدخل في الفترة 1");
 });
 
 test("a leap day starts a complete year and a failed offline save can be retried", async ({ page, context }) => {
@@ -236,5 +236,5 @@ test("feedback confirms a saved period and the year shortcut describes today's d
   await openYear(page);
   await save(page);
   await expect(page.getByRole("status")).toContainText("حُفظت الفترة");
-  await expect(page.getByRole("button", { name: "عامي في VIMA" })).toHaveAccessibleName(/عامي في VIMA.*٢٠.*٢٠٢٧/);
+  await expect(page.getByRole("button", { name: "عامي في VIMA" })).toHaveAccessibleName(/عامي في VIMA.*20.*2027/);
 });

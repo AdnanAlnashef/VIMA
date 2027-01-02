@@ -7,7 +7,7 @@ import {projection} from "./income";
 import {useId,useRef,useState,type FormEvent} from "react";
 import {budgetError,currentPlan,canonical,emptyPlan,fields,moneyText,type BudgetError,type BudgetField,type BudgetPlan} from "./budget";
 import {FinanceConflict,scaled,type Finance} from "./money";
-import {dayLabel,locales,type Language} from "./labels";
+import {dayLabel,monthLabel,locales,type Language} from "./labels";
 import {saveBudget,type Scheduled} from "./steps";
 import "./budget.css";
 
@@ -18,8 +18,8 @@ const copy={
     commitments:"الالتزامات",reserve:"الاحتياطي المحمي",save:"حفظ الميزانية",cancel:"إلغاء",edit:"تعديل الميزانية",
     available:"المتاح لكل الأهداف",essential:"المصاريف والالتزامات",why:"كيف حُسبت؟",
     hint:"تقدير يتكرر شهريًا لكل الأهداف العامة والخاصة. لا يؤكد قبض المال. أدخل صفرًا لأي بند لا ينطبق.",
-    days:"اختر يومًا من ١ إلى ٣١. في الشهر الأقصر نستخدم آخر يوم.",
-    badDay:"أدخل يومًا من ١ إلى ٣١ دون تكرار.",invalid:"أدخل صفرًا أو مبلغًا موجبًا حتى ١٥ خانة و٤ منازل عشرية.",
+    days:"اختر يومًا من 1 إلى 31. في الشهر الأقصر نستخدم آخر يوم.",
+    badDay:"أدخل يومًا من 1 إلى 31 دون تكرار.",invalid:"أدخل صفرًا أو مبلغًا موجبًا حتى 15 خانة و4 منازل عشرية.",
     rule:"نحسب الدخل مرة واحدة ونطرح المصاريف والالتزامات ثم نحمي الاحتياطي. لا ننفقه تلقائيًا.",
     saved:"حُفظت الميزانية",failed:"تعذّر الحفظ. حاول مجددًا.",stale:"تغيّرت الإعدادات في نافذة أخرى. أعد فتح التطبيق قبل الحفظ."},
   en:{deficit:"Essential shortfall",sum:"Payment amount",add:"Add payday",remove:"Remove payment",
@@ -93,7 +93,7 @@ export function Budget({rows:goals,all,finance,lang,today,saved}:Props){
     <button ref={trigger} className="dream-toggle" type="button" aria-expanded={open} disabled={busy}
       onClick={()=>open?close():plan?toggle(true):begin()}>{t.title}</button>
     {open && <div className="money">
-      <strong>{new Date(month+"-01T12:00").toLocaleDateString(locales[lang],{month:"long",year:"numeric"})} · {data.currency}</strong>
+      <strong>{monthLabel(month)} · {data.currency}</strong>
       {value && <p>{t.hint}</p>}
       {!value && !plan && <button type="button" className="dream-toggle" onClick={begin}>{t.edit}</button>}
       {notice===finance.version && plan && <strong role="status">{t.saved}</strong>}

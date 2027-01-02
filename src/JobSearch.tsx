@@ -1,7 +1,7 @@
 import type {SearchHistory} from "./searchHistory";
 import {saveApplication,saveJobResult,type Scheduled} from "./steps";
 import {useEffect,useRef,useState} from "react";
-import {dayLabel,type Language} from "./labels";
+import {dayLabel,locales,type Language} from "./labels";
 import "./job-search.css";
 
 function parseSite(raw:string){
@@ -82,12 +82,12 @@ export function JobResult({step,lang,saved,activity}:{activity?:SearchHistory;st
     <strong>{step.achievedAt?(ar?"تحقق هدف التوظيف":"Employment goal achieved"):(ar?"هدف التوظيف مفتوح":"Employment goal open")}</strong>
     <p role="status">{step.completedAt?(ar?"جلسة منجزة":"Session completed"):(ar?"جلسة غير مؤكدة":"Session unconfirmed")} · {" "}
       {count===undefined?(ar?"الحصيلة مجهولة":"Result unknown"):
-        (ar?"الفرص المناسبة · ":"Suitable openings · ")+count.toLocaleString(ar?"ar-EG":"en")}
+        (ar?"الفرص المناسبة · ":"Suitable openings · ")+count.toLocaleString(locales[lang])}
     </p>
     {!step.achievedAt && (source || (activity && activity.zeros>=2)?
       <div className="job-advice" role="status">
         {activity && activity.zeros>=2 &&
-          <strong>{ar?"جلسات البحث المنجزة دون فرص مناسبة":"Completed searches without suitable openings"} · {activity.zeros.toLocaleString(ar?"ar-EG":"en")}</strong>}
+          <strong>{ar?"جلسات البحث المنجزة دون فرص مناسبة":"Completed searches without suitable openings"} · {activity.zeros.toLocaleString(locales[lang])}</strong>}
         {source?<>
           <strong>{ar?"طلب بانتظار الرد":"Application awaiting a reply"} · {dayLabel(source,lang)}</strong>
           <p>{ar?"إذا انقضت مهلة الرد المعلنة، يمكنك إرسال رسالة متابعة قصيرة تسأل فيها عن حالة طلبك.":"If the stated response period has passed, consider a short follow-up asking about your application."}</p>
@@ -109,7 +109,7 @@ export function JobResult({step,lang,saved,activity}:{activity?:SearchHistory;st
         <label>{ar?"عدد الفرص المناسبة":"Suitable openings"}
           <input autoFocus inputMode="numeric" disabled={busy} value={draft} onChange={e=>edit(e.target.value)}/>
         </label>
-        {!valid && <small>{ar?"أدخل عددًا صحيحًا من ٠ إلى ٩٩٩٩٩٩٩٩٩.":"Enter a whole number from 0 to 999999999."}</small>}
+        {!valid && <small>{ar?"أدخل عددًا صحيحًا من 0 إلى 999999999.":"Enter a whole number from 0 to 999999999."}</small>}
         {failed && <p role="alert">{ar?"تعذّر الحفظ. أعد فتح الجلسة وحاول مجددًا.":"Could not save. Reopen the session and retry."}</p>}
         <button disabled={busy || !valid}>{ar?"حفظ الحصيلة":"Save result"}</button>
         {count!==undefined && <button type="button" disabled={busy} onClick={()=>void commit()}>{ar?"مسح الحصيلة":"Clear result"}</button>}

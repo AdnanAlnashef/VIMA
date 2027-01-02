@@ -23,7 +23,7 @@ async function setup(p:Page,ar=true,near="2031-11-15",far="2031-11-15",cost="850
     await expect(p.locator(".saved")).toBeVisible();
   }
   await button(p,ar?"ميزانية الشهر":"Monthly budget").tap();
-  if(income!=="0")await field(p,ar?"يوم القبض ١":"Payday 1").fill("15");
+  if(income!=="0")await field(p,ar?"يوم القبض 1":"Payday 1").fill("15");
   await field(p,ar?"المصاريف الأساسية":"Essential expenses").fill("400");
   await field(p,ar?"الالتزامات":"Commitments").fill("150");
   await field(p,ar?"الاحتياطي المحمي":"Protected reserve").fill("50");
@@ -36,43 +36,43 @@ const show=(p:Page,ar=true)=>button(p,ar?"فجوة التمويل":"Funding gap"
 const start=(p:Page,ar=true)=>field(p,ar?"بداية الزيادة المفترضة":"Assumed increase start");
 test("AC-064 six payments, five, then none, without changing the budget",async({page,context})=>{
   await setup(page);await context.setOffline(true);await show(page);
-  await expect(area(page)).toContainText("المطلوب · ١٬٣٥٠ SYP");
-  await expect(area(page)).toContainText("المتاح المتوقع · ١٬٢٠٠ SYP");
-  await expect(area(page)).toContainText("الفجوة · ١٥٠ SYP");
-  await expect(area(page)).toContainText("لكل دفعة · ٢٥ SYP");
+  await expect(area(page)).toContainText("المطلوب · 1,350 SYP");
+  await expect(area(page)).toContainText("المتاح المتوقع · 1,200 SYP");
+  await expect(area(page)).toContainText("الفجوة · 150 SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 25 SYP");
   await start(page).fill("2031-06-16");
-  await expect(area(page)).toContainText("لكل دفعة · ٣٠ SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 30 SYP");
   await start(page).fill("2031-11-16");
   await expect(area(page)).toContainText("تعذّر التوزيع");
   await expect(area(page)).not.toContainText(/NaN|Infinity/);
   await page.reload();await button(page,"ميزانية الشهر").tap();await show(page);
-  await expect(area(page)).toContainText("لكل دفعة · ٢٥ SYP");
-  await expect(page.locator(".receipts")).toContainText("المقبوض هذا الشهر · ٠ SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 25 SYP");
+  await expect(page.locator(".receipts")).toContainText("المقبوض هذا الشهر · 0 SYP");
 });
 
 test("separate deadlines, opening savings, day boundaries and rounding",async({page})=>{
   await setup(page,true,"2031-10-14","2031-11-15","850","800","saved");await show(page);
-  await expect(area(page)).toContainText("المطلوب · ٨٥٠ SYP");
-  await expect(area(page)).toContainText("المتاح المتوقع · ٨٠٠ SYP");
-  await expect(area(page)).toContainText("لكل دفعة · ١٢٫٥ SYP");
+  await expect(area(page)).toContainText("المطلوب · 850 SYP");
+  await expect(area(page)).toContainText("المتاح المتوقع · 800 SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 12.5 SYP");
   await field(page,"حتى الأجل").selectOption("2031-11-15");
-  await expect(area(page)).toContainText("المطلوب · ١٬٢٥٠ SYP");
-  await expect(area(page)).toContainText("لكل دفعة · ٨٫٣٣٣٤ SYP");
+  await expect(area(page)).toContainText("المطلوب · 1,250 SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 8.3334 SYP");
   await start(page).fill("2031-11-15");
-  await expect(area(page)).toContainText("لكل دفعة · ٥٠ SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 50 SYP");
   await button(page,"العودة إلى اليوم").tap();
   await expect(start(page)).toHaveValue("2031-06-01");
 });
 test("income below protected spending shows gross increase and net gap separately",async({page})=>{
   await setup(page,true,"2031-11-15","2031-11-15","850","500");await show(page);
-  await expect(area(page)).toContainText("الفجوة · ١٬٣٥٠ SYP");
-  await expect(area(page)).toContainText("لكل دفعة · ٣٢٥ SYP");
-  await expect(area(page)).toContainText("الصافية لسد الفجوة · ٢٢٥ SYP");
+  await expect(area(page)).toContainText("الفجوة · 1,350 SYP");
+  await expect(area(page)).toContainText("لكل دفعة · 325 SYP");
+  await expect(area(page)).toContainText("الصافية لسد الفجوة · 225 SYP");
 });
 test("zero income never invents a payday",async({page})=>{
   await setup(page,true,"2031-11-15","2031-11-15","850","0");await show(page);
   await expect(area(page)).toContainText("تعذّر التوزيع");
-  await expect(area(page)).toContainText("الدفعات المشمولة · ٠");
+  await expect(area(page)).toContainText("الدفعات المشمولة · 0");
 });
 test("no invented deadlines or gaps for goals without dates",async({page})=>{
   await setup(page,true,"","");
@@ -80,17 +80,17 @@ test("no invented deadlines or gaps for goals without dates",async({page})=>{
 });
 test("covered beyond six months, no assumed increase and no duplicate budget",async({page})=>{
   await setup(page,true,"2031-12-15","2031-12-15");await show(page);
-  await expect(area(page)).toContainText("المتاح المتوقع · ١٬٤٠٠ SYP");
-  await expect(area(page)).toContainText("الفجوة · ٠ SYP");
+  await expect(area(page)).toContainText("المتاح المتوقع · 1,400 SYP");
+  await expect(area(page)).toContainText("الفجوة · 0 SYP");
   await expect(start(page)).toHaveCount(0);
 });
 test("changed income and split paydays with one elapsed do not count it again",async({page})=>{
   await setup(page,true,"2031-06-20","2031-06-20");
   await button(page,"تعديل الميزانية").tap();
   await button(page,"إضافة موعد قبض").tap();
-  await field(page,"يوم القبض ٢").fill("5");
-  await field(page,"قيمة الدفعة ١").fill("100");
-  await field(page,"قيمة الدفعة ٢").fill("700");
+  await field(page,"يوم القبض 2").fill("5");
+  await field(page,"قيمة الدفعة 1").fill("100");
+  await field(page,"قيمة الدفعة 2").fill("700");
   await button(page,"حفظ الميزانية").tap();
   await expect(page.locator(".receipts")).toBeVisible();
   await button(page,"تعديل الراتب").tap();
@@ -100,9 +100,9 @@ test("changed income and split paydays with one elapsed do not count it again",a
   await expect(page.locator(".forecast")).toBeVisible();
   await page.clock.setFixedTime(new Date("2031-06-10T07:00:00+03:00"));
   await page.reload();await button(page,"ميزانية الشهر").tap();await show(page);
-  await expect(area(page)).toContainText("المتاح المتوقع · ١٢٠ SYP");
-  await expect(area(page)).toContainText("الدفعات المشمولة · ١");
-  await expect(area(page)).toContainText("لكل دفعة · ١٬٢٣٠ SYP");
+  await expect(area(page)).toContainText("المتاح المتوقع · 120 SYP");
+  await expect(area(page)).toContainText("الدفعات المشمولة · 1");
+  await expect(area(page)).toContainText("لكل دفعة · 1,230 SYP");
 });
 test("missing exchange blocks the total",async({page})=>{
   await setup(page,true,"2031-11-15","2031-11-15","850","800","fx");await show(page);
@@ -112,14 +112,14 @@ test("missing exchange blocks the total",async({page})=>{
 });
 test("private goals only appear in the explicitly combined view",async({page})=>{
   await setup(page,true,"2031-11-15","2031-11-15","850","800","private");await show(page);
-  await expect(area(page)).toContainText("المطلوب · ٨٥٠ SYP");
+  await expect(area(page)).toContainText("المطلوب · 850 SYP");
   await expect(area(page)).not.toContainText("Laptop");
   await button(page,"لوحتي").tap();await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   const shelf=page.locator(".private-shelf");
   await shelf.getByRole("button",{name:"ميزانية الشهر"}).tap();
   await shelf.getByRole("button",{name:"فجوة التمويل لجميع الأهداف بما فيها الخاصة"}).tap();
-  await expect(shelf.locator(".funding-gap")).toContainText("المطلوب · ١٬٣٥٠ SYP");
+  await expect(shelf.locator(".funding-gap")).toContainText("المطلوب · 1,350 SYP");
 });
 for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
   test.describe(locale+" "+colorScheme,()=>{
@@ -136,7 +136,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       for(const name of ["later","error","zoom"]){
         if(name==="later"){
           await start(page,ar).fill("2031-07-15");
-          await expect(panel).toContainText(ar?"لكل دفعة · ٣٠ SYP":"Extra needed per payment · 30 GBP");
+          await expect(panel).toContainText(ar?"لكل دفعة · 30 SYP":"Extra needed per payment · 30 GBP");
           await panel.locator("summary").tap();
         }
         if(name==="error"){
@@ -164,7 +164,7 @@ test("later coverage cannot promise earlier deadlines",async({page})=>{
   await setup(page,true,"2031-06-14","2031-12-15");await show(page);
   await expect(area(page)).toContainText("تعذّر التوزيع");
   await field(page,"حتى الأجل").selectOption("2031-12-15");
-  await expect(area(page)).toContainText("الفجوة · ٠ SYP");
+  await expect(area(page)).toContainText("الفجوة · 0 SYP");
   await expect(area(page)).toContainText("الآجال السابقة",{timeout:1500});
 });
 test("no remaining payments after an elapsed deadline",async({page})=>{
@@ -172,5 +172,5 @@ test("no remaining payments after an elapsed deadline",async({page})=>{
   await page.clock.setFixedTime(new Date("2031-12-01T07:00:00+03:00"));
   await page.reload();await button(page,"ميزانية الشهر").tap();await show(page);
   await expect(area(page)).toContainText("تعذّر التوزيع");
-  await expect(area(page)).toContainText("المتاح المتوقع · ٠ SYP");
+  await expect(area(page)).toContainText("المتاح المتوقع · 0 SYP");
 });

@@ -21,7 +21,7 @@ async function setup(p:Page,ar=true,first="500",second="850",hidden=false,foreig
     await expect(p.locator(".saved")).toBeVisible();
   }
   await button(p,ar?"ميزانية الشهر":"Monthly budget").tap();
-  await field(p,ar?"يوم القبض ١":"Payday 1").fill("15");
+  await field(p,ar?"يوم القبض 1":"Payday 1").fill("15");
   await field(p,ar?"المصاريف الأساسية":"Essential expenses").fill("400");
   await field(p,ar?"الالتزامات":"Commitments").fill("150");
   await field(p,ar?"الاحتياطي المحمي":"Protected reserve").fill("50");
@@ -38,11 +38,11 @@ test("AC-061 priority takes precedence over creation order and spills within pay
   await expect(goals).toContainText(["Laptop","Bike"]);
   await next(page);await next(page);
   await expect(goals.first()).toContainText("اكتمل التمويل المتوقع");
-  await expect(goals.last()).toContainText("من هذه الدفعة · ١٠٠ SYP");
+  await expect(goals.last()).toContainText("من هذه الدفعة · 100 SYP");
   for(let i=0;i<3;i++)await next(page);
-  await expect(goals.last()).toContainText("الرصيد المتوقع · ٧٠٠ SYP");
-  await expect(goals.last()).toContainText("المتبقي · ١٥٠ SYP");
-  await expect(page.locator(".receipts")).toContainText("المقبوض هذا الشهر · ٠ SYP");
+  await expect(goals.last()).toContainText("الرصيد المتوقع · 700 SYP");
+  await expect(goals.last()).toContainText("المتبقي · 150 SYP");
+  await expect(page.locator(".receipts")).toContainText("المقبوض هذا الشهر · 0 SYP");
 });
 
 test("opening savings, correction, surplus and reopening offline",async({page,context})=>{
@@ -56,28 +56,28 @@ test("opening savings, correction, surplus and reopening offline",async({page,co
   await page.reload();
   await button(page,"ميزانية الشهر").tap();
   await start(page);
-  await expect(preview(page).locator("li")).toContainText(["الرصيد المتوقع · ٥٠٠ SYP","الرصيد المتوقع · ٥٠ SYP"]);
-  await expect(preview(page)).toContainText("فائض هذه الدفعة · ١٠٠ SYP");
+  await expect(preview(page).locator("li")).toContainText(["الرصيد المتوقع · 500 SYP","الرصيد المتوقع · 50 SYP"]);
+  await expect(preview(page)).toContainText("فائض هذه الدفعة · 100 SYP");
   await next(page);
-  await expect(preview(page)).toContainText("فائض هذه الدفعة · ٢٠٠ SYP");
+  await expect(preview(page)).toContainText("فائض هذه الدفعة · 200 SYP");
   await button(page,"الدفعة السابقة").tap();
-  await expect(preview(page)).toContainText("فائض هذه الدفعة · ١٠٠ SYP");
+  await expect(preview(page)).toContainText("فائض هذه الدفعة · 100 SYP");
 });
 test("multiple paydays consume the monthly protection once and reset next month",async({page})=>{
   await setup(page);
   await button(page,"تعديل الميزانية").tap();
   await button(page,"إضافة موعد قبض").tap();
-  await field(page,"يوم القبض ٢").fill("5");
-  await field(page,"قيمة الدفعة ١").fill("300");
-  await field(page,"قيمة الدفعة ٢").fill("500");
+  await field(page,"يوم القبض 2").fill("5");
+  await field(page,"قيمة الدفعة 1").fill("300");
+  await field(page,"قيمة الدفعة 2").fill("500");
   await button(page,"حفظ الميزانية").tap();
   await start(page);
-  await expect(preview(page)).toContainText("المتاح للتوزيع · ٠ SYP");
+  await expect(preview(page)).toContainText("المتاح للتوزيع · 0 SYP");
   await next(page);
-  await expect(preview(page)).toContainText("المتاح للتوزيع · ٢٠٠ SYP");
+  await expect(preview(page)).toContainText("المتاح للتوزيع · 200 SYP");
   await next(page);
-  await expect(preview(page)).toContainText("المتاح للتوزيع · ٠ SYP");
-  await expect(preview(page).locator("li").first()).toContainText("الرصيد المتوقع · ٢٠٠ SYP");
+  await expect(preview(page)).toContainText("المتاح للتوزيع · 0 SYP");
+  await expect(preview(page).locator("li").first()).toContainText("الرصيد المتوقع · 200 SYP");
 });
 test("mixed visibility keeps private names inside the private shelf",async({page})=>{
   await setup(page,true,"500","850",true);
@@ -85,7 +85,7 @@ test("mixed visibility keeps private names inside the private shelf",async({page
   await expect(preview(page)).not.toContainText("Laptop");
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   const shelf=page.locator(".private-shelf");
   await shelf.getByRole("button",{name:"ميزانية الشهر"}).tap();
   await shelf.getByRole("button",{name:"التوزيع حسب الأولوية"}).tap();
@@ -104,7 +104,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       const area=preview(page);
       const forward=button(page,ar?"الدفعة التالية":"Next payment");
       await forward.tap();await forward.tap();
-      await expect(area.locator("li").last()).toContainText(ar?"١٠٠ SYP":"100 GBP");
+      await expect(area.locator("li").last()).toContainText(ar?"100 SYP":"100 GBP");
       for(const name of ["third","zoom"]){
         if(name==="zoom"){
           await page.setViewportSize({width:320,height:720});
@@ -118,7 +118,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       }
       await forward.focus();
       await page.keyboard.press("Enter");
-      await expect(area.locator("li").last()).toContainText(ar?"الرصيد المتوقع · ٣٠٠ SYP":"Expected balance · 300 GBP");
+      await expect(area.locator("li").last()).toContainText(ar?"الرصيد المتوقع · 300 SYP":"Expected balance · 300 GBP");
     });
   });
 }
@@ -136,7 +136,7 @@ test("a dated rate is required before assigning across currencies",async({page})
   await field(page,"سعر الصرف").fill("5");
   await field(page,"تاريخ السعر").fill("2031-05-31");
   await button(page,"حفظ التعديل").tap();
-  await expect(preview(page).locator("li").first()).toContainText("المتبقي · ٢٠٠ SYP");
+  await expect(preview(page).locator("li").first()).toContainText("المتبقي · 200 SYP");
   await next(page);
   await expect(preview(page).locator("li").first()).toContainText("اكتمل التمويل المتوقع");
 });
@@ -158,10 +158,10 @@ test("equal priority uses oldest first, dated raise and a second source carry in
   await start(page);
   const goals=preview(page).locator("li");
   await expect(goals).toContainText(["Bike","Laptop"]);
-  await expect(goals.first()).toContainText("الرصيد المتوقع · ٢٤٠ SYP");
+  await expect(goals.first()).toContainText("الرصيد المتوقع · 240 SYP");
   await next(page);
-  await expect(goals.first()).toContainText("من هذه الدفعة · ١٠ SYP");
-  await expect(goals.last()).toContainText("من هذه الدفعة · ٦٠ SYP");
+  await expect(goals.first()).toContainText("من هذه الدفعة · 10 SYP");
+  await expect(goals.last()).toContainText("من هذه الدفعة · 60 SYP");
   await expect(preview(page)).toContainText("ترجمة");
 });
 
@@ -172,10 +172,10 @@ test("recorded cash has an independent preview without changing expected payment
   await button(page,"تأكيد القبض").tap();
   await start(page);
   await button(page,"توزيع المقبوض هذا الشهر").tap({timeout:2000});
-  await expect(preview(page)).toContainText("المتاح للتوزيع · ١٥٠ SYP");
-  await expect(preview(page).locator("li").first()).toContainText("من هذه الدفعة · ١٥٠ SYP");
+  await expect(preview(page)).toContainText("المتاح للتوزيع · 150 SYP");
+  await expect(preview(page).locator("li").first()).toContainText("من هذه الدفعة · 150 SYP");
   await button(page,"توزيع الدفعات المتوقعة").tap();
-  await expect(preview(page)).toContainText("المتاح للتوزيع · ٢٠٠ SYP");
+  await expect(preview(page)).toContainText("المتاح للتوزيع · 200 SYP");
 });
 
 test("opening one private dream does not disclose another until explicit consent",async({page})=>{
@@ -191,7 +191,7 @@ test("opening one private dream does not disclose another until explicit consent
   await expect(page.locator(".saved")).toBeVisible();
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   const shelf=page.locator(".private-shelf");
   await shelf.getByRole("button",{name:"ميزانية الشهر"}).tap();
   await shelf.getByRole("button",{name:"التوزيع حسب الأولوية"}).tap();
@@ -212,5 +212,5 @@ test("zero forecast permits a separate real receipt",async({page})=>{
   await field(page,"المبلغ المقبوض").fill("620");
   await button(page,"تأكيد القبض").tap();
   await button(page,"توزيع المقبوض هذا الشهر").tap();
-  await expect(preview(page)).toContainText("المتاح للتوزيع · ٢٠ SYP");
+  await expect(preview(page)).toContainText("المتاح للتوزيع · 20 SYP");
 });

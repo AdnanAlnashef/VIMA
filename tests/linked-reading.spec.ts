@@ -21,7 +21,7 @@ async function setup(page:Page,ar=true){
   await button(page,ar?"اختيار العناوين":"Choose titles").tap();
   await field(page,title).check();
   await button(page,ar?"حفظ هدف القراءة":"Save reading goal").tap();
-  await expect(reading(page)).toContainText(ar?"٣٠ دقيقة":"30 min");
+  await expect(reading(page)).toContainText(ar?"30 دقيقة":"30 min");
   await reading(page).getByRole("button",{name:ar?"أنجزت":"Done",exact:true}).tap();
   await expect(reading(page).locator(".finished")).toBeVisible();
 }
@@ -41,21 +41,21 @@ test("pages stay in the book; five words on the chosen goal and just thirty minu
   await button(page,"تحديث الصفحات "+title).tap();
   await last.fill("55");
   await button(page,"حفظ التقدّم").tap();
-  await expect(page.locator(".edition")).toContainText("صفحات جديدة في الفترة · ١٥");
+  await expect(page.locator(".edition")).toContainText("صفحات جديدة في الفترة · 15");
   await button(page,"إغلاق").tap();
   await expect(goal(page).locator(".language-total")).toHaveCount(0);
   await expect(goal(page)).not.toContainText("صفحات");
   await link(page);
   await button(page,"حفظ الربط").tap();
-  await expect(goal(page)).toContainText("كلمات راجعتها أثناء القراءة · ٥");
+  await expect(goal(page)).toContainText("كلمات راجعتها أثناء القراءة · 5");
   await expect(goal(page).locator(".finished")).toHaveCount(0);
-  await expect(reading(page)).toContainText("وقت القراءة في هذا اليوم · ٣٠ دقيقة");
+  await expect(reading(page)).toContainText("وقت القراءة في هذا اليوم · 30 دقيقة");
   await page.reload();
   await button(page,"التقويم").tap();
-  await expect(goal(page)).toContainText("كلمات راجعتها أثناء القراءة · ٥");
+  await expect(goal(page)).toContainText("كلمات راجعتها أثناء القراءة · 5");
   await expect(page.locator(".step-card")).toHaveCount(2);
   await expect(page.locator(".finished")).toHaveCount(1);
-  await expect(reading(page)).toContainText("وقت القراءة في هذا اليوم · ٣٠ دقيقة");
+  await expect(reading(page)).toContainText("وقت القراءة في هذا اليوم · 30 دقيقة");
   await reading(page).locator(".entry").tap();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuenow","55");
 });
@@ -63,7 +63,7 @@ test("pages stay in the book; five words on the chosen goal and just thirty minu
 async function save(page:Page){
   await link(page);
   await button(page,"حفظ الربط").tap();
-  await expect(goal(page).locator(".language-total")).toContainText("٥");
+  await expect(goal(page).locator(".language-total")).toContainText("5");
 }
 test("cancel, correct, unlink and undo completion independently",async({page})=>{
   await setup(page);
@@ -74,7 +74,7 @@ test("cancel, correct, unlink and undo completion independently",async({page})=>
   await button(page,"تعديل الربط").tap();
   await field(page,"عدد الكلمات المراجَعة").fill("۷");
   await button(page,"حفظ الربط").tap();
-  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · ٧");
+  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · 7");
   await button(page,"تعديل الربط").tap();
   await button(page,"إلغاء الربط").tap();
   await expect(goal(page).locator(".language-total")).toHaveCount(0);
@@ -94,10 +94,10 @@ test("two reading occurrences performed today count twice, not once per goal",as
   await link(page);
   await button(page,"حفظ الربط").tap();
   await expect(editor(page)).toContainText("حُفظت نتيجة اللغة");
-  await expect(editor(page)).toContainText("وقت القراءة في هذا اليوم · ٦٠ دقيقة");
+  await expect(editor(page)).toContainText("وقت القراءة في هذا اليوم · 60 دقيقة");
   await button(page,"الأسبوع السابق").tap();
-  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · ١٠");
-  await expect(editor(page)).toContainText("وقت القراءة في هذا اليوم · ٦٠ دقيقة");
+  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · 10");
+  await expect(editor(page)).toContainText("وقت القراءة في هذا اليوم · 60 دقيقة");
   await button(page,"الحصاد").tap();
   await expect(page.locator(".step-card")).toHaveCount(2);
 });
@@ -115,10 +115,10 @@ test("failed write keeps the draft and retry creates only one entry",async({page
   });
   await button(page,"حفظ الربط").tap();
   await expect(editor(page).getByRole("alert")).toContainText("تعذّر");
-  await expect(field(page,"عدد الكلمات المراجَعة")).toHaveValue("٥");
+  await expect(field(page,"عدد الكلمات المراجَعة")).toHaveValue("5");
   await expect(goal(page).locator(".language-total")).toHaveCount(0);
   await button(page,"حفظ الربط").tap();
-  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · ٥");
+  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · 5");
 });
 test("a stale editor cannot replace another tab's result",async({page,context})=>{
   await setup(page);
@@ -130,12 +130,12 @@ test("a stale editor cannot replace another tab's result",async({page,context})=
   await link(other);
   await field(other,"عدد الكلمات المراجَعة").fill("9");
   await button(other,"حفظ الربط").tap();
-  await expect(goal(other).locator(".language-total")).toContainText("٩");
+  await expect(goal(other).locator(".language-total")).toContainText("9");
   await button(page,"حفظ الربط").tap();
   await expect(editor(page).getByRole("alert")).toContainText("تغيّرت");
   await page.reload();
   await button(page,"التقويم").tap();
-  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · ٩");
+  await expect(goal(page).locator(".language-total")).toHaveText("كلمات راجعتها أثناء القراءة · 9");
 });
 test("hiding the language goal masks the target on the public reading session",async({page})=>{
   await setup(page);
@@ -180,7 +180,7 @@ for(const locale of ["ar","en"])for(const colorScheme of ["dark","light"] as con
       await audit("zoom");
       await input.fill("5");
       await save.tap();
-      await expect(goal(page).locator(".language-total")).toContainText(ar?"٥":"5");
+      await expect(goal(page).locator(".language-total")).toContainText("5");
       await audit("saved");
     });
   });
@@ -206,7 +206,7 @@ test("two identical goal and action labels can be distinguished by appointment",
   await button(page,"حفظ الربط").tap();
   await expect(editor(page)).toContainText("Vocabulary");
   await expect(page.locator(".language-total")).toHaveCount(1);
-  await expect(page.locator(".step-card").nth(1)).toContainText("كلمات راجعتها أثناء القراءة · ٥");
+  await expect(page.locator(".step-card").nth(1)).toContainText("كلمات راجعتها أثناء القراءة · 5");
 });
 async function hide(page:Page,card:ReturnType<typeof reading>){
   await card.locator(".entry").tap();
@@ -233,17 +233,17 @@ test("private links synchronize across tabs and stay off public cards",async({pa
   await hide(page,reading(page));
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ٢").tap();
+  await button(page,"فتح الحلم الخاص 2").tap();
   const other=await context.newPage();
   await other.clock.setFixedTime(new Date("2031-06-01T07:00:00+03:00"));
   await other.goto("http://localhost:4186/VIMA/");
   await button(other,"لوحتي").tap();
   await button(other,"الأحلام الخاصة").tap();
-  await button(other,"فتح الحلم الخاص ١").tap();
+  await button(other,"فتح الحلم الخاص 1").tap();
   await link(page);
   await button(page,"حفظ الربط").tap();
   await expect(editor(page)).toContainText("حُفظت نتيجة اللغة");
-  await expect(goal(other).locator(".language-total")).toContainText("٥");
+  await expect(goal(other).locator(".language-total")).toContainText("5");
   await button(page,"إغلاق").tap();
   await expect(page.locator("body")).not.toContainText("My English");
   await expect(page.locator("body")).not.toContainText(title);

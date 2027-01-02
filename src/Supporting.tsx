@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useEffect,useRef,useState} from "react";
 import {AlreadyLinked,compareTime,EvidenceChanged,hoursInMinutes,type Evidence,type LinkedGoal,type Path} from "./timeEvidence";
 import {linkGoal,loadSteps,localMinuteOf,toggleLinkedGoal,type Scheduled} from "./steps";
@@ -8,7 +9,7 @@ import "./supporting.css";
 const words={
   ar:{open:"مقارنة الوقت",need:"الساعات المطلوبة",first:"من تاريخ",last:"حتى تاريخ",check:"حساب المتاح",
     hint:"قدّر الوقت الإضافي الذي تحتاجه خلال الفترة. نخصم كل الحجوزات بما فيها جلسات هذا الهدف من الفراغ المتبقي.",
-    hours:"أدخل عدد ساعات موجبًا، مثل ٤ أو ١٫٥.",range:"اختر فترة تبدأ اليوم أو بعده ولا تتجاوز ٣٦٦ يومًا.",
+    hours:"أدخل عدد ساعات موجبًا، مثل 4 أو 1.5.",range:"اختر فترة تبدأ اليوم أو بعده ولا تتجاوز 366 يومًا.",
     missing:"بيانات الفراغ ناقصة. سجّل فراغ كل يوم في التقويم من «توزيع الوقت» ثم أعد الحساب.",
     failed:"تعذّر الوصول إلى البيانات. حاول مجددًا.",stale:"تغيّرت البيانات. أعد الحساب قبل الموافقة.",
     duplicate:"هذا الهدف المساند مضاف بالفعل.",needed:"المطلوب",available:"المتاح",gap:"العجز",enough:"الوقت المتاح يكفي.",
@@ -131,10 +132,10 @@ export function Supporting({parent,lang,today,saved}:Props & {today:string;saved
         <small>{t.hint}</small>
         <label>{t.need}<input inputMode="decimal" value={hours} onChange={e=>setHours(e.target.value)}/></label>
         <div className="slot">
-          <label>{t.first}<input type="date" min={today} value={first} onChange={e=>{
+          <label>{t.first}<DateInput aria-label={t.first} type="date" min={today} value={first} onChange={e=>{
             setFirst(e.target.value);if(last<e.target.value)setLast(e.target.value);
           }}/></label>
-          <label>{t.last}<input type="date" min={first} value={last} onChange={e=>setLast(e.target.value)}/></label>
+          <label>{t.last}<DateInput aria-label={t.last} type="date" min={first} value={last} onChange={e=>setLast(e.target.value)}/></label>
         </div>
         <button className="primary" onClick={check}>{t.check}</button>
       </fieldset>:<>

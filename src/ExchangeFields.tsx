@@ -1,8 +1,9 @@
+import {DateInput} from "./DateInput";
 import {useId} from "react";
 import {currencyOptions} from "./money";
 import {cleanFunding,fundingError,type Funding} from "./funding";
 import {displayMoney,equivalent,exchangeError,precision,rateText} from "./exchange";
-import type {Language} from "./labels";
+import {numericDate,type Language} from "./labels";
 import type {Scheduled} from "./steps";
 import "./exchange.css";
 
@@ -22,7 +23,7 @@ export function Equivalent({lang,value,currency,base}:Item){
       <>
         <strong>{ar?"التكلفة المكافئة":"Equivalent cost"} · <bdi dir="ltr">{displayMoney(result,base,lang)}</bdi></strong>
         <bdi dir="ltr">1 {currency} = {rateText(value.exchange!.rate)} {base}</bdi>
-        <small>{ar?"سعر يدوي":"Manual rate"} · <bdi>{value.exchange!.date}</bdi></small>
+        <small>{ar?"سعر يدوي":"Manual rate"} · <bdi>{numericDate(value.exchange!.date)}</bdi></small>
       </>}
   </div>;
 }
@@ -45,9 +46,9 @@ export function ExchangeFields(props:Item & {locked:boolean;error?:string;change
       <input id={id+"rate"} name="rate" dir="ltr" inputMode="decimal" autoComplete="off"
         aria-invalid={error==="rate"} aria-describedby={error==="rate"?id+"rate-error":undefined}
         value={quote.rate} onChange={e=>change({...value,exchange:{...quote,rate:e.target.value}})}/>
-      {error==="rate" && <p role="alert" id={id+"rate-error"}>{ar?"أدخل سعرًا موجبًا حتى ١٥ خانة و١٢ منزلة عشرية.":"Use a positive rate with up to 15 digits and 12 decimals."}</p>}
+      {error==="rate" && <p role="alert" id={id+"rate-error"}>{ar?"أدخل سعرًا موجبًا حتى 15 خانة و12 منزلة عشرية.":"Use a positive rate with up to 15 digits and 12 decimals."}</p>}
       <label htmlFor={id+"date"}>{ar?"تاريخ السعر":"Rate date"}</label>
-      <input id={id+"date"} type="date" name="rateDate" max="9999-12-31" value={quote.date}
+      <DateInput id={id+"date"} type="date" name="rateDate" max="9999-12-31" value={quote.date}
         aria-invalid={error==="rateDate"} aria-describedby={error==="rateDate"?id+"date-error":undefined}
         onChange={e=>change({...value,exchange:{...quote,date:e.target.value}})}/>
       {error==="rateDate" && <p role="alert" id={id+"date-error"}>{ar?"حدّد تاريخ السعر.":"Choose the rate date."}</p>}
@@ -70,14 +71,14 @@ export function CostTotal({rows,lang,base,privateView=false}:{rows:Scheduled[];l
     <strong>{privateView?(ar?"تكاليف هذا الحلم":"Costs in this dream"):(ar?"مجموع تكاليف الأهداف العامة":"Total public goal costs")}{hasCost && <> · <bdi dir="ltr">{displayMoney(sum,base,lang)}</bdi></>}</strong>
     {missing && <p>{ar?"المجموع غير مكتمل. استُبعدت الأهداف التي ينقصها سعر مؤرّخ أو تكلفة.":"Incomplete total. Goals missing a dated rate or cost are excluded."}</p>}
     <details><summary>{ar?"كيف حُسبت؟":"How was this calculated?"}</summary>
-      <p>{ar?"نجمع تكلفة كل هدف مرة واحدة قبل طرح المدّخرات. نستخدم التكلفة الأصلية حتى ٤ منازل والسعر اليدوي حتى ١٢ منزلة.":"Each goal cost counts once before savings. We use up to 4 decimals for original amounts and 12 for manual rates."}</p>
+      <p>{ar?"نجمع تكلفة كل هدف مرة واحدة قبل طرح المدّخرات. نستخدم التكلفة الأصلية حتى 4 منازل والسعر اليدوي حتى 12 منزلة.":"Each goal cost counts once before savings. We use up to 4 decimals for original amounts and 12 for manual rates."}</p>
       <p>{rounding(base,lang)}</p>
       <small>{ar?"المنازل العشرية المعتادة لكل عملة":"Standard decimal places per currency"}</small>
       <p dir="ltr">{[...new Set([base,...goals.map(row=>row.goalCurrency!)])].map(code=>code+" ("+precision(code)+")").join(" · ")}</p>
       <ul>{goals.map((row,i)=><li key={row.id}>
         <bdi>{row.goal}</bdi><br/>
         {costs[i]===undefined?(row.funding?<><bdi dir="ltr">{row.funding.cost} {row.goalCurrency}</bdi>{ar?" · ينقصه سعر":" · Missing rate"}</>:(ar?"تنقصه التكلفة":"Missing cost")):
-          <bdi dir="ltr">{row.funding!.cost} {row.goalCurrency}{row.goalCurrency!==base && <> × {rateText(row.funding!.exchange!.rate)}</>} = {displayMoney(costs[i],base,lang)}{row.goalCurrency!==base && <> · {row.funding!.exchange!.date}</>}</bdi>}
+          <bdi dir="ltr">{row.funding!.cost} {row.goalCurrency}{row.goalCurrency!==base && <> × {rateText(row.funding!.exchange!.rate)}</>} = {displayMoney(costs[i],base,lang)}{row.goalCurrency!==base && <> · {numericDate(row.funding!.exchange!.date)}</>}</bdi>}
       </li>)}</ul>
     </details>
   </section>;

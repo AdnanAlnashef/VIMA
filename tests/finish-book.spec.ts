@@ -20,22 +20,22 @@ test("ask once, defer, confirm offline, review and undo independently",async({pa
   await context.setOffline(true);
   await lastPage(page);
   await expect(prompt(page)).toHaveCount(1);
-  await expect(summary(page)).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 0 من 6");
   await button(page,"لاحقًا").tap();
   await page.reload();
   await button(page,"لوحتي").tap();
   await page.locator(".entry").first().tap();
   await expect(prompt(page)).toHaveCount(0);
   await button(page,"تأكيد إنهاء كليلة ودمنة").tap();
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
   await button(page,"إعادة قراءة كليلة ودمنة").tap();
   await button(page,"حفظ المراجعة").tap();
-  await expect(area(page)).toContainText("المراجعات · ١");
+  await expect(area(page)).toContainText("المراجعات · 1");
   await expect(prompt(page)).toHaveCount(0);
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
   await button(page,"تراجع عن إنهاء كليلة ودمنة").tap();
   await button(page,"تأكيد التراجع").tap();
-  await expect(summary(page)).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 0 من 6");
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","200");
 });
 
@@ -59,18 +59,18 @@ test("eight confirmed sessions and two of twelve books remain independent",async
     await expect(card.locator(".finished")).toBeVisible();
   }
   await page.locator(".entry").first().tap();
-  await expect(summary(page)).toContainText("الجلسات المؤكدة · ٨ من ٨");
+  await expect(summary(page)).toContainText("الجلسات المؤكدة · 8 من 8");
   for(const book of [title,"Little Women"]){
     await lastPage(page,book);
     await expect(prompt(page)).toHaveCount(1);
     await button(page,"تأكيد إنهاء "+book).tap();
     await expect(prompt(page)).toHaveCount(0);
   }
-  await expect(summary(page)).toContainText("الجلسات المؤكدة · ٨ من ٨");
-  await expect(summary(page)).toContainText("كتب منتهية · ٢ من ١٢");
+  await expect(summary(page)).toContainText("الجلسات المؤكدة · 8 من 8");
+  await expect(summary(page)).toContainText("كتب منتهية · 2 من 12");
   await expect(summary(page)).toContainText("هدف القراءة مستمر");
   await button(page,"إغلاق").tap();
-  await expect(page.locator(".step-card").first()).toContainText("كتب منتهية · ٢ من ١٢");
+  await expect(page.locator(".step-card").first()).toContainText("كتب منتهية · 2 من 12");
 });
 
 test("failed write, rapid confirmation, persistent result and correction",async({page})=>{
@@ -89,14 +89,14 @@ test("failed write, rapid confirmation, persistent result and correction",async(
   const confirm=button(page,"تأكيد إنهاء "+title);
   await confirm.tap();
   await expect(area(page).getByRole("alert")).toContainText("تعذّر");
-  await expect(summary(page)).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 0 من 6");
   await confirm.evaluate((el:HTMLButtonElement)=>{el.click();el.click();});
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
-  await expect(summary(page)).toContainText("الجلسات المؤكدة · ٠ من ٠");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
+  await expect(summary(page)).toContainText("الجلسات المؤكدة · 0 من 0");
   await page.reload();
   await button(page,"لوحتي").tap();
   await page.locator(".entry").first().tap();
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
   await expect(prompt(page)).toHaveCount(0);
   await expect(confirm).toHaveCount(0);
   await button(page,"تراجع عن إنهاء "+title).tap();
@@ -111,13 +111,13 @@ test("private finish is visible only in the opened private goal",async({page})=>
   await button(page,"تأكيد الإخفاء").tap();
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await lastPage(page);
   await button(page,"تأكيد إنهاء "+title).tap();
-  await expect(page.locator(".book-progress").filter({hasText:"كتب منتهية · ١ من ٦"})).toBeVisible();
+  await expect(page.locator(".book-progress").filter({hasText:"كتب منتهية · 1 من 6"})).toBeVisible();
   await button(page,"إغلاق").tap();
   await expect(page.locator("body")).not.toContainText(title);
-  await expect(page.locator("body")).not.toContainText("كتب منتهية · ١ من ٦");
+  await expect(page.locator("body")).not.toContainText("كتب منتهية · 1 من 6");
 });
 test("an initial position of 100 percent cannot earn a new book",async({page})=>{
   await open(page);
@@ -126,7 +126,7 @@ test("an initial position of 100 percent cannot earn a new book",async({page})=>
   await button(page,"حفظ البداية").tap();
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","200");
   await expect(area(page).locator(".finish-book")).toHaveCount(0);
-  await expect(summary(page)).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 0 من 6");
 });
 for(const locale of ["ar","en"])for(const colorScheme of ["dark","light"] as const){
   test.describe(locale+" "+colorScheme,()=>{
@@ -146,7 +146,7 @@ for(const locale of ["ar","en"])for(const colorScheme of ["dark","light"] as con
       };
       await audit("question");
       await button(page,(ar?"تأكيد إنهاء ":"Confirm completion of ")+title).tap();
-      await expect(summary(page)).toContainText(ar?"كتب منتهية · ١ من ٦":"Books finished · 1 of 6");
+      await expect(summary(page)).toContainText(ar?"كتب منتهية · 1 من 6":"Books finished · 1 of 6");
       await audit("done");
       await button(page,(ar?"تراجع عن إنهاء ":"Undo completion of ")+title).tap();
       await audit("undo");
@@ -164,9 +164,9 @@ test("focus reaches confirmation and a second activation cannot undo silently",a
   await expect(confirm).toBeFocused();
   await confirm.tap();
   await button(page,"تراجع عن إنهاء "+title).tap();
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
   await button(page,"إبقاء الإنهاء").tap();
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
 });
 
 test("a concurrent confirmation cannot duplicate a book or change sessions",async({page,context})=>{
@@ -184,9 +184,9 @@ test("a concurrent confirmation cannot duplicate a book or change sessions",asyn
     const action=document.querySelector<HTMLButtonElement>(".finish-book .primary");
     action?.click();
   })));
-  await expect(summary(page)).toContainText("كتب منتهية · ١ من ٦");
-  await expect(summary(other)).toContainText("كتب منتهية · ١ من ٦");
-  await expect(summary(page)).toContainText("الجلسات المؤكدة · ٠ من ٠");
+  await expect(summary(page)).toContainText("كتب منتهية · 1 من 6");
+  await expect(summary(other)).toContainText("كتب منتهية · 1 من 6");
+  await expect(summary(page)).toContainText("الجلسات المؤكدة · 0 من 0");
 });
 test("unanswered due session is counted but future sessions are excluded",async({page})=>{
   await open(page);
@@ -194,10 +194,10 @@ test("unanswered due session is counted but future sessions are excluded",async(
   await page.reload();
   await button(page,"لوحتي").tap();
   await page.locator(".entry").first().tap();
-  await expect(summary(page)).toContainText("الجلسات المؤكدة · ٠ من ١");
+  await expect(summary(page)).toContainText("الجلسات المؤكدة · 0 من 1");
   await lastPage(page);
   await button(page,"تأكيد إنهاء "+title).tap();
-  await expect(summary(page)).toContainText("الجلسات المؤكدة · ٠ من ١");
+  await expect(summary(page)).toContainText("الجلسات المؤكدة · 0 من 1");
   await button(page,"تعديل الخطوة").tap();
   await button(page,"اختيار العناوين").tap();
   await expect(field(page,title)).toBeDisabled();

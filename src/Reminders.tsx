@@ -13,7 +13,7 @@ import "./reminders.css";
 const words={
   ar:{title:"تذكيرات الآن",private:"تذكير خاص",open:"فتح الخطوة",done:"أنجزت",later:"ذكّرني لاحقًا",
     dismiss:"تجاهل التذكير",confirmed:"تم تأكيد الإنجاز",ignored:"تُركت الخطوة دون تأكيد",undo:"تراجع",
-    hint:"التأجيل ١٥ دقيقة للتذكير فقط. يبقى الموعد كما هو.",next:"التذكير التالي",planned:"موعد الخطوة",
+    hint:"التأجيل 15 دقيقة للتذكير فقط. يبقى الموعد كما هو.",next:"التذكير التالي",planned:"موعد الخطوة",
     hidden:"افتح الخطوة هنا لعرض التفاصيل وتأكيد الإنجاز.",back:"إخفاء التفاصيل",empty:"لا تذكيرات مستحقة الآن.",
     changed:"تغيّرت الخطوة. راجع التذكيرات مجددًا.",failed:"تعذّر الحفظ. حاول مجددًا.",restored:"تم التراجع"},
   en:{title:"Reminders due",private:"Private reminder",open:"Open step",done:"Done",later:"Remind me later",

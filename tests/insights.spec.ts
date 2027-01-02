@@ -35,11 +35,11 @@ for(const en of [true,false]) test("weekly evidence "+en,async({page})=>{
   const panel=await harvest(page,[{...base,...done,reading:{target:2,titles:["A"],editions:[{title:"A",baseline:0,position:30,pages:30,finishedAt:done.completedAt}]}},
     {...base,goal:"Study",stages:[{id:"1",name:"A",doneAt:done.completedAt},{id:"2",name:"B"}]},
     {...base,goal:"Hidden",isPrivate:true}],en);
-  await expect(panel).toContainText(en?"Completed sessions 1":"الجلسات المنجزة ١");
-  await expect(panel).toContainText(en?"Late 1":"متأخرة ١");
-  await expect(panel).toContainText("2026-12-31T11:00");
-  await expect(panel).toContainText(en?"Books finished 1":"الكتب المنتهية ١");
-  await expect(panel).toContainText(en?"Stages 1 / 2":"المراحل ١ / ٢");
+  await expect(panel).toContainText(en?"Completed sessions 1":"الجلسات المنجزة 1");
+  await expect(panel).toContainText(en?"Late 1":"متأخرة 1");
+  await expect(panel).toContainText("31/12/2026 11:00");
+  await expect(panel).toContainText(en?"Books finished 1":"الكتب المنتهية 1");
+  await expect(panel).toContainText(en?"Stages 1 / 2":"المراحل 1 / 2");
   await expect(panel).not.toContainText("Hidden");
     const audit=await new AxeBuilder({page}).include(".insights").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
@@ -70,7 +70,7 @@ test("AC65",async({page})=>{
   await panel.getByText("Move Read").tap();
   await panel.locator("select").selectOption({index:1});
   await panel.getByText("Preview move").tap();
-  await expect(panel).toContainText("2027-01-03T10:00 →");
+  await expect(panel).toContainText("03/01/2027 10:00 →");
   await panel.getByText("Confirm move").tap();
   await expect(panel).toContainText("Move saved");
 });
@@ -102,7 +102,7 @@ test("AC68",async({page})=>{
   const panel=await harvest(page,[{...base,reading:{target:1,titles:["A"],editions:[{title:"A",baseline:40,position:55,pages:200,
     log:[{at:done.completedAt,added:15},{at:done.completedAt,added:0}]}]}}],true);
   await panel.getByText("Monthly review").tap({timeout:3000});
-  await expect(panel).toContainText("2026-12-01 – 2026-12-31");
+  await expect(panel).toContainText("01/12/2026 – 31/12/2026");
   await expect(panel).toContainText("New pages 15");
   await expect(panel).toContainText("55 / 200");
   await panel.getByText("Earlier month").tap();
@@ -169,7 +169,7 @@ test("AC72",async({page})=>{
   await story.getByText("Text only").tap();
   await expect(story.locator("img")).toHaveCount(0);
   await story.getByText("Detailed report").tap();
-  await expect(story).toContainText("2025-07-01");
+  await expect(story).toContainText("01/07/2025");
   await story.getByText("Close", {exact:true}).tap();
   await expect(page.getByText("Finish line")).toHaveCount(0);
 });
@@ -238,7 +238,7 @@ test("AC73 preserves a corrected execution time on failed write and retry",async
   await expect(report.getByRole("alert")).toContainText("Could not save");
   await expect(stamp).toHaveValue("2026-12-30T09:10");
   await done.tap();
-  await expect(report).toContainText("Executed 2026-12-30T09:10");
+  await expect(report).toContainText("Executed 30/12/2026 09:10");
   await expect(report).toContainText("Overall adherence · 100%");
 });
 
@@ -261,7 +261,7 @@ test("AC74",async({page})=>{
   const story=page.locator(".annual");
   await story.getByText("Detailed report").tap();
   await expect(story).toContainText("Executed during the period 0");
-  await expect(story).toContainText("Executed 2026-12-31T11:00");
+  await expect(story).toContainText("Executed 31/12/2026 11:00");
 });
 
 test("AC74 overlapping periods count weekly sessions once and protect private outcomes",async({page})=>{

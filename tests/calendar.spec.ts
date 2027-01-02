@@ -22,12 +22,12 @@ test("shared time merges overlaps and subtracts a commitment offline",async({pag
   await period(page,"10:00","12:00");
   await period(page,"11:00","13:00");
   await period(page,"11:00","11:30",true);
-  await expect(page.getByText("المتاح ١٥٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 150 دقيقة")).toBeVisible();
   await context.setOffline(true);
   await page.reload();
   await button(page,"التقويم").tap();
   await button(page,"توزيع الوقت").tap();
-  await expect(page.getByText("المتاح ١٥٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 150 دقيقة")).toBeVisible();
 });
 
 async function goal(page:Page,name:string){
@@ -46,7 +46,7 @@ test("a booked hour is unavailable to the next goal until moved",async({page})=>
   await expect(page.locator(".saved[role=status]")).toBeVisible();
   await button(page,"إضافة").tap();
   await goal(page,"القراءة");
-  await expect(page.getByText("المتاح ٦٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 60 دقيقة")).toBeVisible();
   await expect(page.locator(".free-list button")).toHaveCount(1);
   await page.locator(".free-list button").tap();
   await expect(page.locator("#time")).toHaveValue("11:00");
@@ -54,13 +54,13 @@ test("a booked hour is unavailable to the next goal until moved",async({page})=>
   await expect(page.locator(".saved[role=status]")).toBeVisible();
   await button(page,"التقويم").tap();
   await button(page,"توزيع الوقت").tap();
-  await expect(page.getByText("المتاح ٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 0 دقيقة")).toBeVisible();
   await button(page,"تفاصيل التوقيت").first().tap();
   await button(page,"نقل الموعد").tap();
   await field(page,"الوقت الجديد").fill("15:00");
   await button(page,"تأكيد نقل الموعد").tap();
-  await expect(page.getByText("المتاح ٦٠ دقيقة")).toBeVisible();
-  await expect(page.locator(".free-list")).toContainText("١٠:٠٠ ص");
+  await expect(page.getByText("المتاح 60 دقيقة")).toBeVisible();
+  await expect(page.locator(".free-list")).toContainText("10:00 ص");
 });
 
 test("weekly choices keep Friday independent and reserve only the chosen duration",async({page})=>{
@@ -82,10 +82,10 @@ test("weekly choices keep Friday independent and reserve only the chosen duratio
   await expect(field(page,"دقائق الجمعة")).toHaveValue("45");
   await expect(field(page,"وقت الجمعة")).toHaveValue("08:00");
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByText("١٠٥ دقيقة",{exact:true})).toBeVisible();
+  await expect(page.getByText("105 دقيقة",{exact:true})).toBeVisible();
   await button(page,"توزيع الوقت").tap();
   await field(page,"يوم التخطيط").fill("2031-06-08");
-  await expect(page.getByText("المتاح ٦٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 60 دقيقة")).toBeVisible();
 });
 
 test("a stale window cannot book a suggested hour twice",async({page,context})=>{
@@ -103,7 +103,7 @@ test("a stale window cannot book a suggested hour twice",async({page,context})=>
   await button(page,"حفظ الخطوة").tap();
   await expect(page.getByRole("alert")).toContainText("لم يعد");
   await expect(page.locator("#goal")).toHaveValue("الرسم");
-  await expect(page.getByText("المتاح ٦٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 60 دقيقة")).toBeVisible();
 });
 
 test("period write failure keeps inputs, deletion is reversible",async({page})=>{
@@ -121,11 +121,11 @@ test("period write failure keeps inputs, deletion is reversible",async({page})=>
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(field(page,"إلى الساعة")).toHaveValue("11:30");
   await button(page,"حفظ الفترة").tap();
-  await expect(page.getByText("المتاح ٩٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 90 دقيقة")).toBeVisible();
   await page.locator(".period-row button").tap();
-  await expect(page.getByText("المتاح ٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 0 دقيقة")).toBeVisible();
   await button(page,"استعادة الفترة").tap({timeout:3000});
-  await expect(page.getByText("المتاح ٩٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 90 دقيقة")).toBeVisible();
 });
 
 test("private overnight appointments block only the remaining minutes",async({page})=>{
@@ -139,7 +139,7 @@ test("private overnight appointments block only the remaining minutes",async({pa
   await button(page,"توزيع الوقت").tap();
   await field(page,"يوم التخطيط").fill("2031-06-02");
   await period(page,"00:00","01:00");
-  await expect(page.getByText("المتاح ٢٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 20 دقيقة")).toBeVisible();
   await expect(page.locator(".time-allocation:visible").filter({hasText:"خاص"})).toHaveCount(0);
 });
 
@@ -191,7 +191,7 @@ test("weekly options exclude a future Sunday already taken by another goal",asyn
   await goal(page,"القراءة");
   await period(page,"10:00","12:00");
   await button(page,"تكرار أسبوعي").tap();
-  await expect(page.getByText("المتاح ٦٠ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 60 دقيقة")).toBeVisible();
   await page.locator(".free-list button").tap();
   await expect(field(page,"وقت الأحد")).toHaveValue("11:00");
 });
@@ -208,7 +208,7 @@ test("switching methods keeps a short booking and its save check",async({page})=
   await expect(page.getByRole("status")).toBeVisible();
   await button(page,"التقويم").tap();
   await button(page,"توزيع الوقت").tap();
-  await expect(page.getByText("المتاح ٤٥ دقيقة")).toBeVisible();
+  await expect(page.getByText("المتاح 45 دقيقة")).toBeVisible();
 });
 
 test("typing a booked hour cannot bypass shared availability",async({page})=>{

@@ -1,6 +1,6 @@
 import {datesFrom} from "./weeks";
 import type {Scheduled} from "./steps";
-import {locales,type Language} from "./labels";
+import {numericDate,locales,type Language} from "./labels";
 
 type Props={history:Scheduled[];start:string;lang:Language;title?:string};
 export function Growth({history,start,lang,title}:Props){
@@ -21,9 +21,9 @@ export function Growth({history,start,lang,title}:Props){
     <summary>{title??(ar?"نمو الالتزام":"Growth in adherence")}</summary>
     <small>{ar?"نقارن آخر فترتين كاملتين من أربعة أسابيع. يلزم تطابق الأفعال والأيام والأوقات والمدد وأربع جلسات محسومة على الأقل في كل فترة.":"Two complete four-week periods. Matching actions, days, times and durations, at least four sessions each and all replies required."}</small>
     {periods.map(p=><div key={p.first}>
-      <bdi>{p.first} – {p.last}</bdi>
+      <bdi>{numericDate(p.first)} – {numericDate(p.last)}</bdi>
       <strong>{ar?"المنجز من المقرّر ":"Completed / scheduled "}{n(p.done)} / {n(p.total)}
-        {p.pending?(ar?" · معلّق ":" · Pending ")+n(p.pending):p.total?" · "+n(p.rate)+(ar?"٪":"%"):""}</strong>
+        {p.pending?(ar?" · معلّق ":" · Pending ")+n(p.pending):p.total?" · "+n(p.rate)+"%":""}</strong>
     </div>)}
     {comparable?<p>{ar?"فرق الالتزام بهذا الفعل ":"Adherence change for this activity "}{n(after.rate-before.rate)}{ar?" نقطة مئوية":" percentage points"}</p>:
       <small>{ar?"السجل غير كافٍ أو الجدول مختلف.":"Insufficient records or different schedules."}</small>}

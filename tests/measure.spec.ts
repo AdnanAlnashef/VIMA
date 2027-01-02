@@ -28,7 +28,7 @@ test("four choices preserve drafts and only the selected measurement is saved",a
   await button(page,"كمية").tap();
   await expect(field(page,"الوحدة")).toHaveValue("كتاب");
   await button(page,"حفظ الخطوة").tap();
-  await expect(page.getByText("٢ كتاب",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 كتاب",{exact:true})).toBeVisible();
   await button(page,"التقويم").tap();
   await expect(button(page,"الأسبوع التالي")).toHaveCount(0);
 });
@@ -36,16 +36,16 @@ test("four choices preserve drafts and only the selected measurement is saved",a
 async function project(page:Page, ar=true){
   await start(page,ar);
   await button(page,ar?"مراحل":"Stages").tap();
-  await field(page,ar?"المرحلة ١":"Stage 1").fill(ar?"التصميم":"Design",{timeout:3000});
-  await field(page,ar?"المرحلة ٢":"Stage 2").fill(ar?"التنفيذ":"Build");
+  await field(page,ar?"المرحلة 1":"Stage 1").fill(ar?"التصميم":"Design",{timeout:3000});
+  await field(page,ar?"المرحلة 2":"Stage 2").fill(ar?"التنفيذ":"Build");
   await button(page,ar?"إضافة مرحلة":"Add stage").tap();
-  await field(page,ar?"المرحلة ٣":"Stage 3").fill(ar?"الإطلاق":"Launch");
+  await field(page,ar?"المرحلة 3":"Stage 3").fill(ar?"الإطلاق":"Launch");
 }
 test("a stage closes independently of other stages and step completion offline",async({page,context})=>{
   await project(page);
   await button(page,"حفظ الخطوة").tap();
   await button(page,"إتمام التنفيذ").tap();
-  await expect(page.getByText("مكتملة ١ · متبقية ٢")).toBeVisible();
+  await expect(page.getByText("مكتملة 1 · متبقية 2")).toBeVisible();
   await expect(button(page,"إتمام التصميم")).toBeVisible();
   await expect(button(page,"إتمام الإطلاق")).toBeVisible();
   await button(page,"أنجزت").tap();
@@ -53,10 +53,10 @@ test("a stage closes independently of other stages and step completion offline",
   await context.setOffline(true);
   await page.reload();
   await button(page,"لوحتي").tap();
-  await expect(page.getByText("مكتملة ١ · متبقية ٢")).toBeVisible();
+  await expect(page.getByText("مكتملة 1 · متبقية 2")).toBeVisible();
   await expect(page.getByRole("meter")).toHaveCount(0);
   await button(page,"إعادة فتح التنفيذ").tap();
-  await expect(page.getByText("مكتملة ٠ · متبقية ٣")).toBeVisible();
+  await expect(page.getByText("مكتملة 0 · متبقية 3")).toBeVisible();
   await expect(button(page,"تراجع")).toBeVisible();
 });
 
@@ -93,7 +93,7 @@ test("change preview explains history, cancel is safe and switching back restore
   await edit(page);
   await button(page,"إنجاز واحد").tap();
   const impact=page.getByRole("region",{name:"أثر تغيير القياس"});
-  await expect(impact).toContainText("مكتملة ١ · متبقية ٢");
+  await expect(impact).toContainText("مكتملة 1 · متبقية 2");
   await expect(impact).toContainText("الخطوة");
   await button(page,"إلغاء").tap();
   await button(page,"إغلاق").tap();
@@ -105,7 +105,7 @@ test("change preview explains history, cancel is safe and switching back restore
   await page.reload();
   await edit(page);
   await button(page,"مراحل").tap();
-  await expect(field(page,"المرحلة ٢")).toHaveValue("التنفيذ");
+  await expect(field(page,"المرحلة 2")).toHaveValue("التنفيذ");
   await button(page,"حفظ التعديل").tap();
   await expect(button(page,"إعادة فتح التنفيذ")).toBeVisible();
   await expect(button(page,"أنجزت")).toBeVisible();
@@ -126,9 +126,9 @@ test("failed stage confirmation changes nothing and retry changes just that stag
   });
   await button(page,"إتمام التنفيذ").tap();
   await expect(page.getByRole("alert")).toContainText("تعذّر");
-  await expect(page.getByText("مكتملة ٠ · متبقية ٣")).toBeVisible();
+  await expect(page.getByText("مكتملة 0 · متبقية 3")).toBeVisible();
   await button(page,"إتمام التنفيذ").tap();
-  await expect(page.getByText("مكتملة ١ · متبقية ٢")).toBeVisible();
+  await expect(page.getByText("مكتملة 1 · متبقية 2")).toBeVisible();
 });
 
 test("a stale editor cannot erase a stage confirmed in another window",async({page,context})=>{
@@ -155,7 +155,7 @@ test("private stages are only announced inside the private dream",async({page})=
   await button(page,"لوحتي").tap();
   expect(await page.locator("body").ariaSnapshot()).not.toContain("التنفيذ");
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await button(page,"إتمام التنفيذ").tap();
   await expect(button(page,"إعادة فتح التنفيذ")).toBeVisible();
   await button(page,"إغلاق").tap();
@@ -178,11 +178,11 @@ for(const lang of ["ar","en"]) for(const colorScheme of ["light","dark"] as cons
       };
       await project(page,ar);
       await shot(".method","choice");
-      await field(page,ar?"المرحلة ٢":"Stage 2").fill(" ");
+      await field(page,ar?"المرحلة 2":"Stage 2").fill(" ");
       await button(page,ar?"حفظ الخطوة":"Save step").tap();
       await expect(page.getByRole("alert")).toBeVisible();
       await shot(".stage-fields","error");
-      await field(page,ar?"المرحلة ٢":"Stage 2").fill(ar?"التنفيذ":"Build");
+      await field(page,ar?"المرحلة 2":"Stage 2").fill(ar?"التنفيذ":"Build");
       await button(page,ar?"حفظ الخطوة":"Save step").tap();
       await button(page,ar?"إتمام التنفيذ":"Complete Build").tap();
       await expect(button(page,ar?"إعادة فتح التنفيذ":"Reopen Build")).toBeVisible();
@@ -209,9 +209,9 @@ test("removing an open stage previews the new remaining count before saving",asy
   await button(page,"إتمام التنفيذ").tap();
   await expect(button(page,"إعادة فتح التنفيذ")).toBeVisible();
   await edit(page);
-  await button(page,"إزالة المرحلة ٣").tap();
-  await expect(page.getByRole("region",{name:"أثر تغيير القياس"})).toContainText("مكتملة ١ · متبقية ١");
+  await button(page,"إزالة المرحلة 3").tap();
+  await expect(page.getByRole("region",{name:"أثر تغيير القياس"})).toContainText("مكتملة 1 · متبقية 1");
   await button(page,"حفظ التعديل").tap();
-  await expect(page.getByText("مكتملة ١ · متبقية ١",{exact:true})).toBeVisible();
+  await expect(page.getByText("مكتملة 1 · متبقية 1",{exact:true})).toBeVisible();
   await expect(button(page,"إعادة فتح التنفيذ")).toBeVisible();
 });

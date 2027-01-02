@@ -22,7 +22,7 @@ test("a text story separates creation, schedule and confirmation offline",async(
   await button(page,"الحصاد").tap();
   await page.getByText("مقارنة البداية والإنجاز").tap({timeout:3000});
   const story=page.getByRole("region",{name:"مكتبتي"});
-  await expect(story).toContainText(/ما تخيّلته.*مايو.*مكتبتي.*ما حقّقته.*يونيو.*قرأت الفصل الأول/);
+  await expect(story).toContainText(/ما تخيّلته.*01\/05\/2031.*مكتبتي.*ما حقّقته.*02\/06\/2031.*قرأت الفصل الأول/);
   await expect(story.getByRole("img")).toHaveCount(0);
   await button(page,"تراجع").tap();
   await expect(story).toHaveCount(0);
@@ -126,7 +126,7 @@ test("a dream keeps earlier memories separate from its latest confirmed result",
   await button(page,"الحصاد").tap();
   await button(page,"مقارنة البداية والإنجاز").tap();
   const story=page.getByRole("region",{name:"رحلة القراءة"});
-  await expect(story).toContainText(/ما حقّقته.*يونيو.*كتبت ملخّصًا.*على الطريق.*مايو.*على شرفة البيت/);
+  await expect(story).toContainText(/ما حقّقته.*02\/06\/2031.*كتبت ملخّصًا.*على الطريق.*01\/05\/2031.*على شرفة البيت/);
   await expect(story.getByRole("img",{name:"صورة الذكرى"})).toHaveJSProperty("naturalWidth",192);
   await expect(story.getByRole("img")).toHaveCount(1);
   await story.screenshot({path:info.outputPath("trail.png")});

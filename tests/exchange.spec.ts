@@ -33,24 +33,24 @@ test("offline original 80, incomplete until dated rate 5, then 400 plus 100",asy
   await context.setOffline(true);
   await foreign(page);
   await save(page).tap();
-  await expect(page.locator(".funding-summary")).toContainText("٨٠ EUR");
+  await expect(page.locator(".funding-summary")).toContainText("80 EUR");
   await expect(total(page)).toContainText("غير مكتمل");
   await edit(page);
   await rate(page).fill("٥");
   await date(page).fill("2031-05-31");
   await button(page,"حفظ التعديل").tap();
-  await expect(page.locator(".step-card .equivalent")).toContainText("٤٠٠ USD");
+  await expect(page.locator(".step-card .equivalent")).toContainText("400 USD");
   await expect(page.locator(".step-card .equivalent")).toContainText("1 EUR = 5 USD");
-  await expect(page.locator(".step-card .equivalent")).toContainText("2031-05-31");
+  await expect(page.locator(".step-card .equivalent")).toContainText("31/05/2031");
   await button(page,"إضافة").tap();
   await start(page,"هاتف");
   await expect(rate(page)).toHaveCount(0);
   await field(page,"تكلفة الهدف").fill("100");
   await save(page).tap();
-  await expect(total(page)).toContainText("٥٠٠ USD");
+  await expect(total(page)).toContainText("500 USD");
   await page.reload();
-  await expect(total(page)).toContainText("٥٠٠ USD");
-  await expect(page.locator(".funding-summary").first()).toContainText("٨٠ EUR");
+  await expect(total(page)).toContainText("500 USD");
+  await expect(page.locator(".funding-summary").first()).toContainText("80 EUR");
 });
 async function setRate(page:Page,value="5"){
   await rate(page).fill(value);
@@ -61,7 +61,7 @@ async function first(page:Page){
   await foreign(page);
   await setRate(page);
   await save(page).tap();
-  await expect(total(page)).toContainText("٤٠٠ USD");
+  await expect(total(page)).toContainText("400 USD");
 }
 test("correction, cancellation and removal recalculate without duplicating costs",async({page})=>{
   await first(page);
@@ -69,17 +69,17 @@ test("correction, cancellation and removal recalculate without duplicating costs
   await setRate(page,"6");
   await button(page,"إلغاء").tap();
   await button(page,"إغلاق").tap();
-  await expect(total(page)).toContainText("٤٠٠ USD");
+  await expect(total(page)).toContainText("400 USD");
   await edit(page);
   await setRate(page,"6");
   await button(page,"حفظ التعديل").tap();
-  await expect(total(page)).toContainText("٤٨٠ USD");
+  await expect(total(page)).toContainText("480 USD");
   await edit(page);
   await rate(page).fill("");
   await date(page).fill("");
   await button(page,"حفظ التعديل").tap();
   await expect(total(page)).toContainText("غير مكتمل");
-  await expect(page.locator(".funding-summary")).toContainText("٨٠ EUR");
+  await expect(page.locator(".funding-summary")).toContainText("80 EUR");
 });
 test("changing base never applies the old rate to a different pair",async({page})=>{
   await first(page);
@@ -88,17 +88,17 @@ test("changing base never applies the old rate to a different pair",async({page}
   await field(page,"تكلفة الهدف").fill("100");
   await save(page).tap();
   await expect(total(page)).toContainText("غير مكتمل");
-  await expect(total(page)).toContainText("١٠٠ KWD");
-  await expect(page.locator(".step-card .equivalent")).not.toContainText("٤٠٠");
+  await expect(total(page)).toContainText("100 KWD");
+  await expect(page.locator(".step-card .equivalent")).not.toContainText("400");
   await edit(page);
   await expect(rate(page)).toHaveValue("");
   await setRate(page,"0.123456");
   await button(page,"حفظ التعديل").tap();
-  await expect(total(page)).toContainText("١٠٩٫٨٧٦ KWD");
+  await expect(total(page)).toContainText("109.876 KWD");
 });
 for(const [base,price,expected] of [
-  ["JPY","0.5","١ JPY"],["KWD","0.0005","٠٫٠٠١ KWD"],["USD","0.004999999999","٠ USD"],
-  ["USD","0.005","٠٫٠١ USD"],["USD","0.000000000001","٠ USD"]
+  ["JPY","0.5","1 JPY"],["KWD","0.0005","0.001 KWD"],["USD","0.004999999999","0 USD"],
+  ["USD","0.005","0.01 USD"],["USD","0.000000000001","0 USD"]
 ]){
   test("round "+price+" to "+base+" exactly before aggregation",async({page})=>{
     await open(page);
@@ -118,7 +118,7 @@ for(const [base,price,expected] of [
       await field(page,"تكلفة الهدف").fill("1");
       await setRate(page,price);
       await save(page).tap();
-      await expect(total(page)).toContainText("٠٫٠٢ USD");
+      await expect(total(page)).toContainText("0.02 USD");
     }
   });
 }
@@ -133,11 +133,11 @@ test("public totals exclude private goals, private dream shows its own conversio
   await save(page).tap();
   await expect(page.locator(".saved")).toBeVisible();
   await button(page,"لوحتي").tap();
-  await expect(total(page)).toContainText("٤٠٠ USD");
+  await expect(total(page)).toContainText("400 USD");
   await expect(total(page)).not.toContainText("GBP");
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
-  await expect(page.locator(".private-shelf .exchange-total")).toContainText("٢١٠ USD");
+  await button(page,"فتح الحلم الخاص 1").tap();
+  await expect(page.locator(".private-shelf .exchange-total")).toContainText("210 USD");
 });
 test("a failed rate update preserves the draft and retries once",async({page})=>{
   await first(page);
@@ -155,9 +155,9 @@ test("a failed rate update preserves the draft and retries once",async({page})=>
   await button(page,"حفظ التعديل").tap();
   await expect(page.locator("dialog [role=alert]")).toBeVisible();
   await expect(rate(page)).toHaveValue("6");
-  await expect(total(page)).toContainText("٤٠٠ USD");
+  await expect(total(page)).toContainText("400 USD");
   await button(page,"حفظ التعديل").tap();
-  await expect(total(page)).toContainText("٤٨٠ USD");
+  await expect(total(page)).toContainText("480 USD");
 });
 test("updates reach other windows without overriding an open edit",async({page,context})=>{
   await first(page);
@@ -167,12 +167,12 @@ test("updates reach other windows without overriding an open edit",async({page,c
   await edit(page);
   await setRate(page,"6");
   await button(page,"حفظ التعديل").tap();
-  await expect(total(other)).toContainText("٤٨٠ USD");
+  await expect(total(other)).toContainText("480 USD");
   await setRate(other,"7");
   await button(other,"حفظ التعديل").tap();
   await expect(other.locator("dialog [role=alert]")).toContainText("التمويل");
   await other.reload();
-  await expect(total(other)).toContainText("٤٨٠ USD");
+  await expect(total(other)).toContainText("480 USD");
 });
 for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] as const){
   test.describe(locale+" "+colorScheme,()=>{
@@ -215,7 +215,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       await when.fill("2031-05-31");
       await expect(area).toContainText("1 EUR = 5.125 USD");
       await submit.tap();
-      await expect(total(page)).toContainText(ar?"٤١٠ USD":"410 USD");
+      await expect(total(page)).toContainText("410 USD");
       await total(page).locator("summary").tap();
       await audit(".exchange-total","breakdown");
     });
@@ -231,7 +231,7 @@ test("switching base on an explicit foreign draft discards the old pair and allo
   await expect(rate(page)).toHaveValue("");
   await save(page).tap();
   await expect(total(page)).toContainText("غير مكتمل");
-  await expect(page.locator(".funding-summary")).toContainText("٨٠ EUR");
+  await expect(page.locator(".funding-summary")).toContainText("80 EUR");
   await edit(page);
   await field(page,"العملة الأساسية").selectOption("USD");
   await expect(rate(page)).toHaveValue("");
@@ -244,7 +244,7 @@ test("same currency hides the rate and discards an incomplete quote when saving"
   await field(page,"الدخل الشهري").fill("100");
   await expect(rate(page)).toHaveCount(0);
   await save(page).tap();
-  await expect(total(page)).toContainText("٨٠ EUR");
+  await expect(total(page)).toContainText("80 EUR");
   await edit(page);
   await field(page,"العملة الأساسية").selectOption("USD");
   await expect(rate(page)).toHaveValue("");

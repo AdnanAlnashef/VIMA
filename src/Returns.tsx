@@ -1,5 +1,5 @@
 import {localMinuteOf,type Scheduled} from "./steps";
-import type {Language} from "./labels";
+import {numericDate,locales,type Language} from "./labels";
 
 export function Returns({history,slots,lang}:{history:Scheduled[];slots:Scheduled[];lang:Language}){
   const ar=lang==="ar";
@@ -24,8 +24,8 @@ export function Returns({history,slots,lang}:{history:Scheduled[];slots:Schedule
       <strong>{ar?"العودة إلى ":"Returned to "}<bdi>{action}</bdi></strong>
       <small>{ar?"من أول جلسة مؤكّدة لم تُنفّذ إلى التنفيذ الفعلي التالي. نعرض المدة بعد عودتين للفعل نفسه.":"First confirmed miss to next actual completion. Durations appear after two returns to the same action."}</small>
       {recent.map(({first,date,days},i)=><div key={i}>
-        <bdi>{first} → {date}</bdi>
-        {recent.length===2 && " · "+(ar?"عدد الأيام "+days.toLocaleString("ar"):days+(days===1?" day":" days"))}
+        <bdi>{numericDate(first)} → {numericDate(date)}</bdi>
+        {recent.length===2 && " · "+(ar?"عدد الأيام "+days.toLocaleString(locales.ar):days+(days===1?" day":" days"))}
       </div>)}
     </div>);
   }

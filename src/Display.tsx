@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { copy, deviceLanguage } from "./labels";
+import { copy, deviceLanguage, locales } from "./labels";
 import { Icon } from "./icons";
 
 const key = "vima.display";
@@ -40,7 +40,7 @@ export function useDisplay() {
   }, []);
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.lang = lang;
+    root.lang = lang==="ar"?locales.ar:lang;
     root.dir = lang === "ar" ? "rtl" : "ltr";
     root.dataset.palette = values.palette;
     root.dataset.icons = values.icons;

@@ -55,11 +55,11 @@ test("AC-069 confirmed zero offline stays distinct from the next ignored reminde
   await field(page,"عدد الفرص المناسبة").fill("٠");
   await button(page,"حفظ الحصيلة").tap();
   const result=page.locator(".job-result");
-  await expect(result).toContainText("الفرص المناسبة · ٠");
+  await expect(result).toContainText("الفرص المناسبة · 0");
   await page.reload();
   await expect(result).toContainText("هدف التوظيف مفتوح");
   await expect(result).toContainText("جلسة منجزة");
-  await expect(result).toContainText("الفرص المناسبة · ٠");
+  await expect(result).toContainText("الفرص المناسبة · 0");
   await page.clock.setFixedTime(new Date("2031-06-03T08:01:00+03:00"));
   await page.reload();
   await page.locator(".reminder-trigger").tap({timeout:4000});
@@ -71,10 +71,10 @@ test("AC-069 confirmed zero offline stays distinct from the next ignored reminde
   await page.reload();
   await expect(result).toContainText("جلسة غير مؤكدة");
   await expect(result).toContainText("الحصيلة مجهولة");
-  await expect(result).not.toContainText("الفرص المناسبة · ٠");
+  await expect(result).not.toContainText("الفرص المناسبة · 0");
   await button(page,"التقويم").tap();
   await expect(result).toHaveCount(2);
-  await expect(result.first()).toContainText("الفرص المناسبة · ٠");
+  await expect(result.first()).toContainText("الفرص المناسبة · 0");
   await expect(result.last()).toContainText("الحصيلة مجهولة");
 });
 
@@ -95,13 +95,13 @@ test("fix invalid sites, deduplicate and correct, clear or undo a result",async(
     await input.fill(invalid);await expect(submit).toBeDisabled();
   }
   await input.fill("۳");await submit.tap();
-  await expect(result).toContainText("الفرص المناسبة · ٣");
+  await expect(result).toContainText("الفرص المناسبة · 3");
   await button(page,"تعديل الحصيلة").tap();
   await button(page,"مسح الحصيلة").tap();
   await expect(result).toContainText("الحصيلة مجهولة");
   await button(page,"تسجيل الحصيلة").tap();
   await input.fill("1");await submit.tap();
-  await expect(result).toContainText("الفرص المناسبة · ١");
+  await expect(result).toContainText("الفرص المناسبة · 1");
   await button(page,"تراجع").tap();
   await expect(result).toContainText("جلسة غير مؤكدة");
   await page.reload();
@@ -131,7 +131,7 @@ for(const locale of ["ar-SY","en-GB"])for(const colorScheme of ["dark","light"] 
       await field(page,ar?"عدد الفرص المناسبة":"Suitable openings").fill("0");
       await audit(".job-result","form");
       await page.keyboard.press("Enter");
-      await expect(page.locator(".job-result")).toContainText(ar?"الفرص المناسبة · ٠":"Suitable openings · 0");
+      await expect(page.locator(".job-result")).toContainText(ar?"الفرص المناسبة · 0":"Suitable openings · 0");
       await audit(".job-result","result");
       await page.setViewportSize({width:320,height:740});
       await page.evaluate(()=>document.documentElement.style.fontSize="200%");
@@ -152,11 +152,11 @@ test("stale result cannot overwrite another window's correction",async({page,con
   await field(stale,"عدد الفرص المناسبة").fill("0");
   await field(page,"عدد الفرص المناسبة").fill("2");
   await button(page,"حفظ الحصيلة").tap();
-  await expect(page.locator(".job-result")).toContainText("الفرص المناسبة · ٢");
+  await expect(page.locator(".job-result")).toContainText("الفرص المناسبة · 2");
   await button(stale,"حفظ الحصيلة").tap();
   await expect(stale.locator(".job-result [role=alert]")).toBeVisible();
   await stale.reload();
-  await expect(stale.locator(".job-result")).toContainText("الفرص المناسبة · ٢");
+  await expect(stale.locator(".job-result")).toContainText("الفرص المناسبة · 2");
 });
 
 async function series(page:Page){
@@ -189,7 +189,7 @@ test("AC-070 repeated explicit zeros count completed sessions, unknown and undo 
   await advance(page,3);await record(page,"٠");
   await page.reload();
   await expect(result).toContainText("جرّب مسمّى آخر");
-  await expect(result).toContainText("جلسات البحث المنجزة دون فرص مناسبة · ٢");
+  await expect(result).toContainText("جلسات البحث المنجزة دون فرص مناسبة · 2");
   await button(page,"تراجع").tap();
   await expect(result).not.toContainText("جرّب مسمّى آخر");
 });
@@ -211,7 +211,7 @@ test("AC-070 waiting requires explicit input and survives offline, later zero an
   await button(page,"التقويم").tap();
   await expect(result).toHaveCount(3);
   await expect(page.locator("main button time")).toHaveCount(3);
-  await expect(result.last()).toContainText("جلسات البحث المنجزة دون فرص مناسبة · ٢");
+  await expect(result.last()).toContainText("جلسات البحث المنجزة دون فرص مناسبة · 2");
   await expect(result.first()).not.toContainText("دون فرص مناسبة");
   await button(page,"إنهاء انتظار الرد").tap();
   await expect(result.last()).toContainText("جرّب مسمّى آخر");
@@ -278,7 +278,7 @@ test("AC-070 a private application stays out of public advice",async({page})=>{
   await expect(page.locator(".job-result")).toHaveCount(1);
   await expect(page.locator(".job-advice")).toHaveCount(0);
   await button(page,"لوحتي").tap();await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await expect(page.getByRole("dialog").locator(".job-advice")).toContainText("رسالة متابعة");
 });
 

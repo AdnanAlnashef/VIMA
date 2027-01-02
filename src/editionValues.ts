@@ -6,5 +6,6 @@ export function integer(value:string){
 }
 export function editionPercent(entry:Edition,lang:Language){
   const fraction=entry.position/entry.pages;
-  return (entry.position<entry.pages?Math.min(fraction,0.9999):1).toLocaleString(locales[lang],{style:"percent",maximumFractionDigits:2});
+  const percent=entry.position<entry.pages?Math.min(fraction*100,99.99):100;
+  return percent.toLocaleString(locales[lang],{maximumFractionDigits:2})+"%";
 }

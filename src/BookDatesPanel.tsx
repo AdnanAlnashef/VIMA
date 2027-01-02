@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useEffect,useRef,useState} from "react";
 import {approveBookDates,localMinuteOf,OutcomeConflict,type Scheduled} from "./steps";
 import {reconcileExtensions} from "./readingRecovery";
@@ -88,7 +89,7 @@ export function BookDates({step,lang,saved}:Props){
       {done && <p role="status">{t.done}</p>}
       {!draft?<fieldset>
         {plan?.dates.map((date,i)=><div className="approved-date" key={date}><bdi>{label(i)}</bdi> · {dayLabel(date,lang)}</div>)}
-        <label>{t.end}<input type="date" min={step.date} max={step.weekly?.until} value={end} onChange={e=>{setEnd(e.target.value);reset();}}/></label>
+        <label>{t.end}<DateInput aria-label={t.end} type="date" min={step.date} max={step.weekly?.until} value={end} onChange={e=>{setEnd(e.target.value);reset();}}/></label>
         <label>{t.pace}<input inputMode="decimal" value={speed} onChange={e=>{setSpeed(e.target.value);reset();}}/></label>
         <small>{t.optional}</small>
         <button type="button" className="primary" onClick={()=>preview(false)}>{t.suggest}</button>
@@ -99,7 +100,7 @@ export function BookDates({step,lang,saved}:Props){
         {!draft.manual && <small>{lines?.some(l=>l.needed!==undefined)?t.precise:t.equal}</small>}
         {draft.pace && <small>{t.pace} · {num(draft.pace)}</small>}
         {lines?.map((line,i)=><div className="book-deadline" key={i}>
-          <label><bdi>{draft.labels[i]}</bdi><input type="date" min={draft.window.first} max={draft.window.end}
+          <label><bdi>{draft.labels[i]}</bdi><DateInput aria-label={draft.labels[i]} type="date" min={draft.window.first} max={draft.window.end}
             value={draft.dates[i]} onChange={e=>{
               warn(undefined);show({...draft,dates:draft.dates.map((date,j)=>j===i?e.target.value:date)});
             }}/></label>

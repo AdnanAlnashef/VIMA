@@ -14,7 +14,7 @@ test("a visitor can try a step, undo it and leave without adding anything", asyn
   await expect(progress).toHaveAttribute("aria-valuenow", "0");
   await button(page, "أنجزت").tap();
   await expect(progress).toHaveAttribute("aria-valuenow", "10");
-  await expect(demo.getByRole("status")).toContainText("١٠ من ١٢٠ صفحة");
+  await expect(demo.getByRole("status")).toContainText("10 من 120 صفحة");
   await button(page, "تراجع").tap();
   await expect(progress).toHaveAttribute("aria-valuenow", "0");
   await button(page, "أنجزت").tap();
@@ -60,18 +60,18 @@ test("choosing a reading pace explains progress without changing real work or a 
   await time.fill("16:45");
   await openDemo(page);
   const demo = page.getByRole("dialog");
-  const pace = demo.getByRole("radio", { name: "٢٠ صفحة" });
+  const pace = demo.getByRole("radio", { name: "20 صفحة" });
   await pace.check({ timeout: 5000 });
-  await expect(demo).toContainText("٦ جلسات متبقية");
+  await expect(demo).toContainText("6 جلسات متبقية");
   await button(page, "أنجزت").tap();
-  await expect(demo).toContainText("٢٠ من ١٢٠ صفحة");
-  await expect(demo).toContainText("٥ جلسات متبقية");
+  await expect(demo).toContainText("20 من 120 صفحة");
+  await expect(demo).toContainText("5 جلسات متبقية");
   await expect(pace).toBeDisabled();
   await button(page, "تراجع").tap();
   await expect(pace).toBeEnabled();
-  await demo.getByRole("radio", { name: "١٥ صفحة" }).check();
+  await demo.getByRole("radio", { name: "15 صفحة" }).check();
   await button(page, "أنجزت").tap();
-  await expect(demo).toContainText("٧ جلسات متبقية");
+  await expect(demo).toContainText("7 جلسات متبقية");
   await button(page, "إغلاق").tap();
   await expect(goal).toHaveValue("مشروع VIMA");
   await expect(action).toHaveValue("اختبار الخطة");
@@ -90,8 +90,8 @@ test("touch target and live feedback remain clear after completing a sample", as
   await openDemo(page);
   await button(page, "أنجزت").tap();
   const status = page.getByRole("dialog").getByRole("status");
-  await expect(status).toContainText("١٠ من ١٢٠ صفحة");
-  await expect(status).toContainText("١١ جلسة متبقية");
+  await expect(status).toContainText("10 من 120 صفحة");
+  await expect(status).toContainText("11 جلسة متبقية");
   await expect(status.getByRole("progressbar")).toHaveCount(0, { timeout: 500 });
 });
 
@@ -150,9 +150,9 @@ for (const language of ["ar", "en"]) {
         await page.getByRole("radio", {name: ar ? "برقوقي" : "Plum"}).check();
         await button(page, ar ? "حفظ التفضيلات" : "Save preferences").tap();
         await open.tap();
-        await dialog.getByRole("radio", {name: ar ? "٢٠ صفحة" : "20 pages"}).check();
+        await dialog.getByRole("radio", {name: ar ? "20 صفحة" : "20 pages"}).check();
         await button(page, ar ? "أنجزت" : "Done").tap();
-        await expect(dialog.getByRole("status")).toContainText(ar ? "٥ جلسات متبقية" : "5 sessions left");
+        await expect(dialog.getByRole("status")).toContainText(ar ? "5 جلسات متبقية" : "5 sessions left");
         await capture("done");
         await checkAccessibility();
         await page.setViewportSize({width: 320, height: 640});

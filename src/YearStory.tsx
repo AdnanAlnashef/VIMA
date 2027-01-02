@@ -5,7 +5,7 @@ import {readYear} from "./PlanningYear";
 import {localMinuteOf,type Scheduled} from "./steps";
 import {dueSteps,stepKey} from "./weeks";
 import {DreamPhoto} from "./PhotoPicker";
-import {locales,type Language} from "./labels";
+import {numericDate,numericStamp,locales,type Language} from "./labels";
 
 type Props={saved:(s:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
 export function YearStory({saved,rows,now,lang}:Props){
@@ -39,7 +39,7 @@ export function YearStory({saved,rows,now,lang}:Props){
     {open && <dialog ref={dialog} className="private-shelf annual" aria-labelledby="annual-title" onCancel={()=>setOpen(false)}>
       <div className="shelf-bar"><h2 id="annual-title">{title}</h2>
         <button onClick={()=>setOpen(false)}>{ar?"إغلاق":"Close"}</button></div>
-      <bdi>{start} – {end}</bdi>
+      <bdi>{numericDate(start)} – {numericDate(end)}</bdi>
       <button className="privacy-control" aria-pressed={textOnly} onClick={()=>setText(!textOnly)}>
         {ar?"النص فقط":"Text only"} {textOnly?"✓":""}
       </button>
@@ -53,7 +53,7 @@ function Timeline({saved,rows,now,lang,start,end,textOnly}:Props&{start:string;e
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const within=(day:string)=>day>=start && day<=end;
   const inPeriod=(stamp?:string)=>!!stamp && within(localMinuteOf(stamp).slice(0,10));
-  const actual=performed;
+  const actual=(s:Scheduled)=>numericStamp(performed(s));
   const slots=dueSteps(rows,now);
   const due=slots.filter(s=>within(s.date));
   const done=completedIn(rows,{start,end});
@@ -99,7 +99,7 @@ function Timeline({saved,rows,now,lang,start,end,textOnly}:Props&{start:string;e
       <p>{ar?"بحسب الموعد · المنجز من المستحق ":"By schedule · completed / due "}{n(due.filter(s=>s.completedAt).length)} / {n(due.length)}</p>
       <AnnualRates due={due} start={start} end={end} lang={lang}/>
       {due.map(s=><div key={stepKey(s)} className="review-item">
-        <bdi>{s.goal} · {s.action}</bdi> <bdi>{s.date} {s.time}</bdi>
+        <bdi>{s.goal} · {s.action}</bdi> <bdi>{numericDate(s.date)} {s.time}</bdi>
         <div>{s.completedAt?(ar?"نُفّذت ":"Executed ")+actual(s):s.skippedAt?(ar?"لم تُنفّذ":"Missed"):(ar?"غير مؤكدة":"Unconfirmed")}</div>
         <ConfirmSession slot={s} lang={lang} saved={saved}/>
       </div>)}

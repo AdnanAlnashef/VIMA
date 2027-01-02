@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {goalMembers,retireGoal,type Scheduled} from "./steps";
 import {history,stepKey} from "./weeks";
 import {DreamPhoto} from "./PhotoPicker";
-import {locales,type Language} from "./labels";
+import {numericDate,locales,type Language} from "./labels";
 import {Icon} from "./icons";
 
 type Props={rows:Scheduled[];lang:Language;changed:(rows:Scheduled[])=>void};
@@ -76,13 +76,13 @@ function Manager({rows,lang,changed,close}:Props&{close:()=>void}){
         return list.length?<section key={String(archived)}>
           <h3>{archived?(ar?"الأرشيف":"Archive"):(ar?"الأهداف النشطة":"Active goals")}</h3>
           {list.map(s=><button key={s.id} className="private-row" onClick={()=>{select(s);setNotice("");}}>
-            <span><strong dir="auto">{s.goal}</strong><small dir="auto">{s.action} · {s.date}</small></span><Icon name="arrow"/>
+            <span><strong dir="auto">{s.goal}</strong><small dir="auto">{s.action} · {numericDate(s.date)}</small></span><Icon name="arrow"/>
           </button>)}
         </section>:null;
       })}
     </>:<>
       <h3 dir="auto">{selected.goal}</h3>
-      {members.map(s=><div key={s.id}><bdi>{s.action}</bdi> · <bdi>{s.date} {s.time}</bdi></div>)}
+      {members.map(s=><div key={s.id}><bdi>{s.action}</bdi> · <bdi>{numericDate(s.date)} {s.time}</bdi></div>)}
       <p>{ar?"إجمالي السجلات ":"Session records "}{n(records.length)} · {ar?"الذكريات ":"Memories "}{n(memories.length)}</p>
       {mode && <p>{ar?"صور الهدف والذكريات ":"Goal and memory photos "}{n(members.filter(s=>s.photo).length+memories.filter(s=>s.memory?.image).length)}
         {" · "}{ar?"أهداف مساندة ":"Supporting goals "}{n(members.reduce((v,s)=>v+(s.supporting?.length??0),0))}</p>}
@@ -101,7 +101,7 @@ function Manager({rows,lang,changed,close}:Props&{close:()=>void}){
         <button className="privacy-control" data-removing="true" onClick={()=>choose("delete")}>{ar?"حذف نهائي":"Delete permanently"}</button>
         {selected.photo && <DreamPhoto image={selected.photo} lang={lang}/>}
         {records.map(s=><article key={stepKey(s)}>
-          <bdi>{s.date} · {s.action}</bdi>
+          <bdi>{numericDate(s.date)} · {s.action}</bdi>
           <div>{s.completedAt?(ar?"منجزة":"Completed"):s.planned?(ar?"توقف مخطّط":"Planned break"):(ar?"لم تُنفّذ":"Missed")}</div>
           {s.memory?.note && <p dir="auto">{s.memory.note}</p>}
           {s.memory?.image && <DreamPhoto image={s.memory.image} lang={lang}/>}

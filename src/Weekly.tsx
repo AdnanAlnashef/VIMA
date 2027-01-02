@@ -24,7 +24,7 @@ export function WeeklyFields({lang,weekly,time,change,error}:{
   const warning=(key:string)=>error===key && <span id={id+"-error"} role="alert">
     {key==="week-days"?(lang==="ar"?"اختر يومًا واحدًا على الأقل.":"Select at least one day."):
       key.startsWith("week-time")?(lang==="ar"?"حدّد وقت الجلسة.":"Choose a session time."):
-      (lang==="ar"?"أدخل مدة صحيحة من ١ إلى ١٤٤٠ دقيقة.":"Enter 1 to 1440 whole minutes.")}
+      (lang==="ar"?"أدخل مدة صحيحة من 1 إلى 1440 دقيقة.":"Enter 1 to 1440 whole minutes.")}
   </span>;
   const attrs=(name:string)=>({name,"aria-invalid":error===name,"aria-describedby":error===name?id+"-error":undefined});
   const names=Array.from({length:7},(_,i)=>new Date(2023,0,1+i).toLocaleDateString(locales[lang],{weekday:"long"}));

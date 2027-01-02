@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { copy, dayLabel, locales, type Language } from "./labels";
+import { copy, dayLabel, numericDate, locales, type Language } from "./labels";
 import { Icon } from "./icons";
 import { localDay, type Scheduled } from "./steps";
 
@@ -80,9 +80,9 @@ function Impact({ steps, range, before, lang }: {
         const date=performed(s).slice(0,10);
         const label=change(date);
         return label && <div key={stepKey(s)}>{label} · <bdi>{s.action}</bdi> · {s.duration===undefined?
-          (ar?"المدة غير مسجلة":"Duration unknown"):format.format(s.duration)+unit} · <bdi>{date}</bdi></div>;
+          (ar?"المدة غير مسجلة":"Duration unknown"):format.format(s.duration)+unit} · <bdi>{numericDate(date)}</bdi></div>;
       })}
-      {milestones(steps).map(({date,name},i)=>change(date) && <div key={i}>{change(date)} · <bdi>{name}</bdi> · <bdi>{date}</bdi></div>)}
+      {milestones(steps).map(({date,name},i)=>change(date) && <div key={i}>{change(date)} · <bdi>{name}</bdi> · <bdi>{numericDate(date)}</bdi></div>)}
       <strong>{ar?"مجموع الفترتين دون تكرار":"Both periods combined"} · {format.format(union.length)} · {format.format(totals.minutes)}{unit}</strong>
       {!!totals.missing && <div>{ar?"جلسات بلا مدة مسجلة ":"Sessions without duration "}{format.format(totals.missing)}</div>}
       <small>{ar?"يشمل التنفيذ الفعلي للأهداف الظاهرة فقط. لا تُنسخ الجلسات ولا تُحذف.":"Actual completions for public goals only. No sessions are copied or removed."}</small>

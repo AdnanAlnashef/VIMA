@@ -29,7 +29,7 @@ test("done once, defer offline and save only explicitly entered pages",async({pa
   await context.setOffline(true);
   await due(page);
   await expect(sheet(page)).toContainText(title);
-  await expect(sheet(page)).toContainText("٣٠ دقيقة");
+  await expect(sheet(page)).toContainText("30 دقيقة");
   await tap(page,"أنجزت");
   await expect(sheet(page)).toContainText("استكمل الصفحات عندما يناسبك");
   await tap(page,"استكمال الصفحات "+title);
@@ -44,11 +44,11 @@ test("done once, defer offline and save only explicitly entered pages",async({pa
   await tap(page,"تحديث الصفحات "+title);
   await field(page,"آخر صفحة أتممتها").fill("55");
   await tap(page,"حفظ التقدّم");
-  await expect(sheet(page)).toContainText("صفحات جديدة في الفترة · ١٥");
+  await expect(sheet(page)).toContainText("صفحات جديدة في الفترة · 15");
   await tap(page,"إغلاق");
   await expect(bell(page)).toHaveCount(0);
   await page.locator(".entry").first().tap();
-  await expect(page.locator("dialog .book-progress")).toContainText("الجلسات المؤكدة · ١ من ١");
+  await expect(page.locator("dialog .book-progress")).toContainText("الجلسات المؤكدة · 1 من 1");
 });
 
 async function bridge(page:Page){
@@ -72,7 +72,7 @@ async function notify(page:Page,hidden:boolean,book?:string){
 test("Android reading action validates the book, deduplicates delivery and persists pending pages",async({page})=>{
   await bridge(page);
   await setup(page);
-  await expect.poll(()=>item(page)).toMatchObject({body:"كليلة ودمنة · ٣٠ دقيقة",book:title,minutes:30,hidden:false});
+  await expect.poll(()=>item(page)).toMatchObject({body:"كليلة ودمنة · 30 دقيقة",book:title,minutes:30,hidden:false});
   await notify(page,false);
   await expect(page.locator(".finished")).toHaveCount(0);
   await notify(page,false,"Little Women");
@@ -85,7 +85,7 @@ test("Android reading action validates the book, deduplicates delivery and persi
   await expect(sheet(page).getByRole("meter")).toHaveAttribute("aria-valuenow","40");
   await tap(page,"إغلاق");
   await page.locator(".entry").first().tap();
-  await expect(page.locator("dialog .book-progress")).toContainText("الجلسات المؤكدة · ١ من ١");
+  await expect(page.locator("dialog .book-progress")).toContainText("الجلسات المؤكدة · 1 من 1");
 });
 test("private notification cannot confirm or disclose, internal private follow-up stays masked",async({page})=>{
   await bridge(page);
@@ -203,7 +203,7 @@ test("old page draft does not answer a new reminder from another window",async({
   await tap(other,"أنجزت");
   await expect(sheet(other)).toContainText("تم تأكيد الإنجاز");
   await button(page,"حفظ التقدّم").tap();
-  await expect(page.locator(".edition").first()).toContainText("صفحات جديدة في الفترة · ١٥");
+  await expect(page.locator(".edition").first()).toContainText("صفحات جديدة في الفترة · 15");
   await page.reload();
   await expect(bell(page)).toContainText("استكمال الصفحات");
 });
@@ -232,7 +232,7 @@ test("an unanswered placeholder requires explicit selection instead of consuming
   await button(page,"تحديث الصفحات "+title).tap();
   await field(page,"آخر صفحة أتممتها").fill("45");
   await button(page,"حفظ التقدّم").tap();
-  await expect(page.locator(".edition").first()).toContainText("صفحات جديدة في الفترة · ٥");
+  await expect(page.locator(".edition").first()).toContainText("صفحات جديدة في الفترة · 5");
   await button(page,"إغلاق").tap();
   await expect(bell(page)).toContainText("استكمال الصفحات");
   await bell(page).tap();

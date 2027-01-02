@@ -11,15 +11,15 @@ test("a completed baseline of 40 out of 200 counts no new pages and persists off
   await field(page,"آخر صفحة أتممتها").fill("٤٠");
   await button(page,"حفظ البداية").tap();
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","40");
-  await expect(area(page)).toContainText("٢٠٪");
-  await expect(area(page)).toContainText("صفحات جديدة في الفترة · ٠");
+  await expect(area(page)).toContainText("20%");
+  await expect(area(page)).toContainText("صفحات جديدة في الفترة · 0");
   await expect(button(page,"بدء Little Women")).toBeVisible();
   await page.reload();
   await button(page,"لوحتي").tap();
-  await expect(page.locator(".step-card").first()).toContainText("٢٠٪");
+  await expect(page.locator(".step-card").first()).toContainText("20%");
   await page.locator(".entry").first().tap();
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuemax","200");
-  await expect(page.getByRole("dialog")).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(page.getByRole("dialog")).toContainText("كتب منتهية · 0 من 6");
 });
 test("reject overflow and allow correction without resetting other titles",async({page})=>{
   await open(page);
@@ -30,7 +30,7 @@ test("reject overflow and allow correction without resetting other titles",async
   await expect(area(page).getByRole("alert")).toContainText("تتجاوز");
   await field(page,"آخر صفحة أتممتها").fill("45");
   await button(page,"حفظ البداية").tap();
-  await expect(area(page)).toContainText("٢٥٪");
+  await expect(area(page)).toContainText("25%");
   await button(page,"بدء Little Women").tap();
   await field(page,"آخر صفحة أتممتها").fill("0");
   await button(page,"حفظ البداية").tap();
@@ -38,7 +38,7 @@ test("reject overflow and allow correction without resetting other titles",async
   await button(page,"تصحيح بداية كليلة ودمنة").tap();
   await field(page,"عدد صفحات الطبعة").fill("225");
   await button(page,"حفظ البداية").tap();
-  await expect(area(page)).toContainText("٢٠٪");
+  await expect(area(page)).toContainText("20%");
   await expect(area(page).getByRole("meter").last()).toHaveAttribute("aria-valuenow","0");
 });
 test("cancel, reject malformed numbers, and retry a failed write without losing the draft",async({page})=>{
@@ -68,17 +68,17 @@ test("cancel, reject malformed numbers, and retry a failed write without losing 
   });
   await button(page,"حفظ البداية").tap();
   await expect(area(page).getByRole("alert")).toContainText("تعذّر");
-  await expect(field(page,"آخر صفحة أتممتها")).toHaveValue("۲۰۰");
+  await expect(field(page,"آخر صفحة أتممتها")).toHaveValue("200");
   await button(page,"حفظ البداية").tap();
-  await expect(area(page)).toContainText("١٠٠٪");
-  await expect(page.getByRole("dialog")).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(area(page)).toContainText("100%");
+  await expect(page.getByRole("dialog")).toContainText("كتب منتهية · 0 من 6");
 });
 test("editing the goal retains its edition and does not count sessions as pages",async({page})=>{
   await open(page);
   await start(page);
   await field(page,"آخر صفحة أتممتها").fill("55");
   await button(page,"حفظ البداية").tap();
-  await expect(area(page)).toContainText("٢٧٫٥٪");
+  await expect(area(page)).toContainText("27.5%");
   await button(page,"تعديل الخطوة").tap();
   await field(page,"عدد الكتب").fill("8");
   await button(page,"حفظ التعديل").tap();
@@ -86,8 +86,8 @@ test("editing the goal retains its edition and does not count sessions as pages"
   await page.locator(".step-card").first().getByRole("button",{name:"أنجزت",exact:true}).tap();
   await expect(page.locator(".finished").first()).toBeVisible();
   await page.locator(".entry").first().tap();
-  await expect(area(page)).toContainText("صفحات جديدة في الفترة · ٠");
-  await expect(area(page)).toContainText("٢٧٫٥٪");
+  await expect(area(page)).toContainText("صفحات جديدة في الفترة · 0");
+  await expect(area(page)).toContainText("27.5%");
 });
 test("stale correction cannot replace an edition saved in another window",async({page,context})=>{
   await open(page);
@@ -121,11 +121,11 @@ test("private edition stays within the private shelf",async({page})=>{
   await button(page,"تأكيد الإخفاء").tap();
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await start(page);
   await field(page,"آخر صفحة أتممتها").fill("40");
   await button(page,"حفظ البداية").tap();
-  await expect(area(page)).toContainText("٢٠٪");
+  await expect(area(page)).toContainText("20%");
   await button(page,"إغلاق").tap();
   await expect(area(page)).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("كليلة ودمنة");

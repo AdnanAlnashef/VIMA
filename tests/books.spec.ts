@@ -21,20 +21,20 @@ test("two titles out of six remain open after a session and are reusable offline
   await expect(page.locator("#goal")).not.toBeVisible();
   await expect(form(page)).not.toContainText("الدخل");
   await pick(page);
-  await expect(form(page)).toContainText("عناوين مفتوحة · ٤");
+  await expect(form(page)).toContainText("عناوين مفتوحة · 4");
   await button(page,"حفظ هدف القراءة").tap();
   await expect(page.locator(".saved")).toBeVisible();
   const card=page.locator(".step-card").first();
   await expect(card).toContainText("كليلة ودمنة");
   await card.getByRole("button",{name:"أنجزت",exact:true}).tap();
   await expect(card.locator(".finished")).toBeVisible();
-  await expect(card).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(card).toContainText("كتب منتهية · 0 من 6");
   await page.reload();
   await button(page,"إضافة").tap();
   await button(page,"قراءة كتب").tap();
   await button(page,"اختيار العناوين").tap();
   await form(page).getByLabel("رحلة في الفضاء",{exact:true}).check();
-  await expect(form(page)).toContainText("عناوين مفتوحة · ٥");
+  await expect(form(page)).toContainText("عناوين مفتوحة · 5");
 });
 test("custom days end on the selected date and the reading list can be edited",async({page})=>{
   await open(page);
@@ -47,7 +47,7 @@ test("custom days end on the selected date and the reading list can be edited",a
   await button(page,"حفظ هدف القراءة").tap();
   await expect(page.locator(".saved")).toBeVisible();
   await expect(page.locator(".step-card")).toHaveCount(2);
-  await expect(page.locator(".step-card").last()).toContainText("٤٥ دقيقة");
+  await expect(page.locator(".step-card").last()).toContainText("45 دقيقة");
   await button(page,"الأسبوع التالي").tap();
   await expect(page.locator(".step-card")).toHaveCount(0);
   await button(page,"الأسبوع السابق").tap();
@@ -55,7 +55,7 @@ test("custom days end on the selected date and the reading list can be edited",a
   await button(page,"تعديل الخطوة").tap();
   await field(page,"عدد الكتب").fill("٨");
   await button(page,"حفظ التعديل").tap();
-  await expect(page.locator(".step-card").first()).toContainText("كتب منتهية · ٠ من ٨");
+  await expect(page.locator(".step-card").first()).toContainText("كتب منتهية · 0 من 8");
 });
 test("duplicate titles are not counted and the target cannot be smaller than the selection",async({page})=>{
   await open(page);
@@ -175,5 +175,5 @@ test("Android receives the reading title and duration within the chosen period o
   await button(page,"حفظ هدف القراءة").tap();
   await expect(page.locator(".saved")).toBeVisible();
   const projection=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("projection")!).items);
-  await expect.poll(projection).toEqual([expect.objectContaining({key:"1|2031-06-01|18:00",body:"كليلة ودمنة · ٣٠ دقيقة"})]);
+  await expect.poll(projection).toEqual([expect.objectContaining({key:"1|2031-06-01|18:00",body:"كليلة ودمنة · 30 دقيقة"})]);
 });

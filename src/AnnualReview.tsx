@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useState} from "react";
 import {Growth} from "./Growth";
 import {localMinuteOf,reviewStep,type Scheduled} from "./steps";
@@ -12,7 +13,7 @@ export function AnnualRates({due,start,end,lang}:{due:Scheduled[];start:string;e
   const pending=due.filter(unanswered).length;
   function rate(slots:Scheduled[]){
     if(slots.some(unanswered))return ar?"بانتظار التأكيد":"Awaiting confirmation";
-    return n(100*slots.filter(s=>s.completedAt).length/slots.length)+(ar?"٪":"%");
+    return n(100*slots.filter(s=>s.completedAt).length/slots.length)+"%";
   }
   const groups=new Map<string,Scheduled[]>();
   for(const s of due){
@@ -56,7 +57,7 @@ export function ConfirmSession({slot,lang,saved}:{slot:Scheduled;lang:Language;s
   return <fieldset className="annual-confirm" disabled={busy}>
     <legend>{ar?"تأكيد الجلسة":"Confirm session"} · <bdi>{slot.action}</bdi></legend>
     <label>{ar?"وقت التنفيذ الفعلي":"Actual execution time"}
-      <input type="datetime-local" value={stamp} onChange={e=>{setStamp(e.target.value);setError("");}}/>
+      <DateInput aria-label={ar?"وقت التنفيذ الفعلي":"Actual execution time"} type="datetime-local" value={stamp} onChange={e=>{setStamp(e.target.value);setError("");}}/>
     </label>
     {error && <p role="alert">{error}</p>}
     <button className="privacy-control" onClick={()=>mark(true)}>{ar?"تأكيد التنفيذ":"Confirm done"}</button>

@@ -20,7 +20,7 @@ async function setup(p:Page,ar=true,near="2031-10-15",far="2031-11-15",tie=false
     await expect(p.locator(".saved")).toBeVisible();
   }
   await button(p,ar?"ميزانية الشهر":"Monthly budget").tap();
-  await field(p,ar?"يوم القبض ١":"Payday 1").fill("15");
+  await field(p,ar?"يوم القبض 1":"Payday 1").fill("15");
   await field(p,ar?"المصاريف الأساسية":"Essential expenses").fill("400");
   await field(p,ar?"الالتزامات":"Commitments").fill("150");
   await field(p,ar?"الاحتياطي المحمي":"Protected reserve").fill("50");
@@ -33,16 +33,16 @@ test("AC-062 both timelines, independent deadline deficits and conserved totals"
   await setup(page);await show(page);
   const first=area(page).locator(".sequential");
   const second=area(page).locator(".parallel");
-  await expect(second).toContainText(["٣٠ SYP","١٧٠ SYP"]);
+  await expect(second).toContainText(["30 SYP","170 SYP"]);
   for(let i=0;i<4;i++)await button(page,"الدفعة التالية").tap();
-  await expect(first.last()).toContainText("المتبقي · ٣٥٠ SYP");
+  await expect(first.last()).toContainText("المتبقي · 350 SYP");
   await expect(second.last()).toContainText("اكتمل المبلغ");
   await button(page,"الدفعة التالية").tap();
-  await expect(first.last()).toContainText("عند الأجل · ٣٥٠ SYP");
-  await expect(first.last()).toContainText("المتبقي · ١٥٠ SYP");
-  await expect(second.first()).toContainText("عند الأجل · ١٥٠ SYP");
-  await expect(second.last()).toContainText("الرصيد · ٨٥٠ SYP");
-  await expect(area(page).locator(".allocated")).toContainText(["١٬٢٠٠ SYP","١٬٢٠٠ SYP"]);
+  await expect(first.last()).toContainText("عند الأجل · 350 SYP");
+  await expect(first.last()).toContainText("المتبقي · 150 SYP");
+  await expect(second.first()).toContainText("عند الأجل · 150 SYP");
+  await expect(second.last()).toContainText("الرصيد · 850 SYP");
+  await expect(area(page).locator(".allocated")).toContainText(["1,200 SYP","1,200 SYP"]);
 });
 
 const limit=(p:Page)=>field(p,"حصة الهدف الأقرب من كل دفعة");
@@ -51,10 +51,10 @@ test("AC-063 change preview, commit only on explicit choice, restore and undo of
   await setup(page);await show(page);
   await context.setOffline(true);
   await expect(area(page)).toContainText("الموعد الأقرب",{timeout:1800});
-  await expect(area(page)).toContainText("الدفعة ٣");
+  await expect(area(page)).toContainText("الدفعة 3");
   await expect(approved(page)).toHaveCount(0);
   await limit(page).fill("150");
-  await expect(area(page).locator(".parallel").last()).toContainText("عند الأجل · ١٠٠ SYP");
+  await expect(area(page).locator(".parallel").last()).toContainText("عند الأجل · 100 SYP");
   await show(page);await show(page);
   await expect(approved(page)).toHaveCount(0);
   await expect(limit(page)).toHaveValue("");
@@ -115,7 +115,7 @@ test("equal priorities and different deadlines never trigger a recommendation",a
 test("deadline just before payday and changed inputs require review",async({page})=>{
   await setup(page,true,"2031-10-14");
   await show(page);
-  await expect(area(page).locator(".parallel").last()).toContainText("عند الأجل · ٥٠ SYP");
+  await expect(area(page).locator(".parallel").last()).toContainText("عند الأجل · 50 SYP");
   await button(page,"اعتماد خطة المواعيد").tap();
   await expect(approved(page)).toHaveCount(1);
   await button(page,"تعديل الميزانية").tap();

@@ -54,7 +54,7 @@ test("a private dream disappears with all its goals, photos and announcements of
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
   await redacted(page);
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   const dialog=page.getByRole("dialog");
   await expect(dialog).toContainText("ORCHID");
   await expect(dialog).toContainText("CEDAR");
@@ -108,7 +108,7 @@ test("matching dream inherits privacy and opening one never opens another",async
   await button(page,"لوحتي").tap();
   await redacted(page);
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await expect(page.getByText("TULIP",{exact:true})).toBeVisible();
   await expect(page.getByText("PINE")).toHaveCount(0);
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
@@ -139,7 +139,7 @@ for(const lang of ["ar","en"]) for(const colorScheme of ["light","dark"] as cons
       await redacted(page);
       await shot("public");
       const shelf=button(page,ar?"الأحلام الخاصة":"Private dreams");
-      const reveal=button(page,ar?"فتح الحلم الخاص ١":"Open private dream 1");
+      const reveal=button(page,ar?"فتح الحلم الخاص 1":"Open private dream 1");
       await shelf.tap();
       await redacted(page);
       await shot("shelf");
@@ -198,7 +198,7 @@ test("privacy refresh preserves unrelated work and allows editing in private",as
   await other.close();
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await button(page,"تعديل الخطوة").tap({timeout:3000});
   await page.getByLabel("تقدّم الهدف",{exact:true}).fill("75");
   await button(page,"حفظ التعديل").tap();

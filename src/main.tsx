@@ -21,6 +21,7 @@ import {Supporting,LinkedGoals} from "./Supporting";
 import {ActivityBreak} from "./ActivityBreak";
 import {TemporaryPlan} from "./TemporaryPlan";
 import {Clashes} from "./ClashPanel";
+import {normalizeInput} from "./digits";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { useState, useRef, useEffect, useMemo } from "react";
@@ -416,4 +417,7 @@ function App() {
   </>;
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const root=document.getElementById("root")!;
+root.addEventListener("input",normalizeInput,true);
+root.addEventListener("compositionend",normalizeInput,true);
+createRoot(root).render(<App />);

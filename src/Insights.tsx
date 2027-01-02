@@ -6,7 +6,7 @@ import {NextDecision} from "./NextDecision";
 import {useState} from "react";
 import {reviewStep,type Decision,localMinuteOf,onTime,type Scheduled} from "./steps";
 import {datesFrom,dueSteps,weekOf,stepKey} from "./weeks";
-import {locales,type Language} from "./labels";
+import {numericDate,numericStamp,locales,type Language} from "./labels";
 
 type Props={tone:string;all:Scheduled[];update:(rows:Scheduled[])=>void;saved:(row:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
 function Audit({rows,lang,saved,start,end}:Omit<Props,"tone"|"now"|"all"|"update">&{start:string;end:string}){
@@ -25,13 +25,13 @@ function Audit({rows,lang,saved,start,end}:Omit<Props,"tone"|"now"|"all"|"update
   }
   return <details>
     <summary>{ar?"كيف حُسبت؟":"How was this calculated?"}</summary>
-    <bdi>{start} – {end}</bdi>
+    <bdi>{numericDate(start)} – {numericDate(end)}</bdi>
     <small>{ar?"نقسم المنجز على المستحق ونستبعد التوقف المخطط. ننتظر كل الردود. لا يغيّر التصحيح الكتب المنتهية.":"Completed divided by due, excluding planned breaks. All replies are needed. Corrections leave finished books unchanged."}</small>
     <strong aria-live="polite">{ar?"تم ":"Done "}{n(done)} · {ar?"لم يتم ":"Missed "}{n(missed)} · {ar?"معلّق ":"Pending "}{n(pending)}
-      {!!rows.length && !pending && " · "+n(Math.round(done*100/rows.length))+(ar?"٪":"%")}</strong>
+      {!!rows.length && !pending && " · "+n(Math.round(done*100/rows.length))+"%"}</strong>
     {failed && <p role="alert">{ar?"تعذّر التصحيح. أعد فتح السجل.":"Correction failed. Reopen the log."}</p>}
-    {rows.map(s=><div role="group" key={stepKey(s)} aria-label={s.action+" "+s.date+" "+s.time}>
-      <bdi>{s.goal} · {s.action}</bdi> <bdi>{s.date} {s.time}</bdi>
+    {rows.map(s=><div role="group" key={stepKey(s)} aria-label={s.action+" "+numericDate(s.date)+" "+s.time}>
+      <bdi>{s.goal} · {s.action}</bdi> <bdi>{numericDate(s.date)} {s.time}</bdi>
       <div className="review-options">{(["done","skipped","pending"] as const).map((value,i)=>
         <button key={value} disabled={busy} aria-pressed={value===(s.completedAt?"done":s.skippedAt?"skipped":"pending")}
           onClick={()=>correct(s,value)}>{(ar?["تم","لم يتم","غير مؤكد"]:["Done","Missed","Pending"])[i]}</button>)}</div>
@@ -86,7 +86,7 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
     <button aria-pressed={monthly} onClick={()=>{setMonthly(!monthly);setOffset(0);}}>
       {monthly?(ar?"العودة للأسبوع":"Back to week"):(ar?"مراجعة الشهر":"Monthly review")}
     </button>
-    <strong dir="ltr">{start} – {end}</strong>
+    <strong dir="ltr">{numericDate(start)} – {numericDate(end)}</strong>
     <div className="review-options">
       <button onClick={()=>setOffset(offset-1)}>{monthly?(ar?"شهر أسبق":"Earlier month"):(ar?"أسبوع أسبق":"Earlier week")}</button>
       <button disabled={!offset} onClick={()=>setOffset(offset+1)}>{monthly?(ar?"شهر أحدث":"Later month"):(ar?"أسبوع أحدث":"Later week")}</button>
@@ -106,7 +106,7 @@ function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
         <strong dir="auto">{goals[0].goal}</strong>
         <div>{ar?"الجلسات المنجزة ":"Completed sessions "}{n(done.length)} · {ar?"متأخرة ":"Late "}{n(late)}</div>
         {!!missed && <small>{ar?"جلسات لم تُنفّذ ":"Missed sessions "}{n(missed)}</small>}
-        {done.map(s=><small key={stepKey(s)}><bdi>{s.action}</bdi> · <bdi>{actual(s)}</bdi> {!onTime(s) && (ar?"بعد الموعد":"After schedule")}</small>)}
+        {done.map(s=><small key={stepKey(s)}><bdi>{s.action}</bdi> · <bdi>{numericStamp(actual(s))}</bdi> {!onTime(s) && (ar?"بعد الموعد":"After schedule")}</small>)}
         <strong>{ar?"النتيجة الحالية":"Current outcome"}</strong>
         {goals.map(g=><div key={g.id}>
           {g.reading && <div>{ar?"الكتب المنتهية ":"Books finished "}{n(g.reading.editions?.filter(e=>e.finishedAt).length??0)} / {n(g.reading.target)}</div>}

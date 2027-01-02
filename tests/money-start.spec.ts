@@ -202,7 +202,7 @@ test("editing updates defaults only after saving; a private goal retains its uni
   await button(page,"لوحتي").tap();
   await expect(page.locator("body")).not.toContainText("السفر");
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await expect(page.locator(".private-shelf .step-card")).toContainText("SYP");
 });
 

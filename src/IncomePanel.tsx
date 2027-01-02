@@ -1,5 +1,6 @@
+import {DateInput} from "./DateInput";
 import {useId,useLayoutEffect,useRef,useState,type FormEvent} from "react";
-import {dayLabel,locales,type Language} from "./labels";
+import {dayLabel,monthLabel,type Language} from "./labels";
 import {moneyText,type BudgetPlan} from "./budget";
 import {amount,scaled,FinanceConflict,type Finance} from "./money";
 import {saveBudget,type Scheduled} from "./steps";
@@ -84,7 +85,7 @@ export function IncomePanel({plan,finance,today,lang,saved,editBudget}:Props){
           value={draft.change.value} onChange={e=>patch({value:e.target.value})}/>
         {error==="value" && <p id={id+"error"} role="alert">{extra?(ar?"أدخل مبلغًا أكبر من صفر.":"Enter a positive amount."):ar?"أدخل مبلغًا غير سالب.":"Enter a non-negative amount."}</p>}
         <label htmlFor={id+"date"}>{extra?(ar?"أول دفعة متوقعة":"First expected payment"):ar?"تاريخ السريان":"Effective date"}</label>
-        <input id={id+"date"} type="date" min={today} max="9999-12-31" required
+        <DateInput id={id+"date"} type="date" min={today} max="9999-12-31" required
           aria-invalid={error==="date"} aria-describedby={error==="date"?id+"error":undefined}
           value={draft.change.date} onChange={e=>patch({date:e.target.value})}/>
         {error==="date" && <p id={id+"error"} role="alert">{ar?"اختر اليوم أو تاريخًا مقبلًا دون تكرار.":"Choose today or a future date without duplicates."}</p>}
@@ -111,7 +112,7 @@ export function IncomePanel({plan,finance,today,lang,saved,editBudget}:Props){
       <strong>{ar?"المتاح المتوقع لستة أشهر":"Expected availability over six months"}</strong>
       <small>{ar?"يشمل الشهر الحالي والخمسة التالية. نكرر المصاريف والالتزامات والاحتياطي كل شهر دون تسجيل قبض فعلي.":"This month and the next five. Expenses, commitments and reserve repeat monthly. No receipt is recorded."}</small>
       <ol>{periods.map(p=><li key={p.month}>
-        <span>{new Date(p.month+"-01T12:00").toLocaleDateString(locales[lang],{month:"long",year:"numeric"})}</span>
+        <span>{monthLabel(p.month)}</span>
         <strong>{format(p.available)}</strong>
       </li>)}</ol>
       <strong>{ar?"إجمالي المتاح المتوقع":"Total expected availability"} · {format(periods.reduce((sum,p)=>sum+p.available,0n))}</strong>

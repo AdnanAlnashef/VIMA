@@ -43,7 +43,7 @@ export function ReceiptPanel({plan,finance,today,lang,saved}:Props){
     const {entry,initial,plan}=draft;
     const value=amount(entry.value);
     if(!value || !scaled(value)){
-      warn(ar?"أدخل مبلغًا أكبر من صفر بحد أقصى ١٥ رقمًا صحيحًا و٤ منازل عشرية.":"Enter a positive amount with up to 15 whole digits and 4 decimal places.");
+      warn(ar?"أدخل مبلغًا أكبر من صفر بحد أقصى 15 رقمًا صحيحًا و4 منازل عشرية.":"Enter a positive amount with up to 15 whole digits and 4 decimal places.");
       document.getElementById(id+"sum")?.focus();return;
     }
     const prior=plan.receipts??[];

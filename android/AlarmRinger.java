@@ -24,7 +24,8 @@ public final class AlarmRinger extends Service {
         return AlarmOccurrence.label(item.optBoolean("hidden"),item.optString("title"),item.optBoolean("ar"));
     }
     static String time(Context c,JSONObject item){
-        return android.text.format.DateFormat.getTimeFormat(c).format(new java.util.Date(item.optLong("at")));
+        String formatted=android.text.format.DateFormat.getTimeFormat(c).format(new java.util.Date(item.optLong("at")));
+        return AlarmOccurrence.latinDigits(formatted);
     }
     static Intent control(Context c,String token,boolean snooze){
         return new Intent(c,PlanAlerts.class).setAction(snooze?"later":"dismiss")
@@ -46,7 +47,7 @@ public final class AlarmRinger extends Service {
             .setContentTitle(label(item)).setContentText(time(c,item)).setContentIntent(open)
             .setOngoing(true).setDeleteIntent(stop)
             .addAction(new Notification.Action.Builder(null,ar?"إيقاف":"Stop",stop).build())
-            .addAction(new Notification.Action.Builder(null,ar?"غفوة ١٥ دقيقة":"Snooze 15 min",button(c,token,true)).build());
+            .addAction(new Notification.Action.Builder(null,ar?"غفوة 15 دقيقة":"Snooze 15 min",button(c,token,true)).build());
         if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         if(fullScreen(c))b.setFullScreenIntent(open,true);
         Notification n=b.build();

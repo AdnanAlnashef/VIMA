@@ -1,3 +1,4 @@
+import {latinDigits} from "./digits";
 import type {cvContent} from "./CVContent";
 import type {Language} from "./labels";
 
@@ -62,7 +63,7 @@ export function sheets(content:ReturnType<typeof cvContent>,language:Language,st
       y+=step;
     }
     const fits=(s:string)=>ctx.measureText(s).width<=max;
-    for(const paragraph of value.split(/\r?\n/)){
+    for(const paragraph of latinDigits(value).split(/\r?\n/)){
       let pending="";
       for(const word of paragraph.trim().split(/\s+/)){
         const next=pending?pending+" "+word:word;

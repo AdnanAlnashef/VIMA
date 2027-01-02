@@ -42,7 +42,7 @@ export function MoneyFields({lang,value,change,error}:{lang:Language;value:Finan
     {prior && prior.currency!==value.currency && value.currency && <small>{ar?"اكتب دخلك بالعملة الجديدة. لا تحويل تلقائيًا.":"Enter your income in the new currency. No automatic conversion."}</small>}
     {value.variable && <small>{ar?"اكتب تقديرك لهذا الشهر، ويمكن تعديله لاحقًا.":"Estimate this month’s income. You can revise it later."}</small>}
     <small id={id+"-hint"}>{ar?"أدخل صفرًا إذا لم يكن لديك دخل.":"Enter zero if you have no income."}</small>
-    {invalid && <p id={id+"-error"} role="alert">{ar?"أدخل من خانة إلى ١٥ خانة و٤ منازل عشرية كحد أقصى، دون إشارة أو فواصل آلاف.":"Enter 1–15 digits and up to 4 decimals, without a sign or thousands separators."}</p>}
+    {invalid && <p id={id+"-error"} role="alert">{ar?"أدخل من خانة إلى 15 خانة و4 منازل عشرية كحد أقصى، دون إشارة أو فواصل آلاف.":"Enter 1–15 digits and up to 4 decimals, without a sign or thousands separators."}</p>}
     <small>{ar?"عند الحفظ تُستخدم هذه الإعدادات للأهداف المالية التالية.":"Saving applies these settings to future financial goals."}</small>
   </section>;
 }

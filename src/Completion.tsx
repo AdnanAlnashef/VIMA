@@ -1,7 +1,7 @@
 import {CareerOffer} from './CareerOffer';
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { MemoryEntry } from "./Memory";
-import { skipText } from "./labels";
+import { skipText, locales } from "./labels";
 import { Icon } from "./icons";
 import type { Language } from "./labels";
 import { stepActionId,stepKey,history } from "./weeks";
@@ -18,7 +18,7 @@ const messages = {
 
 export function Tally({steps, lang}: {steps:Scheduled[]; lang:Language}) {
   const count = steps.filter(s => s.completedAt).length;
-  const number = new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en");
+  const number = new Intl.NumberFormat(locales[lang]);
   const t = messages[lang];
   return <div className="tally"><span>{t.tally}</span>
     <strong>{number.format(count)} {t.of} {number.format(steps.filter(s=>!s.planned || !s.skippedAt).length)}</strong>

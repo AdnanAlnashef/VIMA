@@ -16,16 +16,16 @@ for(const delta of [false,true])test("40 to 55 offline via "+(delta?"delta":"pos
   await context.setOffline(true);
   if(delta)await button(page,"صفحات جديدة").tap();
   await field(page,delta?"عدد الصفحات الجديدة":"آخر صفحة أتممتها").fill(delta?"١٥":"55");
-  for(const part of ["٥٥ من ٢٠٠","٢٧٫٥٪","صفحات جديدة · ١٥","المتبقي · ١٤٥"])
+  for(const part of ["55 من 200","27.5%","صفحات جديدة · 15","المتبقي · 145"])
     await expect(panel(page)).toContainText(part);
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","40");
   await button(page,"حفظ التقدّم").tap();
-  await expect(area(page)).toContainText("صفحات جديدة في الفترة · ١٥");
+  await expect(area(page)).toContainText("صفحات جديدة في الفترة · 15");
   await page.reload();
   await button(page,"لوحتي").tap();
   await page.locator(".entry").first().tap();
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","55");
-  await expect(area(page)).toContainText("المتبقي · ١٤٥");
+  await expect(area(page)).toContainText("المتبقي · 145");
 });
 
 test("review and undo preserve the previous reading",async({page})=>{
@@ -35,16 +35,16 @@ test("review and undo preserve the previous reading",async({page})=>{
   await button(page,"تحديث الصفحات كليلة ودمنة").tap();
   await button(page,"إعادة قراءة").tap({timeout:3000});
   await button(page,"حفظ المراجعة").tap();
-  await expect(area(page)).toContainText("المراجعات · ١");
+  await expect(area(page)).toContainText("المراجعات · 1");
   await page.reload();
   await button(page,"لوحتي").tap();
   await page.locator(".entry").first().tap();
-  await expect(area(page)).toContainText("المراجعات · ١");
-  await expect(area(page)).toContainText("صفحات جديدة في الفترة · ١٥");
+  await expect(area(page)).toContainText("المراجعات · 1");
+  await expect(area(page)).toContainText("صفحات جديدة في الفترة · 15");
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","55");
   const undo=button(page,"تراجع عن آخر تسجيل كليلة ودمنة");
   await undo.tap();
-  await expect(area(page)).not.toContainText("المراجعات · ١");
+  await expect(area(page)).not.toContainText("المراجعات · 1");
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","55");
   await undo.tap();
   await expect(area(page).getByRole("meter")).toHaveAttribute("aria-valuenow","40");
@@ -88,13 +88,13 @@ test("retry after an aborted write and review at the final page",async({page})=>
   });
   await button(page,"حفظ التقدّم").tap();
   await expect(panel(page).getByRole("alert")).toContainText("تعذّر");
-  await expect(last).toHaveValue("۲۰۰");
+  await expect(last).toHaveValue("200");
   await button(page,"حفظ التقدّم").tap();
   await button(page,"إعادة قراءة كليلة ودمنة").tap();
   await button(page,"حفظ المراجعة").tap();
-  await expect(area(page)).toContainText("المراجعات · ١");
-  await expect(area(page)).toContainText("صفحات جديدة في الفترة · ١٦٠");
-  await expect(page.getByRole("dialog")).toContainText("كتب منتهية · ٠ من ٦");
+  await expect(area(page)).toContainText("المراجعات · 1");
+  await expect(area(page)).toContainText("صفحات جديدة في الفترة · 160");
+  await expect(page.getByRole("dialog")).toContainText("كتب منتهية · 0 من 6");
 });
 test("another tab cannot silently rebase a draft",async({page,context})=>{
   await ready(page);
@@ -107,7 +107,7 @@ test("another tab cannot silently rebase a draft",async({page,context})=>{
   await button(other,"تحديث الصفحات كليلة ودمنة").tap();
   await field(other,"آخر صفحة أتممتها").fill("60");
   await button(other,"حفظ التقدّم").tap();
-  await expect(area(other)).toContainText("صفحات جديدة في الفترة · ٢٠");
+  await expect(area(other)).toContainText("صفحات جديدة في الفترة · 20");
   await button(page,"حفظ التقدّم").tap();
   await expect(panel(page).getByRole("alert")).toContainText("تغيّرت");
 });

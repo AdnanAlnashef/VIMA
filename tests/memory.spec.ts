@@ -81,7 +81,7 @@ test("private draft stays masked after visiting the camera",async({page})=>{
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await button(page,"إضافة ذكرى").tap();
   await page.getByRole("textbox").fill("SECRET");
   const chooser=page.waitForEvent("filechooser");
@@ -178,7 +178,7 @@ test("photo alone uses the completion date and cancelling edits keeps it",async(
   await button(page,"حفظ الخطوة").tap();
   await button(page,"أنجزت").tap();
   await button(page,"إضافة ذكرى").tap();
-  await expect(page.locator(".memory-date")).toContainText("يونيو");
+  await expect(page.locator(".memory-date")).toContainText("/06/2031");
   await photo(page);
   await button(page,"حفظ الذكرى").tap();
   await button(page,"عرض الذكرى").tap();

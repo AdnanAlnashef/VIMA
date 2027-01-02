@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
+    "jsxImportSource": "#vima",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

@@ -303,7 +303,7 @@ public final class PlanAlerts extends BroadcastReceiver {
         String token=item.getString("token");
         boolean morning=item.has("summary");
         java.text.NumberFormat numbers=java.text.NumberFormat.getIntegerInstance(
-                java.util.Locale.forLanguageTag(ar?"ar":"en"));
+                java.util.Locale.forLanguageTag(ar?"ar-u-nu-latn":"en"));
         String title=morning?(ar?"ملخص الصباح":"Morning summary"):(ar?"تذكيرات الآن":"Reminders now");
         String body=morning?(ar?"مواعيد اليوم المتبقية: ":"Pending today: ")+numbers.format(item.getInt("summary")):"";
         if(count>0)body+=(morning?" · ":"")+(ar?"تذكيرات الآن: ":"Due reminders: ")+numbers.format(count);
@@ -311,7 +311,7 @@ public final class PlanAlerts extends BroadcastReceiver {
                 .setSmallIcon(c.getResources().getIdentifier("alert","drawable",c.getPackageName()))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setContentTitle(title).setContentText(body)
+                .setContentTitle(title).setContentText(AlarmOccurrence.latinDigits(body))
                 .setAutoCancel(true).setOnlyAlertOnce(true)
                 .setContentIntent(action(c,token,"open")).build();
         c.getSystemService(NotificationManager.class).notify(item.getString("batch"),1,notification);
@@ -341,11 +341,11 @@ public final class PlanAlerts extends BroadcastReceiver {
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOnlyAlertOnce(true).setAutoCancel(true)
                 .setContentIntent(open).setDeleteIntent(action(c,token,"dismiss"))
-                .setContentTitle(hidden?(ar?"تذكير خاص":"Private reminder"):item.getString("title"))
-                .setContentText(hidden?(ar?"افتح VIMA لمراجعة الخطوة":"Open VIMA to review the step"):item.getString("body"));
+                .setContentTitle(hidden?(ar?"تذكير خاص":"Private reminder"):AlarmOccurrence.latinDigits(item.getString("title")))
+                .setContentText(hidden?(ar?"افتح VIMA لمراجعة الخطوة":"Open VIMA to review the step"):AlarmOccurrence.latinDigits(item.getString("body")));
         if(item.optBoolean("advance")){
             b.setDeleteIntent(null).setTimeoutAfter(Math.max(1,item.optLong("expires")-System.currentTimeMillis()));
-            if(!hidden)b.setStyle(new Notification.BigTextStyle().bigText(item.getString("body")));
+            if(!hidden)b.setStyle(new Notification.BigTextStyle().bigText(AlarmOccurrence.latinDigits(item.getString("body"))));
             c.getSystemService(NotificationManager.class).notify(token,1,b.build());
             return;
         }
@@ -388,7 +388,7 @@ public final class PlanAlerts extends BroadcastReceiver {
                     events.put(event);
                     consumed=item.optString("batch",token);
                     boolean ar=plan.getBoolean("ar");
-                    if("later".equals(name)) feedback=ar?"سنذكّرك بعد ١٥ دقيقة":"Snoozed for 15 minutes";
+                    if("later".equals(name)) feedback=ar?"سنذكّرك بعد 15 دقيقة":"Snoozed for 15 minutes";
                     if("done".equals(name)){
                         feedback=item.has("book")?
                             (ar?"تأكّدت الجلسة. استكمل الصفحات لاحقًا":"Session confirmed. Update pages later"):

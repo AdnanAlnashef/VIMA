@@ -52,7 +52,7 @@ export function Review({all,rows,now,lang,saved}:Props){
         <small>{t.due} · {num(due.length)}</small>
         <div className="review-counts">{decisions.map(key=>
           <span key={key}><Icon name={icons[key]}/>{t[key]} <b>{num(counts[key])}</b></span>)}</div>
-        <strong>{counts.pending?t.waiting:t.rate+" · "+num(Math.round(100*counts.done/due.length))+(lang==="ar"?"٪":"%")}</strong>
+        <strong>{counts.pending?t.waiting:t.rate+" · "+num(Math.round(100*counts.done/due.length))+"%"}</strong>
         {counts.done>0 && <small className="punctuality"><Icon name="punctual"/>{lang==="ar"?
           "الالتزام بالمواعيد · "+num(due.filter(onTime).length)+" من "+num(counts.done):
           "On time · "+num(due.filter(onTime).length)+" of "+num(counts.done)}</small>}

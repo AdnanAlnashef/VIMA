@@ -12,7 +12,7 @@ export function When({ step, lang }: { step: Scheduled; lang: Language }) {
 
 const words = {
   ar: { link:"ربط بحلم", unlink:"فصل عن الحلم", name:"اسم الحلم", prompt:"اختر حلمًا أو اكتب اسمًا جديدًا",
-    progress:"تقدّم الهدف", estimate:"تقديرك للنتيجة، اختياري ومستقل عن إنجاز الخطوة.", invalid:"أدخل عددًا صحيحًا من ٠ إلى ١٠٠ أو اتركه فارغًا.",
+    progress:"تقدّم الهدف", estimate:"تقديرك للنتيجة، اختياري ومستقل عن إنجاز الخطوة.", invalid:"أدخل عددًا صحيحًا من 0 إلى 100 أو اتركه فارغًا.",
     missing:"أدخل اسم الحلم أو افصل الهدف عنه.", next:"الخطوة التالية", overdue:"موعد سابق بانتظار التأكيد", empty:"لا توجد خطوة مجدولة أخرى", unknown:"لم يُحدّد بعد" },
   en: { link:"Link to a dream", unlink:"Unlink dream", name:"Dream name", prompt:"Choose a dream or enter a new name",
     progress:"Goal progress", estimate:"Your optional estimate of the outcome, separate from the step.", invalid:"Use a whole number from 0 to 100 or leave it blank.",
@@ -66,7 +66,7 @@ export function GoalProgress({step,lang}:{step:Scheduled;lang:Language}) {
   return <div className="goal-progress">
     <span>{words[lang].progress}</span>
     <strong>{amount === undefined ? words[lang].unknown :
-      new Intl.NumberFormat(locales[lang],{style:"percent"}).format(amount/100)}</strong>
+      amount.toLocaleString(locales[lang])+"%"}</strong>
     {amount !== undefined && <div role="meter" aria-label={step.goal} aria-valuenow={amount}
       aria-valuemin={0} aria-valuemax={100}><div style={{width:amount+"%"}}/></div>}
   </div>;

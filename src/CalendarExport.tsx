@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useEffect,useRef,useState} from "react";
 import {appointments,calendarEvent,calendarFile,type CalendarEvent} from "./ical";
 import {occurrence,sameReminder} from "./reminderTimes";
@@ -161,7 +162,7 @@ function Picker({rows,today,lang,refresh}:Props){
     {!preview?<>
       <p>{t.limits}</p>
       <small>{t.choose}</small>
-      <label>{t.from}<input type="date" min="0001-01-01" max="9999-12-25" value={first}
+      <label>{t.from}<DateInput aria-label={t.from} type="date" min="0001-01-01" max="9999-12-25" value={first}
         onChange={e=>{setFirst(e.target.value);warn(undefined);}}/></label>
       {!valid?<p role="alert">{t.invalid}</p>:!slots.length && <p>{t.empty}</p>}
       {slots.map(slot=>{

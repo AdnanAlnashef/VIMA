@@ -71,9 +71,9 @@ function Choice({pair,periods,rows,now,lang,saved,notify}:Props & {
     </div>:<>
       <small>{pinned && !pair.every(s=>s.pinned)?(ar?"الأولوية للمثبّت · ":"Pinned first · ")+label(pinned):
         (ar?"اختر ما يناسب أولوياتك ومواعيد التسليم.":"Choose based on your priorities and deadlines.")}</small>
-      <p>{offer?(ar?"أوقات شاغرة خلال ٧ أيام":"Open times within 7 days"):
+      <p>{offer?(ar?"أوقات شاغرة خلال 7 أيام":"Open times within 7 days"):
         declined?(ar?"اختر جلسة لتخطّيها.":"Choose a session to skip."):
-        (ar?"لا وقت شاغر يكفي خلال ٧ أيام.":"No suitable opening within 7 days.")}</p>
+        (ar?"لا وقت شاغر يكفي خلال 7 أيام.":"No suitable opening within 7 days.")}</p>
       {pair.map((s,i)=>s.university || (offer && !targets[i])?null:
         <button key={signature(s)} className="period-add" onClick={()=>select({step:s,target:offer?targets[i]:undefined})}>
           {action(s,offer?targets[i]:undefined)}

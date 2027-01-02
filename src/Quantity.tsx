@@ -8,9 +8,9 @@ import "./quantity.css";
 const words={
   ar:{interval:"بين قيمتين",upper:"الحد الأقصى",low:"الحد الأدنى",order:"لا يمكن أن يكون الحد الأقصى أصغر من الحد الأدنى.",minimum:"على الأقل",maximum:"على الأكثر",choose:"كيف تُقاس الغاية؟",update:"تحديث الكمية",save:"حفظ الكمية",newTotal:"المجموع الجديد",saved:"حُفظت الكمية",replace:"يحلّ هذا الرقم محلّ المجموع السابق.",
     conflict:"تغيّر الهدف في نافذة أخرى. انسخ الرقم وأعد فتح التطبيق قبل التحديث.",name:"اسم القياس",unit:"الوحدة",amount:"الكمية المنجزة",required:"اكتب اسمًا لهذا الحقل.",
-    invalid:"أدخل صفرًا أو عددًا موجبًا، مثل ٢٫٥.",target:"الكمية المستهدفة",targetName:"اسم المستهدف",
-    positive:"أدخل عددًا أكبر من صفر، مثل ١٠.",add:"إضافة مستهدف",remove:"إزالة المستهدف",goal:"المستهدف",
-    hint:"اتركها فارغة إن لم تسجّل بعد، أو اكتب ٠ لتأكيد الصفر. تبقى الخطوة مستقلة عن الكمية.",example:"مثل الأكواب",units:["قطعة","صفحة","ساعة"]},
+    invalid:"أدخل صفرًا أو عددًا موجبًا، مثل 2.5.",target:"الكمية المستهدفة",targetName:"اسم المستهدف",
+    positive:"أدخل عددًا أكبر من صفر، مثل 10.",add:"إضافة مستهدف",remove:"إزالة المستهدف",goal:"المستهدف",
+    hint:"اتركها فارغة إن لم تسجّل بعد، أو اكتب 0 لتأكيد الصفر. تبقى الخطوة مستقلة عن الكمية.",example:"مثل الأكواب",units:["قطعة","صفحة","ساعة"]},
   en:{interval:"Between",upper:"Maximum",low:"Minimum",order:"Maximum cannot be less than minimum.",minimum:"At least",maximum:"At most",choose:"Target rule",update:"Update quantity",save:"Save quantity",newTotal:"New total",saved:"Quantity saved",replace:"This replaces the previous total.",
     conflict:"This goal changed elsewhere. Copy the number and reopen the app before updating.",name:"Measure name",unit:"Unit",amount:"Completed quantity",required:"Enter a name for this field.",
     invalid:"Enter zero or a positive number, such as 2.5.",target:"Target quantity",targetName:"Target name",
@@ -41,9 +41,8 @@ export function measureError(value?:Measure):MeasureError|undefined{
   }
 }
 
-function display(input:string,lang:Language){
-  const digits=decimal(input).replace(/^0+(?=\d)/,"");
-  return lang==="ar"?digits.replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]).replace(".","٫"):digits;
+function display(input:string){
+  return decimal(input).replace(/^0+(?=\d)/,"");
 }
 
 // Compare at the entered decimal precision so 0.3 − 0.1 reads as 0.2.
@@ -60,11 +59,11 @@ function difference(a:string,b:string){
 function verdict(m:Measure,lang:Language){
   const ar=lang==="ar";
   const {delta,distance}=difference(m.amount,m.target!);
-  const gap=display(distance,lang)+" "+m.unit;
+  const gap=display(distance)+" "+m.unit;
   if(m.rule==="interval"){
     if(delta<0n) return (ar?"دون النطاق بمقدار ":"Below range by ")+gap;
     const high=difference(m.amount,m.upper!);
-    if(high.delta>0n) return (ar?"فوق النطاق بمقدار ":"Above range by ")+display(high.distance,lang)+" "+m.unit;
+    if(high.delta>0n) return (ar?"فوق النطاق بمقدار ":"Above range by ")+display(high.distance)+" "+m.unit;
     return ar?"داخل النطاق":"Within range";
   }
   if(m.rule==="maximum") return delta>0n?(ar?"تجاوزت الحد بمقدار ":"Over by ")+gap:(ar?"ضمن الحد الأقصى":"Within maximum");
@@ -76,14 +75,14 @@ function unknown(lang:Language){
 }
 
 function limitText(m:Measure,lang:Language){
-  const first=display(m.target!,lang);
+  const first=display(m.target!);
   if(m.rule!=="interval") return words[lang][m.rule??"minimum"]+" "+first;
-  const last=display(m.upper!,lang);
+  const last=display(m.upper!);
   return lang==="ar"?"من "+first+" إلى "+last:first+" to "+last;
 }
 
 export function MeasureSummary({m,lang}:{m:Measure;lang:Language}){
-  return <><bdi>{m.name}</bdi> · <bdi>{m.amount.trim()?display(m.amount,lang)+" "+m.unit:unknown(lang)}</bdi>
+  return <><bdi>{m.name}</bdi> · <bdi>{m.amount.trim()?display(m.amount)+" "+m.unit:unknown(lang)}</bdi>
     {m.target && !measureError(m) && <> · {limitText(m,lang)} <bdi>{m.unit}</bdi></>}</>;
 }
 
@@ -154,11 +153,11 @@ export function Quantity({step,lang,saved}:Props){
   const max=target?Number(decimal(target)):0;
   return <div className="quantity">
     <div><Icon name="blocks"/><bdi>{name}</bdi></div>
-    {amount.trim()?<strong>{display(amount,lang)} <bdi>{unit}</bdi></strong>:
+    {amount.trim()?<strong>{display(amount)} <bdi>{unit}</bdi></strong>:
       <small>{unknown(lang)}</small>}
     {target && <>
       {(measure.rule??"minimum")==="minimum" && amount.trim() && <div role="meter" aria-label={targetName} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(total,max)}
-        aria-valuetext={display(amount,lang)+" "+unit+" / "+display(target,lang)}>
+        aria-valuetext={display(amount)+" "+unit+" / "+display(target)}>
         <span style={{width:Math.min(100,total/max*100)+"%"}}/>
       </div>}
       {amount.trim() && <b aria-live="polite"><Icon name={measure.rule??"minimum"}/>{verdict(measure,lang)}</b>}
@@ -184,7 +183,7 @@ function UpdateTotal({step,lang,saved}:Props){
   }
   if(draft===undefined) return <>
     <button className="update-total" ref={trigger} aria-describedby={stepActionId(step)}
-      onClick={()=>{setStored(false);setDraft(display(step.measure!.amount,lang));}}>
+      onClick={()=>{setStored(false);setDraft(display(step.measure!.amount));}}>
       <Icon name="edit"/>{t.update}
     </button>
     {stored && <small role="status">{t.saved}</small>}

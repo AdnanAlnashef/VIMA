@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {ExchangeFields} from "./ExchangeFields";
 import {useId,useEffect,useRef} from "react";
 import {dayLabel,locales,type Language} from "./labels";
@@ -10,7 +11,7 @@ const copy={
     deadline:"أجل التمويل (اختياري)",none:"دون أجل",saved:"جمعت",left:"المتبقي",
     sourceHint:"سمِّ الرصيد المخصّص لهذا الهدف وحده، مثل ظرف السفر. اترك الرصيد فارغًا إن لم يكن لديك مدّخرات سابقة.",
     extraHint:"أدخل مجموع الإضافات منذ البداية دون الرصيد السابق. يحلّ الرقم الجديد محلّ القديم.",
-    full:"اكتمل التمويل. لم يُسجّل شراء.",invalid:"أدخل مبلغًا غير سالب حتى ٤ منازل عشرية.",
+    full:"اكتمل التمويل. لم يُسجّل شراء.",invalid:"أدخل مبلغًا غير سالب حتى 4 منازل عشرية.",
     positive:"أدخل تكلفة أكبر من صفر.",name:"اكتب اسمًا مميّزًا لهذا الرصيد."},
   en:{title:"Goal funding",cost:"Goal cost",previous:"Opening balance",source:"Balance name",
     extra:"Total saved since then",priority:"Priority",high:"High",normal:"Medium",low:"Low",
@@ -74,7 +75,7 @@ export function FundingFields({lang,value,currency,base,locked,error,existing,ch
       {(["high","normal","low"] as const).map(p=><option key={p} value={p}>{t[p]}</option>)}
     </select>
     <label htmlFor={id+"date"}>{t.deadline}</label>
-    <input type="date" id={id+"date"} value={value.deadline} onChange={e=>change({...value,deadline:e.target.value})}/>
+    <DateInput type="date" id={id+"date"} value={value.deadline} onChange={e=>change({...value,deadline:e.target.value})}/>
     {!fundingError(value) && <FundingSummary value={cleanFunding(value)} lang={lang} currency={currency}/>}
     {!existing && <button type="button" className="dream-toggle" onClick={()=>change()}>{lang==="ar"?"إلغاء إعداد التمويل":"Cancel funding setup"}</button>}
   </section>;

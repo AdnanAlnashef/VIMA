@@ -1,4 +1,5 @@
 import {strToU8,zipSync} from "fflate";
+import {latinDigits} from "./digits";
 import type {cvContent} from "./CVContent";
 import type {Design} from "./cvPaper";
 import type {Language} from "./labels";
@@ -55,7 +56,7 @@ export function wordFile(list:Paragraph[],language:Language,style:Design){
       link?'<w:u w:val="single"/>':"",
       '<w:lang w:val="en-US" w:bidi="ar-SA"/>'
     ].join("");
-    const body=xml(text).split(/\r\n?|\n/).map(line=>'<w:t xml:space="preserve">'+line+'</w:t>').join("<w:br/>");
+    const body=xml(latinDigits(text)).split(/\r\n?|\n/).map(line=>'<w:t xml:space="preserve">'+line+'</w:t>').join("<w:br/>");
     let run="<w:r><w:rPr>"+format+"</w:rPr>"+body+"</w:r>";
     if(link){
       const id="link"+links.length;

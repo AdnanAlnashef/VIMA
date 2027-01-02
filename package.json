@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#vima": "react",
+    "#vima/jsx-runtime": "./src/jsx-runtime.ts",
+    "#vima/jsx-dev-runtime": "./src/jsx-dev-runtime.ts"
+  },
   "scripts": {
     "apk": "npm run build && node android/build.mjs",
     "dev": "vite --host 127.0.0.1",

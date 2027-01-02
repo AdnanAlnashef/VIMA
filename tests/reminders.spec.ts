@@ -26,19 +26,19 @@ async function open(page:Page,ar=true,hidden=false,time="08:00"){
 }
 test("internal reminder snoozes offline without moving the eight o'clock session",async({page,context})=>{
   await open(page);
-  await expect(sheet(page)).toContainText("٣٠ دقيقة");
+  await expect(sheet(page)).toContainText("30 دقيقة");
   await tap(page,"ذكّرني لاحقًا");
-  await expect(sheet(page)).toContainText("٨:١٥");
+  await expect(sheet(page)).toContainText("8:15");
   await context.setOffline(true);
   await at(page,"2031-06-01T08:14:00");
   await page.reload();
-  await expect(page.locator(".entries")).toContainText("٨:٠٠");
+  await expect(page.locator(".entries")).toContainText("8:00");
   await expect(page.locator(".entries")).toContainText("بانتظار التأكيد");
   await expect(bell(page)).toHaveCount(0);
   await at(page,"2031-06-01T08:15:00");
   await bell(page).tap();
   await tap(page,"فتح الخطوة");
-  await expect(sheet(page)).toContainText("٨:٠٠");
+  await expect(sheet(page)).toContainText("8:00");
   await tap(page,"إغلاق");
   await expect(page.locator(".entries")).toContainText("بانتظار التأكيد");
   await bell(page).tap();
@@ -58,14 +58,14 @@ test("internal reminder snoozes offline without moving the eight o'clock session
 test("snoozing across midnight preserves the original session and its next occurrence",async({page})=>{
   await open(page,true,false,"23:55");
   await tap(page,"ذكّرني لاحقًا");
-  await expect(sheet(page)).toContainText("١٢:١٠");
+  await expect(sheet(page)).toContainText("12:10");
   await tap(page,"إغلاق");
   await at(page,"2031-06-02T00:09:00");
   await expect(bell(page)).toHaveCount(0);
   await at(page,"2031-06-02T00:10:00");
   await bell(page).tap({timeout:4000});
   await tap(page,"فتح الخطوة");
-  await expect(sheet(page)).toContainText("١١:٥٥");
+  await expect(sheet(page)).toContainText("11:55");
   await tap(page,"أنجزت");
   await expect(sheet(page)).toContainText("تم تأكيد الإنجاز");
   await tap(page,"إغلاق");
@@ -102,7 +102,7 @@ test("reminder write failure keeps controls usable and snooze is reversible",asy
   await tap(page,"ذكّرني لاحقًا");
   await expect(sheet(page).getByRole("alert")).toBeVisible();
   await tap(page,"ذكّرني لاحقًا");
-  await expect(sheet(page)).toContainText("٨:١٥");
+  await expect(sheet(page)).toContainText("8:15");
   await tap(page,"تراجع");
   await expect(sheet(page).locator(".reminder-due")).toHaveCount(1);
 });
@@ -141,10 +141,10 @@ test("snooze lasts a full fifteen minutes even near a minute boundary",async({pa
   await open(page);
   await at(page,"2031-06-01T08:00:59");
   await tap(page,"ذكّرني لاحقًا");
-  await expect(sheet(page)).toContainText("٨:١٥");
+  await expect(sheet(page)).toContainText("8:15");
   await tap(page,"إغلاق");
   await at(page,"2031-06-01T08:15:01");
-  await expect(page.locator(".entries")).toContainText("٨:٠٠");
+  await expect(page.locator(".entries")).toContainText("8:00");
   await page.reload();
   await expect(page.locator(".entries")).toBeVisible();
   await expect(bell(page)).toHaveCount(0);
@@ -168,7 +168,7 @@ test("stale weekly reminder refreshes instead of marking a moved session done",a
   await expect(sheet(page).getByRole("alert")).toContainText("تغيّرت");
   await expect(sheet(page).locator(".reminder-due")).toHaveCount(0);
   await tap(page,"إغلاق");
-  await expect(page.locator(".entries")).toContainText("٩:٠٠");
+  await expect(page.locator(".entries")).toContainText("9:00");
 });
 
 test("reminder changes preserve a second window's unsaved edit",async({page,context})=>{
@@ -182,7 +182,7 @@ test("reminder changes preserve a second window's unsaved edit",async({page,cont
   await page.bringToFront();
   if(!await sheet(page).isVisible())await bell(page).tap();
   await tap(page,"ذكّرني لاحقًا");
-  await expect(sheet(page)).toContainText("٨:١٥");
+  await expect(sheet(page)).toContainText("8:15");
   await other.bringToFront();
   await expect(other.locator("#edit-goal")).toHaveValue("Draft title");
   await expect(other.locator(".reminder-trigger")).toHaveCount(0);

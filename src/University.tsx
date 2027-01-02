@@ -1,7 +1,8 @@
+import {DateInput} from "./DateInput";
 import {useId,useRef,useState,type FormEvent} from "react";
 import {localDay,localMinuteOf,schedule,AppointmentConflict,DuplicateAppointment,OutcomeConflict,type Scheduled,type UniversityKind} from "./steps";
 import {Icon} from "./icons";
-import {dayLabel,timeLabel,type Language} from "./labels";
+import {dayLabel,timeLabel,locales,type Language} from "./labels";
 import "./university.css";
 
 const words={
@@ -99,7 +100,7 @@ export function UniversityForm({initial,lang,steps,onSave,cancel}:Props & {initi
         </div>
       </fieldset>
       <div className="university-slot">
-        <label>{t.date}<input type="date" min={localDay()} max="9998-12-30" value={date} onChange={e=>setDate(e.target.value)}/></label>
+        <label>{t.date}<DateInput aria-label={t.date} type="date" min={localDay()} max="9998-12-30" value={date} onChange={e=>setDate(e.target.value)}/></label>
         <label>{t.time}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
       </div>
       <div className="advance-fields">
@@ -110,13 +111,13 @@ export function UniversityForm({initial,lang,steps,onSave,cancel}:Props & {initi
         {advance && <>
           <label>{ar?"بدء التذكير قبل الموعد":"Start before the appointment"}
             <select value={lead} onChange={e=>setLead(e.target.value)}>
-              {[1,3,5,7].map(d=><option key={d} value={d}>{ar?(d===1?"يوم واحد":d.toLocaleString("ar-EG")+" أيام"):d+(d===1?" day":" days")}</option>)}
+              {[1,3,5,7].map(d=><option key={d} value={d}>{ar?(d===1?"يوم واحد":d.toLocaleString(locales.ar)+" أيام"):d+(d===1?" day":" days")}</option>)}
               <option value="custom">{ar?"مدة مخصصة":"Custom"}</option>
             </select>
           </label>
           {lead==="custom" && <label>{ar?"عدد الأيام":"Days before"}<input inputMode="numeric" maxLength={3} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
           <label>{ar?"ساعة التذكير اليومية":"Daily reminder time"}<input type="time" value={daily} onChange={e=>setDaily(e.target.value)}/></label>
-          {!validLead && <p role="alert">{ar?"اختر من يوم إلى ٣٦٥ يومًا وحدّد الساعة.":"Choose 1 to 365 days and a reminder time."}</p>}
+          {!validLead && <p role="alert">{ar?"اختر من يوم إلى 365 يومًا وحدّد الساعة.":"Choose 1 to 365 days and a reminder time."}</p>}
           <small>{ar?"يتوقف التذكير عند الإنجاز أو حلول الموعد. في يوم الموعد يصلك التذكير فقط إذا كانت ساعته أسبق.":"Stops at completion or the deadline. On the final day only an earlier reminder is sent."}</small>
           {(window.VimaAlerts?.status()!=="on" || window.VimaAlerts.regularEnabled?.()===false) && <small>{ar?"التذكير داخل التطبيق فقط ما دامت إشعارات أندرويد غير مفعّلة.":"In-app only while Android notifications are off."}</small>}
         </>}

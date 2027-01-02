@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useId,useRef,useState} from "react";
 import {moneyText,type BudgetPlan} from "./budget";
 import {amount,scaled} from "./money";
@@ -63,7 +64,7 @@ function Alternatives({goals,start,eligible,plan,income,today,due,required,curre
       <strong>{ar?"تمديد الأجل":"Extend the deadline"}</strong>
       <small>{ar?"نمدد الأجل لهذه المجموعة فقط. لا نضيف أهدافًا أخرى قد تستحق لاحقًا.":"Only the current group is extended. Other goals due later are excluded."}</small>
       <label htmlFor={id}>{ar?"الأجل المقترح":"Proposed deadline"}</label>
-      <input type="date" id={id} value={date} aria-invalid={invalid} aria-describedby={invalid?id+"error":undefined}
+      <DateInput type="date" id={id} value={date} aria-invalid={invalid} aria-describedby={invalid?id+"error":undefined}
         onChange={e=>extend(e.target.value)}/>
       {invalid && <p role="alert" id={id+"error"}>{ar?"اختر تاريخًا بعد الأجل الأصلي لا يسبق اليوم.":"Choose a date after the original deadline, today or later."}</p>}
       {later && result(required,later.available,later.count)}

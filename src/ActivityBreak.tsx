@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {useEffect,useRef,useState} from "react";
 import {BreakChanged,previewBreak,ResumeBlocked,type BreakPreview} from "./pause";
 import {saveBreak,type Scheduled} from "./steps";
@@ -11,7 +12,7 @@ const words={
   ar:{title:"تخفيف نشاط أو إيقافه",activity:"النشاط",pick:"اختر نشاطًا",first:"بداية التوقّف",last:"نهاية التوقّف",
     help:"اختر الفترة، ثم حدّد الجلسات التي تريد إيقافها. تبقى الجلسات السابقة والمنجزة كما هي.",
     preview:"معاينة الجلسات",empty:"لا توجد جلسات مقبلة قابلة للتعديل في هذه الفترة.",
-    invalid:"اختر فترة تبدأ اليوم أو بعده وتنتهي خلال ٣٦٦ يومًا.",none:"لا يوجد نشاط متاح الآن.",
+    invalid:"اختر فترة تبدأ اليوم أو بعده وتنتهي خلال 366 يومًا.",none:"لا يوجد نشاط متاح الآن.",
     hint:"أبقِ كل الجلسات محدّدة لإيقاف النشاط، أو أزل التحديد عن الجلسات التي تريد تنفيذها. لا يُحسب التوقّف إخفاقًا.",
     keep:"في موعدها",paused:"توقّف مخطّط",total:"الجلسات المتوقفة",resume:"أول جلسة بعد الفترة",
     save:"اعتماد التغييرات",edit:"تعديل الفترة",cancel:"إلغاء",success:"حُفظت التغييرات",
@@ -96,10 +97,10 @@ export function ActivityBreak({rows,lang,now,saved}:Props){
             {options.map(s=><option key={s.id} value={s.id}>{s.goal} · {s.action} · {timeLabel(s.time,lang)} · {dayLabel(s.date,lang)}</option>)}
           </select></label>
           <div className="slot">
-            <label>{t.first}<input type="date" min={today} value={first} onChange={e=>{
+            <label>{t.first}<DateInput aria-label={t.first} type="date" min={today} value={first} onChange={e=>{
               setFirst(e.target.value);if(last<e.target.value)setLast(e.target.value);
             }}/></label>
-            <label>{t.last}<input type="date" min={first} value={last} onChange={e=>setLast(e.target.value)}/></label>
+            <label>{t.last}<DateInput aria-label={t.last} type="date" min={first} value={last} onChange={e=>setLast(e.target.value)}/></label>
           </div>
         </fieldset>
         <button className="primary" onClick={review}><Icon name="calendar"/>{t.preview}</button>

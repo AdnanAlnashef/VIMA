@@ -1,3 +1,4 @@
+import {latinDigits} from "./digits";
 import type {Scheduled} from "./steps";
 import {localMinuteOf} from "./steps";
 import {defaultMinutes} from "./freeTime";
@@ -39,7 +40,7 @@ export function calendarEvent(slot:Scheduled,privateLabel:string,includeTitle:bo
 export type CalendarEvent=NonNullable<ReturnType<typeof calendarEvent>>;
 
 const stamp=(date:Date)=>date.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
-const escapeText=(s:string)=>s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"")
+const escapeText=(s:string)=>latinDigits(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"")
   .replace(/[\\;,]/g,"\\$&").replace(/\r\n?|\n/g,"\\n");
 
 // RFC 5545 §3.1 counts octets, including the space on continuation lines.

@@ -1,3 +1,4 @@
+import {DateInput} from "./DateInput";
 import {JobOffer} from "./IncomeGoal";
 import {Scenarios} from "./Scenarios";
 import {useId,useState} from "react";
@@ -51,7 +52,7 @@ function GapDetails({saved,rows,finance,plan,today,lang,all}:Props){
       <strong>{ar?"الفجوة":"Gap"} · {money(gap)}</strong>
       {gap===0n?<p>{ar?"يغطي المتاح المبلغ المطلوب حتى هذا الأجل.":"The total is covered by this deadline."}</p>:<>
         <label htmlFor={id}>{ar?"بداية الزيادة المفترضة":"Assumed increase start"}</label>
-        <input type="date" min={today} id={id} value={start} aria-invalid={invalid} aria-describedby={invalid?id+"error":undefined} onChange={e=>setStart(e.target.value)}/>
+        <DateInput type="date" min={today} id={id} value={start} aria-invalid={invalid} aria-describedby={invalid?id+"error":undefined} onChange={e=>setStart(e.target.value)}/>
         {invalid?<p id={id+"error"} role="alert">{ar?"اختر اليوم أو تاريخًا لاحقًا.":"Choose today or a later date."}</p>:
           <div aria-live="polite" aria-atomic="true">
             <p>{ar?"الدفعات المشمولة":"Eligible payments"} · {window.count.toLocaleString(locales[lang])}</p>

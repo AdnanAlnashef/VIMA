@@ -30,7 +30,7 @@ test("clash declines a free slot and skips one occurrence offline",async({page,c
   await setup(page);
   const panel=page.locator(".clash");
   await expect(panel).toContainText("تعارض");
-  await expect(panel).toContainText("١٢");
+  await expect(panel).toContainText("12");
   await expect(panel).not.toContainText("تخطّي");
   await panel.getByText("رفض البدائل").tap();
   await panel.getByRole("button",{name:/تخطّي.*Read/}).tap();
@@ -61,7 +61,7 @@ for(const locale of ["ar","en"]) for(const colorScheme of ["dark","light"] as co
       expect(audit.violations.map(v=>v.id)).toEqual([]);
       await panel.getByText(ar?"تأكيد النقل":"Confirm move").tap();
       await expect(panel).toHaveCount(0);
-      await expect(page.locator(".entries")).toContainText(ar?"١٢:٠٠":"12:00");
+      await expect(page.locator(".entries")).toContainText("12:00");
     });
   });
 }

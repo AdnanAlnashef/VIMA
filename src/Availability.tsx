@@ -90,7 +90,7 @@ function Planner({date,lang,appointments,exclude,duration,weekly:pattern,chosen,
       <label htmlFor={id+"length"}>{ar?"مدة الحجز بالدقائق":"Booking minutes"}</label>
       <div className="field"><Icon name="clock"/><input id={id+"length"} inputMode="numeric" value={length} onChange={e=>setLength(e.target.value)}/></div>
       <small>{ar?"اختر بداية من الفترات المتاحة ثم احفظ الخطوة لتثبيت الحجز.":"Choose a start below, then save the step to book it."}</small>
-      {!size && <span role="alert">{ar?"اختر مدة من ١ إلى ١٤٤٠ دقيقة.":"Enter 1 to 1440 minutes."}</span>}
+      {!size && <span role="alert">{ar?"اختر مدة من 1 إلى 1440 دقيقة.":"Enter 1 to 1440 minutes."}</span>}
     </>}
     {!error && <div className="free-list" aria-live="polite">
       <strong><Icon name="windowFree"/>{ar?"المتاح":"Available"} {durationLabel(total,lang)}</strong>

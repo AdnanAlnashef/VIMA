@@ -30,15 +30,15 @@ test("weekly calendar keeps Friday independent and repeats offline",async({page,
   await page.reload();
   await button(page,"التقويم").tap();
   await expect(button(page,"أنجزت")).toHaveCount(3);
-  await expect(page.getByText(/٨٥ دقيقة/)).toBeVisible();
+  await expect(page.getByText(/85 دقيقة/)).toBeVisible();
   const dates=page.locator("main button time");
   for(const [i,when] of ["01T18:00","03T18:00","06T08:00"].entries())
     await expect(dates.nth(i)).toHaveAttribute("datetime","2031-06-"+when);
-  await expect(page.getByText("٢٠ دقيقة",{exact:true})).toHaveCount(2);
-  await expect(page.getByText("٤٥ دقيقة",{exact:true})).toHaveCount(1);
+  await expect(page.getByText("20 دقيقة",{exact:true})).toHaveCount(2);
+  await expect(page.getByText("45 دقيقة",{exact:true})).toHaveCount(1);
   await button(page,"الأسبوع التالي").tap();
   await expect(dates.last()).toHaveAttribute("datetime","2031-06-13T08:00");
-  await expect(page.getByText(/٨٥ دقيقة/)).toBeVisible();
+  await expect(page.getByText(/85 دقيقة/)).toBeVisible();
 });
 
 test("each confirmation belongs to its date and a new week starts empty",async({page,context})=>{
@@ -48,7 +48,7 @@ test("each confirmation belongs to its date and a new week starts empty",async({
   await button(page,"أنجزت").first().tap();
   await expect(button(page,"تراجع")).toHaveCount(1);
   await button(page,"أنجزت").first().tap();
-  await expect(page.getByText("المنجز · ٢ من ٣")).toBeVisible();
+  await expect(page.getByText("المنجز · 2 من 3")).toBeVisible();
   await expect(button(page,"أنجزت")).toHaveCount(1);
   await button(page,"اليوم").tap();
   await expect(button(page,"تراجع")).toHaveCount(1);
@@ -57,17 +57,17 @@ test("each confirmation belongs to its date and a new week starts empty",async({
   await clock(page,"2031-06-06");
   await page.reload();
   await expect(button(page,"أنجزت")).toHaveCount(1);
-  await expect(page.getByText("المنجز · ٢ من ٣")).toBeVisible();
+  await expect(page.getByText("المنجز · 2 من 3")).toBeVisible();
   await button(page,"التقويم").tap();
   await button(page,"الأسبوع التالي").tap();
-  await expect(page.getByText("المنجز · ٠ من ٣")).toBeVisible();
+  await expect(page.getByText("المنجز · 0 من 3")).toBeVisible();
   await button(page,"الحصاد").tap();
   await expect(button(page,"تراجع")).toHaveCount(2);
-  await expect(page.getByText("٢ من ٣",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 من 3",{exact:true})).toBeVisible();
   await button(page,"تراجع").first().tap();
   await expect(button(page,"تراجع")).toHaveCount(1);
   await button(page,"التقويم").tap();
-  await expect(page.getByText("المنجز · ١ من ٣")).toBeVisible();
+  await expect(page.getByText("المنجز · 1 من 3")).toBeVisible();
 });
 
 test("validate selected days and override duration, then restore shared settings",async({page})=>{
@@ -84,7 +84,7 @@ test("validate selected days and override duration, then restore shared settings
   await field(page,"مدة الجلسة بالدقائق").fill("٣٠");
   await button(page,"حفظ الخطوة").tap();
   await expect(button(page,"أنجزت")).toHaveCount(1);
-  await expect(page.getByText("٣٠ دقيقة",{exact:true})).toHaveCount(2);
+  await expect(page.getByText("30 دقيقة",{exact:true})).toHaveCount(2);
   await expect(page.locator("main button time")).toHaveAttribute("datetime","2031-06-06T18:00");
 });
 
@@ -97,7 +97,7 @@ test("private weeks stay hidden and each memory follows one date",async({page})=
   expect(await page.locator("body").ariaSnapshot()).not.toContain("المشي");
   await button(page,"لوحتي").tap();
   await button(page,"الأحلام الخاصة").tap();
-  await button(page,"فتح الحلم الخاص ١").tap();
+  await button(page,"فتح الحلم الخاص 1").tap();
   await expect(button(page,"أنجزت")).toHaveCount(3);
   await button(page,"أنجزت").nth(1).tap();
   await button(page,"إضافة ذكرى").tap();
@@ -152,7 +152,7 @@ for(const lang of ["ar","en"]) for(const colorScheme of ["light","dark"] as cons
         await expect(button(page,ar?"تراجع":"Undo")).toHaveCount(i);
       }
       await shot(".week-strip","week");
-      await expect(page.getByText(ar?"المنجز · ٢ من ٣":"Completed · 2 of 3")).toBeVisible();
+      await expect(page.getByText(ar?"المنجز · 2 من 3":"Completed · 2 of 3")).toBeVisible();
     });
   });
 }
@@ -202,7 +202,7 @@ test("the board keeps undo on the confirmed date and does not advance under a se
   await expect(button(page,"تراجع")).toBeVisible();
   await button(page,"تراجع").tap();
   await button(page,"التقويم").tap();
-  await expect(page.getByText("المنجز · ٠ من ٣")).toBeVisible();
+  await expect(page.getByText("المنجز · 0 من 3")).toBeVisible();
 });
 
 test("a partial first week, schedule corrections and failed confirmation retain the right dates",async({page})=>{
@@ -210,7 +210,7 @@ test("a partial first week, schedule corrections and failed confirmation retain 
   await page.locator("#date").fill("2031-06-02");
   await button(page,"حفظ الخطوة").tap();
   await expect(button(page,"أنجزت")).toHaveCount(2);
-  await expect(page.getByText("٦٥ دقيقة",{exact:true})).toBeVisible();
+  await expect(page.getByText("65 دقيقة",{exact:true})).toBeVisible();
   await page.evaluate(()=>{
     const put=IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put=function(value){
@@ -222,13 +222,13 @@ test("a partial first week, schedule corrections and failed confirmation retain 
   });
   await button(page,"أنجزت").first().tap();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByText("المنجز · ٠ من ٢")).toBeVisible();
+  await expect(page.getByText("المنجز · 0 من 2")).toBeVisible();
   await button(page,"أنجزت").first().tap();
   await expect(button(page,"تراجع")).toHaveCount(1);
   await page.getByRole("button",{name:/جولة الحديقة/}).last().tap();
   await button(page,"تعديل الخطوة").tap();
   await field(page,"دقائق الجمعة").fill("50");
   await button(page,"حفظ التعديل").tap();
-  await expect(page.getByText("٧٠ دقيقة",{exact:true})).toBeVisible();
-  await expect(page.getByText("المنجز · ١ من ٢")).toBeVisible();
+  await expect(page.getByText("70 دقيقة",{exact:true})).toBeVisible();
+  await expect(page.getByText("المنجز · 1 من 2")).toBeVisible();
 });

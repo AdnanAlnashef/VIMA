@@ -43,7 +43,7 @@ test("equal preview, rejection, edited approval and independent completion offli
   await page.reload();
   await button(page,"التقويم").tap();
   await expect(page.locator(".step-card").first()).toContainText("Little Women");
-  await expect(page.locator(".step-card").first()).toContainText("كتب منتهية · ٠ من ٢");
+  await expect(page.locator(".step-card").first()).toContainText("كتب منتهية · 0 من 2");
 });
 test("manual dates reject reversed deadlines and store open slots",async({page})=>{
   await open(page,true,3);
@@ -68,8 +68,8 @@ test("remaining pages and hourly pace refine the equal split",async({page})=>{
   await field(page,"صفحات في الساعة").fill("٤٠");
   await button(page,"اقتراح المواعيد").tap();
   await expect(dates(page).first()).toHaveValue("2031-06-08");
-  await expect(area(page)).toContainText("٤٠ صفحة");
-  await expect(area(page)).toContainText("٦٠ دقيقة");
+  await expect(area(page)).toContainText("40 صفحة");
+  await expect(area(page)).toContainText("60 دقيقة");
   await expect(dates(page).last()).toHaveValue("2031-07-06");
 });
 test("approved shorter horizon persists and a rejected revision preserves dates",async({page})=>{
@@ -162,9 +162,9 @@ test("Android projection changes only after approval and uses the weekday durati
   await button(page,"اقتراح المواعيد").tap();
   await expect(dates(page).first()).toHaveValue("2031-06-03");
   const bodies=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("projection")!).items.slice(0,3).map((s:{body:string})=>s.body));
-  expect(await bodies()).toEqual(["كليلة ودمنة · ٣٠ دقيقة","كليلة ودمنة · ٦٠ دقيقة","كليلة ودمنة · ٣٠ دقيقة"]);
+  expect(await bodies()).toEqual(["كليلة ودمنة · 30 دقيقة","كليلة ودمنة · 60 دقيقة","كليلة ودمنة · 30 دقيقة"]);
   await button(page,"اعتماد المواعيد").tap();
-  await expect.poll(bodies).toEqual(["كليلة ودمنة · ٣٠ دقيقة","كليلة ودمنة · ٦٠ دقيقة","Little Women · ٣٠ دقيقة"]);
+  await expect.poll(bodies).toEqual(["كليلة ودمنة · 30 دقيقة","كليلة ودمنة · 60 دقيقة","Little Women · 30 دقيقة"]);
 });
 for(const locale of ["ar","en"])for(const colorScheme of ["dark","light"] as const){
   test.describe(locale+" "+colorScheme,()=>{

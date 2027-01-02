@@ -24,21 +24,21 @@ test("one confirmation follows the step everywhere and undo persists offline",as
   await page.goto(home);
   await page.getByText("جاهز دون اتصال",{exact:true}).waitFor();
   await create(page,true,"قراءة فصل",true);
-  await expect(page.getByText("٠ من ١",{exact:true})).toBeVisible();
+  await expect(page.getByText("0 من 1",{exact:true})).toBeVisible();
   const confirm = button(page,"أنجزت");
   await confirm.scrollIntoViewIfNeeded();
   const box = (await confirm.boundingBox())!;
   const tap = ()=>page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
   await tap();
   await tap();
-  await expect(page.getByText("١ من ١",{exact:true})).toBeVisible();
+  await expect(page.getByText("1 من 1",{exact:true})).toBeVisible();
   await expect(page.getByText("أولى خطواتك مكتملة",{exact:true})).toBeVisible();
   await context.setOffline(true);
   await page.reload();
   for (const section of ["اليوم","لوحتي","التقويم","الحصاد"]) {
     await button(page,section).tap();
     await expect(button(page,"تراجع")).toHaveCount(1);
-    await expect(page.getByText("١ من ١",{exact:true})).toBeVisible();
+    await expect(page.getByText("1 من 1",{exact:true})).toBeVisible();
   }
   await button(page,"تراجع").tap();
   await expect(page.getByRole("button",{name:/قراءة فصل/})).toHaveCount(0);
@@ -46,7 +46,7 @@ test("one confirmation follows the step everywhere and undo persists offline",as
   for (const section of ["اليوم","التقويم","لوحتي"]) {
     await button(page,section).tap();
     await expect(button(page,"أنجزت")).toBeVisible();
-    await expect(page.getByText("٠ من ١",{exact:true})).toBeVisible();
+    await expect(page.getByText("0 من 1",{exact:true})).toBeVisible();
   }
   await expect(page.getByRole("img")).toBeVisible();
 });
@@ -69,15 +69,15 @@ test("failed undo preserves both records and retry only changes its own step",as
   await button(page,"إضافة").tap();
   await create(page,true,"تلخيص الفصل");
   await button(page,"أنجزت").first().tap();
-  await expect(page.getByText("١ من ٢",{exact:true})).toBeVisible();
+  await expect(page.getByText("1 من 2",{exact:true})).toBeVisible();
   await button(page,"أنجزت").tap();
-  await expect(page.getByText("٢ من ٢",{exact:true})).toBeVisible();
+  await expect(page.getByText("2 من 2",{exact:true})).toBeVisible();
   await abortNextWrite(page);
   await button(page,"تراجع").first().tap();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(button(page,"تراجع")).toHaveCount(2);
   await button(page,"تراجع").first().tap();
-  await expect(page.getByText("١ من ٢",{exact:true})).toBeVisible();
+  await expect(page.getByText("1 من 2",{exact:true})).toBeVisible();
   await page.reload();
   await button(page,"الحصاد").tap();
   await expect(button(page,"تراجع")).toHaveAccessibleDescription(/تلخيص الفصل/);
@@ -154,7 +154,7 @@ test("a late failure follows the step to Calendar and the next attempt announces
   await expect(button(page,"أنجزت")).toHaveAttribute("aria-disabled","true");
   await page.evaluate(()=>window.dispatchEvent(new Event("fail-write")));
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByText("٠ من ١",{exact:true})).toBeVisible();
+  await expect(page.getByText("0 من 1",{exact:true})).toBeVisible();
   await button(page,"أنجزت").tap();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.locator('[aria-live="polite"]').filter({hasText:"قراءة فصل"})).toHaveCount(1);
