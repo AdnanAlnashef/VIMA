@@ -1,3 +1,4 @@
+import {CareerOffer} from './CareerOffer';
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { MemoryEntry } from "./Memory";
 import { skipText } from "./labels";
@@ -102,6 +103,8 @@ export function Completion({step,lang,state,onChange,onTimed}: {
     <Timing key={stepKey(step)} step={step} lang={lang} saved={(row,performed)=>{
       if(performed){onTimed?.();state.timed(step,row);}else state.saved(row);
     }}/>
+    {done && !step.finance && !step.funding && !step.jobSites &&
+      <CareerOffer key={stepKey(step)+step.completedAt} step={step} lang={lang}/>}
     {state.error === stepKey(step) && <p role="alert">{t.failed}</p>}
   </>;
 }

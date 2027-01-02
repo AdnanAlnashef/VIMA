@@ -123,3 +123,4 @@ npm run build
 - [54 · اعتماد الأسبوع الأول لزيادة الدخل](docs/implementation/54-job-week.md)
 - [55 · اقتراح متابعة طلب العمل](docs/implementation/55-followup.md)
 - [56 · ملف مهني اختياري يشمل الخبرات السابقة](docs/implementation/56-career.md)
+- [57 · نقل إنجاز إلى الملف المهني باختيار صاحبه](docs/implementation/57-career-add.md)
