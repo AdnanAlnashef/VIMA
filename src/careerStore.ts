@@ -28,7 +28,7 @@ function records<T extends {id:string;revision:string}>(database:string,change?:
         let conflict=false;
         let result:T[]=[];
         tx.onabort=()=>reject(conflict?new CareerConflict():tx.error);
-        tx.oncomplete=()=>resolve(result);
+        tx.oncomplete=()=>{if(change)recordWrite();resolve(result);};
         function read(){
           const request=store.getAll();
           request.onsuccess=()=>{result=request.result;};
@@ -51,3 +51,4 @@ function records<T extends {id:string;revision:string}>(database:string,change?:
     };
   });
 }
+import {recordWrite} from "./writeCount";

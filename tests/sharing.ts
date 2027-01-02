@@ -3,6 +3,7 @@ export async function sharing(p:Page,ar=false){
  await p.addInitScript(ar=>localStorage.setItem("vima.display",JSON.stringify({language:ar?"ar":"en",theme:ar?"dark":"light"})),ar);
  await p.goto("http://localhost:4186/VIMA/");
  await p.locator("#goal").waitFor();
+ await p.getByText(ar?"جاهز دون اتصال":"Ready offline",{exact:true}).waitFor();
  const bytes=await p.evaluate(async()=>Array.from(new Uint8Array(await (await fetch("./vima-192.png")).arrayBuffer())));
  await p.evaluate(bytes=>new Promise<void>(resolve=>{
   const db=indexedDB.open("vima");db.onsuccess=()=>{

@@ -35,11 +35,12 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(isDestroyed())return;
                 boolean png="VIMA-card.png".equals(name);
+                boolean backup="VIMA-backup.vima".equals(name);
                 boolean excel=name!=null && name.matches("VIMA-(ar|en)-plan[.]xlsx");
                 boolean word=name!=null && name.endsWith(".docx");
                 if(pendingId!=null || !(ORIGIN+"index.html").equals(browser.getUrl()) ||
-                    name==null || (!png && !excel && !name.matches("VIMA-(ar|en)-plan[.]pdf") && !name.matches("VIMA-(ar|en)-(visual|formal)[.](pdf|docx)")) ||
-                    data==null || !data.startsWith(png?"iVBORw0KGgo":(word||excel)?"UEsDB":"JVBERi0") || data.length()>32000000){
+                    name==null || (!backup && !png && !excel && !name.matches("VIMA-(ar|en)-plan[.]pdf") && !name.matches("VIMA-(ar|en)-(visual|formal)[.](pdf|docx)")) ||
+                    data==null || !data.startsWith(backup?"VklNQTAx":png?"iVBORw0KGgo":(word||excel)?"UEsDB":"JVBERi0") || data.length()>32000000){
                     pdfResult(id,"error");
                     return;
                 }
@@ -47,7 +48,7 @@ public final class MainActivity extends Activity {
                 pendingData=data;
                 try{
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType(excel?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":png?"image/png":word?
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(backup?"application/octet-stream":excel?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":png?"image/png":word?
                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document":"application/pdf")
                         .putExtra(Intent.EXTRA_LOCAL_ONLY,true).putExtra(Intent.EXTRA_TITLE,name),CREATE_PDF);
                 }catch(RuntimeException unavailable){

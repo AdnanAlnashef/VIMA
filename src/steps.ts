@@ -93,7 +93,7 @@ function transact<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore
       try {
         const tx = db.transaction("steps", mode);
         const request = operation(tx.objectStore("steps"));
-        tx.oncomplete = () => resolve(request.result);
+        tx.oncomplete = () => {if(mode==="readwrite")recordWrite();resolve(request.result);};
         tx.onabort = () => reject(tx.error);
       } catch (error) {
         reject(error);
@@ -1163,3 +1163,5 @@ export async function applyAnnualChoice(item:Scheduled|Goal,rows:Scheduled[],wal
   }
   await commitWallet(next,rows,decision.choice==="archive"?g:undefined);
 }
+import {recordWrite} from "./writeCount";
+export function allRecords(){return transact<unknown[]>("readonly",s=>s.getAll());}
