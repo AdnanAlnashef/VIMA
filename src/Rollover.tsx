@@ -28,7 +28,8 @@ export function Rollover({rows,wallet,period,today,lang,refresh}:Props){
    const slot=slots.find(s=>s.goal===item);
    return <fieldset key={item.id} disabled={busy}>
     <legend dir="auto">{name}</legend>
-    {previous?<p role="status">{labels[previous.choice]} · {previous.before}</p>:!choice?
+    {previous?<p role="status">{labels[previous.choice]} · {previous.before}
+     {previous.fund && <span> · {ar?"رصيد نهاية الفترة":"Closing balance"} <bdi>{previous.fund.balance} {previous.fund.currency}</bdi> · {ar?"المضاف":"Added"} <bdi>{previous.fund.added} {previous.fund.currency}</bdi></span>}</p>:!choice?
      (Object.keys(labels) as Transition["choice"][]).map(c=><button key={c} onClick={()=>{fail(false);set({item,choice:c});}}>{labels[c]}</button>):
      <form onSubmit={async e=>{
       e.preventDefault();if(busy)return;

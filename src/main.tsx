@@ -4,6 +4,8 @@ import {JobSites,JobResult} from "./JobSearch";
 import {IncomeGoalCard} from "./IncomeGoal";
 import {Budget} from "./BudgetPanel";
 import {CostTotal,Equivalent} from "./ExchangeFields";
+import {latest,legacyAdded} from "./carry";
+import {raw} from "./wallet";
 import {WalletDialog,WalletSummary} from "./WalletDialog";
 import {readWallet} from "./steps";
 import type {Wallet} from "./wallet";
@@ -252,6 +254,9 @@ function App() {
         </button>
         {board && (step.dream || step.goalProgress !== undefined) && <GoalProgress step={step} lang={lang}/>}
         {step.goalCurrency && <small className="money-unit">{lang==="ar"?"هدف مالي":"Financial goal"} · {step.goalCurrency}</small>}
+        {step.goalCurrency && step.funding && latest(step.years) && <small className="carry">
+          {lang==="ar"?"الرصيد المرحّل":"Carried forward"} · {latest(step.years)?.balance} {step.goalCurrency} · {lang==="ar"?"المضاف خلال الفترة":"Added this period"} · {raw(legacyAdded(step))} {step.goalCurrency}
+        </small>}
         {step.goalCurrency && step.funding && <FundingSummary value={step.funding} currency={step.goalCurrency} lang={lang}/>}
         {step.goalCurrency && step.funding && <Equivalent value={step.funding} currency={step.goalCurrency} base={base} lang={lang}/>}
         {step.stages && <Outcome step={step} lang={lang} saved={completion.saved}/>}

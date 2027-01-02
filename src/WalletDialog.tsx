@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {amount,currencyOptions,deviceCurrency,latestFinance} from "./money";
 import {monthLabel,numericDate,type Language} from "./labels";
 import {financialRows,commitWallet,legacyBackup,type Scheduled} from "./steps";
+import {carry} from "./carry";
 import {JobWeek} from "./JobWeek";
 import {DateInput} from "./DateInput";
 import {PhotoPicker,DreamPhoto} from "./PhotoPicker";
@@ -72,7 +73,7 @@ export function WalletDialog({stepsSaved,wallet:w,today,lang,rows,close,saved,cr
  const [selected,select]=useState<string>(),[error,fail]=useState(""),[busy,wait]=useState(false);
  const [backup,setBackup]=useState<Scheduled[]>();
  const [proposal,preview]=useState<{next:Wallet;label:string;day:string;shown:Scheduled[]}>();
- const [hidden,hide]=useState(!!w?.mask || !!w?.goals.some(g=>g.private) || financialRows(rows).some(s=>s.isPrivate));
+ const [hidden,hide]=useState(!!w?.mask || !!w?.goals.some(g=>g.private) || w?.archive?.some(g=>g.private) || financialRows(rows).some(s=>s.isPrivate));
  const drag=useRef(0),photo=useRef<ArrayBuffer|undefined>(undefined);
  const month=today.slice(0,7),old=latestFinance(rows),legacy=financialRows(rows);
  const base=w?.base??old?.currency??(deviceCurrency()||"USD");
@@ -95,7 +96,7 @@ export function WalletDialog({stepsSaved,wallet:w,today,lang,rows,close,saved,cr
  function go(v:View,g?:Goal){select(g?.id);photo.current=g?.photo;choose(g?.currency??base);setView(v);fail("");preview(undefined);top();}
  useEffect(()=>{const d=dialog.current!;d.showModal();return ()=>d.close();},[]);
  useEffect(()=>{
-   function lock(){if(document.hidden && (w?.mask || w?.goals.some(g=>g.private)))hide(true);}
+   function lock(){if(document.hidden && (w?.mask || w?.goals.some(g=>g.private) || w?.archive?.some(g=>g.private)))hide(true);}
    document.addEventListener("visibilitychange",lock);return ()=>document.removeEventListener("visibilitychange",lock);
  },[w]);
  function propose(label:string,change:Change,f=new FormData()){
@@ -339,7 +340,7 @@ export function WalletDialog({stepsSaved,wallet:w,today,lang,rows,close,saved,cr
   <div className="cash-grid">{(Object.keys(names) as View[]).slice(1).map(v=><button key={v} onClick={()=>go(v)}>{names[v]}</button>)}</div>
   <h3>{strategies[w.mode]}</h3>
   {allocate(w,today).map(({goal:g,cost,funded},i)=>{
-   const index=w.goals.indexOf(g),eta=dates.get(g.id);
+   const index=w.goals.indexOf(g),eta=dates.get(g.id),year=carry(w,g);
    return <section key={g.id} draggable={w.mode==="priority"} onDragStart={()=>{drag.current=index;}} onDragOver={e=>e.preventDefault()} onDrop={e=>{
     e.preventDefault();if(w.mode==="priority")propose(t("تغيير الأولوية","Change priority"),n=>moveGoal(n,drag.current,index));
    }}>
@@ -348,6 +349,9 @@ export function WalletDialog({stepsSaved,wallet:w,today,lang,rows,close,saved,cr
    <p>{t("التكلفة","Cost")} <bdi>{cash(units(g.cost),g.currency)}</bdi> {g.currency!==base && <bdi>≈ {cash(cost)}</bdi>}</p>
    <progress aria-label={g.name} max={10000} value={cost?Number(funded*10000n/cost):0}/>
    <p>{t("المخصص","Funded")} <bdi>{cash(funded)}</bdi> · {percent(funded,cost)}</p>
+   {year && <p className="carry">{t("الرصيد المرحّل","Carried forward")} · <bdi>{year.prior.balance} {year.prior.currency}</bdi>
+    <br/>{t("المضاف خلال الفترة","Added this period")} · <bdi>{cash(year.added)}</bdi>
+    <br/><small>{t("من الإيداعات والدخل المؤكد فقط. قد يتغير التخصيص مع ترتيب الأهداف.","Deposits and confirmed income only. Reordering may change funding.")}</small></p>}
    <p>{t("المتبقي","Remaining")} <bdi>{cash(cost-funded)}</bdi> {!!g.locked && " · "+t("محجوز","Locked")+" "+cash(g.locked)}</p>
    {g.deadline && <p>{t("المستهدف","Target")} {numericDate(g.deadline)}</p>}
    {g.deadline && gaps.has(g.id) && <p>{t("الفجوة المتوقعة في الموعد","Projected gap at deadline")} · {cash(gaps.get(g.id)!)}</p>}
@@ -378,6 +382,10 @@ export function WalletDialog({stepsSaved,wallet:w,today,lang,rows,close,saved,cr
   return <><Breakdown w={w} date={today} t={t} hidden={false} details/>
   <strong>{t("دخل الشهر المستلم","Received this month")} · {cash(w.entries.reduce((a,e)=>e.kind==="income" && e.effective.startsWith(month)?a+e.baseDelta:a,0n))}</strong>
   <p>{t("توقعات تراكمية تشمل الدفعات المقبلة وتخصم المؤن والأقساط. لا تُضاف إلى الرصيد.","Cumulative projections include upcoming payments less provisions and installments. Cash is unchanged.")}</p>
+  {[...w.goals,...w.archive??[]].flatMap(g=>Object.entries(g.years??{}).map(([end,y])=>y.fund &&
+    <section key={end+g.id}><strong>{y.before} · {numericDate(end)}</strong>
+    <p>{t("رصيد نهاية الفترة","Closing balance")} · <bdi>{y.fund.balance} {y.fund.currency}</bdi></p>
+    <p>{t("المضاف خلال الفترة","Added this period")} · <bdi>{y.fund.added} {y.fund.currency}</bdi></p></section>))}
   {alternatives(w)}
   {months.map(m=><section key={m.month}><strong>{monthLabel(m.month)}</strong>
    <p>{t("الدخل المتوقع","Expected income")} · {cash(projection(w.plan,w.income,m.month).expected)}</p>

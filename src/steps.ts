@@ -1,4 +1,6 @@
-import type {Goal,Wallet} from "./wallet";
+import {allocate,raw,type Goal,type Wallet} from "./wallet";
+import {carry,legacyAdded,type Fund} from "./carry";
+import {totals as fundingTotals} from "./funding";
 import type {BudgetPlan} from "./budget";
 import {balanceKey,BalanceAllocated,FundingConflict,type Funding} from "./funding";
 import {latestFinance,FinanceConflict,type Finance} from './money';
@@ -1128,15 +1130,19 @@ export async function commitWallet(next:Wallet,shown:Scheduled[],retired?:Goal){
   return saved;
 }
 
-export type Transition={choice:"keep"|"edit"|"archive";day:string;before:string;title:string};
+export type Transition={fund?:Fund;choice:"keep"|"edit"|"archive";day:string;before:string;title:string};
 export async function applyAnnualChoice(item:Scheduled|Goal,rows:Scheduled[],wallet:Wallet|undefined,period:string,decision:Transition){
   if("goal" in item){
+    if(item.funding && item.goalCurrency){
+      decision.fund={balance:raw(fundingTotals(item.funding).saved),currency:item.goalCurrency,entry:0,
+        extra:item.funding.extra,added:raw(legacyAdded(item))};
+    }
     if(decision.choice==="archive"){
       await retireGoal(goalMembers(rows,item),item,false,{period,decision});
       return;
     }
     await updateStep(item.id,current=>{
-      if(current.goal!==item.goal || current.isPrivate!==item.isPrivate || current.achievedAt || current.years?.[period])throw new EvidenceChanged();
+      if(JSON.stringify(current.funding)!==JSON.stringify(item.funding) || current.goal!==item.goal || current.isPrivate!==item.isPrivate || current.achievedAt || current.years?.[period])throw new EvidenceChanged();
       return {...current,goal:decision.title,years:{...current.years,[period]:decision}};
     });
     return;
@@ -1145,6 +1151,9 @@ export async function applyAnnualChoice(item:Scheduled|Goal,rows:Scheduled[],wal
   const next=structuredClone(wallet);
   const g=next.goals.find(g=>g.id===item.id);
   if(!g)throw new EvidenceChanged();
+  const slot=allocate(next,decision.day).find(s=>s.goal===g)!;
+  decision.fund={balance:raw(slot.funded),currency:next.base,entry:next.entries.length,
+    added:raw(carry(next,g)?.added??next.entries.reduce((a,e)=>a+(e.shares?.[g.id]??0n),0n))};
   g.years={...g.years,[period]:decision};
   g.name=decision.title;
   if(decision.choice==="archive"){

@@ -9,7 +9,7 @@ export type Goal={id:string;name:string;currency:string;cost:string;deadline?:st
 type Account={id:string;name:string;currency:string};
 type Kind="opening"|"deposit"|"income"|"expenses"|"commitments"|"withdraw"|"purchase"|"settle"|"debt"|"installment";
 type Details={key?:string;note?:string;goal?:string;debt?:string;adjusted?:bigint};
-type Entry=Details & {id:string;account:string;date:string;at:number;kind:Kind;delta:bigint;baseDelta:bigint;before:bigint;after:bigint;fix?:string;effective:string};
+type Entry=Details & {shares?:Record<string,bigint>;id:string;account:string;date:string;at:number;kind:Kind;delta:bigint;baseDelta:bigint;before:bigint;after:bigint;fix?:string;effective:string};
 export type Debt={id:string;name:string;principal:string;payment:string;first:string;goal?:string};
 export type Wallet={id:-1;version:number;base:string;accounts:Account[];rates:Record<string,{rate:string;date:string}>;
   changes?:{date:string;at:number;title:string;before:bigint;after:bigint}[];
@@ -59,7 +59,7 @@ export function fromLegacy(rows:Scheduled[],base:string,name:string,value:string
    const f=s.funding,currency=s.goalCurrency??s.finance?.currency??base;
    if(f?.exchange?.base===base && (!w.rates[currency] || w.rates[currency].date<f.exchange.date))
      w.rates[currency]={rate:f.exchange.rate,date:f.exchange.date};
-   w.goals.push({name:s.goal,id:uid(),legacy:s.id,currency,cost:f?.cost??"0",deadline:f?.deadline,private:s.isPrivate,
+   w.goals.push({name:s.goal,id:uid(),legacy:s.id,years:s.years,currency,cost:f?.cost??"0",deadline:f?.deadline,private:s.isPrivate,
      photo:s.photo,locked:0n,weight:0,tasks:[],done:s.achievedAt?.slice(0,10)});
  }
  w.goals.sort((a,b)=>Number(!!a.done)-Number(!!b.done));
@@ -100,6 +100,8 @@ function write(w:Wallet,kind:Kind,account:string,delta:bigint,date:string,info:D
  const after=before.balance+convert(w,cash+delta,a.currency)-convert(w,cash,a.currency);
  const entry:Entry={...info,id:uid(),kind,account,date,delta,baseDelta:after-before.balance,before:before.balance,after,
   effective:prior?.effective??date,at:Date.now(),fix:prior?.id};
+ const track=kind==="deposit" || kind==="income";
+ const previous=track?allocate(w,date):[];
  w.entries.push(entry);
  try{
    const next=summary(w,date);
@@ -108,6 +110,15 @@ function write(w:Wallet,kind:Kind,account:string,delta:bigint,date:string,info:D
     check(next.balance>=next.reserve+next.locked,"locked");
    }
    validate(w,date,max(before.locked-before.available));
+   // Attribute only changes funded by real receipts, never an edit or reprioritization.
+   if(track){
+    const shares:Record<string,bigint>={};
+    for(const s of allocate(w,date)){
+     const change=s.funded-previous.find(p=>p.goal===s.goal)!.funded;
+     if(change)shares[s.goal.id]=change;
+    }
+    entry.shares=shares;
+   }
  }catch(e){w.entries.pop();throw e;}
 }
 export function post(w:Wallet,kind:Kind,account:string,value:string,date:string,info:Details={}){
