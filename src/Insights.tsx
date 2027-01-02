@@ -4,8 +4,8 @@ import {reviewStep,type Decision,localMinuteOf,onTime,type Scheduled} from "./st
 import {datesFrom,dueSteps,weekOf,stepKey} from "./weeks";
 import {locales,type Language} from "./labels";
 
-type Props={all:Scheduled[];update:(rows:Scheduled[])=>void;saved:(row:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
-function Audit({rows,lang,saved,start,end}:Omit<Props,"now"|"all"|"update">&{start:string;end:string}){
+type Props={tone:string;all:Scheduled[];update:(rows:Scheduled[])=>void;saved:(row:Scheduled)=>void;rows:Scheduled[];now:string;lang:Language};
+function Audit({rows,lang,saved,start,end}:Omit<Props,"tone"|"now"|"all"|"update">&{start:string;end:string}){
   const ar=lang==="ar";
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const done=rows.filter(s=>s.completedAt).length;
@@ -34,23 +34,37 @@ function Audit({rows,lang,saved,start,end}:Omit<Props,"now"|"all"|"update">&{sta
     </div>)}
   </details>;
 }
+function Encouragement({history,start,lang,tone,jobs}:{history:Scheduled[];start:string;lang:Language;tone:string;jobs:number[]}){
+  const ar=lang==="ar";
+  const weeks=Array.from({length:4},(_,i)=>history.filter(s=>weekOf(s.date)===datesFrom(start,-7*(i+1))));
+  const regular=weeks.every(w=>w.length && w.every(s=>s.completedAt));
+  const count=weeks.flat().length.toLocaleString(locales[lang]);
+  const lead=tone==="warm"?(ar?"تستحق جهودك التقدير. ":"Your effort matters. "):tone==="firm"?(ar?"من السجل. ":"From the log. "):"";
+  return <>
+    {regular && <p>{lead}{ar?"انتظام واضح في إتمام "+count+" جلسة خلال أربعة أسابيع كاملة. يمكن الحفاظ على هذا الإيقاع.":count+" sessions across 4 full weeks of consistent completion. You can keep this pace."}</p>}
+    {!!jobs.length && jobs.every(v=>v===0) && <p>{lead}{ar?
+      (jobs.length===2?"اكتملت جلستا بحث": "جلسات البحث المكتملة "+jobs.length.toLocaleString(locales.ar))+" دون العثور على فرصة. يبقى هدف التوظيف مفتوحًا. يمكن تجربة مسمّى مهني آخر.":
+      jobs.length+" search sessions completed with no openings found. The goal stays open. Try another job title."}</p>}
+  </>;
+}
 function actual(s:Scheduled){
   return s.localTimes?.actual??localMinuteOf(s.completedAt!);
 }
-export function Insights({rows,now,lang,saved,all,update}:Props){
+export function Insights({rows,now,lang,saved,all,update,tone}:Props){
   const [open,setOpen]=useState(false);
   return <details className="insights" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>{lang==="ar"?"حصيلة الأسبوع":"Weekly review"}</summary>
-    {open && <PeriodReview all={all} update={update} saved={saved} rows={rows} now={now} lang={lang}/>}
+    {open && <PeriodReview tone={tone} all={all} update={update} saved={saved} rows={rows} now={now} lang={lang}/>}
   </details>;
 }
-function PeriodReview({rows,now,lang,saved,all,update}:Props){
+function PeriodReview({rows,now,lang,saved,all,update,tone}:Props){
   const ar=lang==="ar";
   const n=(v:number)=>v.toLocaleString(locales[lang]);
   const [offset,setOffset]=useState(0);
   const start=datesFrom(weekOf(now.slice(0,10)),offset*7);
   const end=datesFrom(start,6);
-  const due=dueSteps(rows,now).filter(s=>s.date>=start && s.date<=end);
+  const history=dueSteps(rows,now);
+  const due=history.filter(s=>s.date>=start && s.date<=end);
   const groups=new Map<string,Scheduled[]>();
   for(const row of rows){
     const key=JSON.stringify([row.dream,row.goal]);
@@ -87,6 +101,7 @@ function PeriodReview({rows,now,lang,saved,all,update}:Props){
           {g.achievedAt && <div>{ar?"تحقق الهدف":"Goal reached"}</div>}
           {!g.achievedAt && !g.measure && !g.reading && !g.stages && g.goalProgress===undefined && <small>{ar?"الهدف مفتوح":"Goal open"}</small>}
         </div>)}
+        <Encouragement history={history.filter(s=>goals.some(g=>g.id===s.id))} jobs={jobs} lang={lang} start={start} tone={tone}/>
         {!!jobs.length && <div>{ar?"فرص مسجلة ":"Recorded opportunities "}{n(jobs.reduce((a,b)=>a+b,0))}</div>}
         {!!words && <div>{ar?"كلمات ":"Words "}{n(words)}</div>}
       </article>;

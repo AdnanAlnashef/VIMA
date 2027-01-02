@@ -67,3 +67,14 @@ test("AC65",async({page})=>{
   await panel.getByText("Confirm move").tap();
   await expect(panel).toContainText("Move saved");
 });
+
+test("AC66",async({page})=>{
+  const rows=Array.from({length:12},(_,i)=>{
+    const date=new Date(Date.UTC(2026,10,29+Math.floor(i/3)*7+i%3)).toISOString().slice(0,10);
+    return {...base,date,completedAt:date+"T07:00:00Z"};
+  });
+  const panel=await harvest(page,[...rows,...[1,2].map(i=>({...base,...done,goal:"Work",jobResult:{count:0,revision:String(i)}}))],true);
+  await expect(panel).toContainText("12 sessions across 4 full weeks");
+  await expect(panel).toContainText("2 search sessions");
+  await expect(panel).toContainText("another job title");
+});
