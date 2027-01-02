@@ -11,7 +11,14 @@ async function harvest(page:Page,rows:object[],en=false,day="2026-12-31"){
       const db=indexedDB.open("vima");
       db.onsuccess=()=>{
         const tx=db.result.transaction("steps","readwrite");
-        rows.forEach(row=>tx.objectStore("steps").add(row));
+        rows.forEach(row=>{
+          if("samplePhoto" in row){
+            const data=document.createElement("canvas").toDataURL("image/jpeg").split(",")[1];
+            const image=Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer;
+            Object.assign(row,{originalPhoto:image,photo:image,memory:{note:"Finish line",image,revision:1}});
+          }
+          tx.objectStore("steps").add(row);
+        });
         tx.oncomplete=()=>resolve();
         tx.onabort=()=>reject(tx.error);
       };
@@ -144,4 +151,45 @@ test("AC71",async({page})=>{
   await expect(panel).toContainText("3 days");
   await expect(panel).toContainText("2 days");
   await expect(panel.getByText("Start with five minutes",{exact:false})).toHaveCount(1);
+});
+
+test("AC72",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("vima.year",JSON.stringify({mode:"custom",start:"2025-07-01",end:"2026-06-30"})));
+  const event={...base,date:"2026-06-30",completedAt:"2026-06-30T06:00:00Z",achievedAt:"2026-06-30T06:00:00Z"};
+  await harvest(page,[event,{...event,isPrivate:true,goal:"Secret",samplePhoto:true},
+    {...base,...done,action:"Outside"}],true,"2026-06-30");
+  await expect(page.getByText("Finish line")).toHaveCount(0);
+  await page.getByText("Your year in VIMA").tap({timeout:3000});
+  const story=page.getByRole("dialog");
+  await expect(story).toContainText("Finish line");
+  await expect(story).not.toContainText("Outside");
+  await expect(story).toContainText("What I imagined");
+  await expect(story.locator("img")).toHaveCount(2);
+  await expect.poll(()=>story.locator("img").evaluateAll(images=>images.every(img=>(img as HTMLImageElement).naturalWidth>0))).toBe(true);
+  await story.getByText("Text only").tap();
+  await expect(story.locator("img")).toHaveCount(0);
+  await story.getByText("Detailed report").tap();
+  await expect(story).toContainText("2025-07-01");
+  await story.getByText("Close", {exact:true}).tap();
+  await expect(page.getByText("Finish line")).toHaveCount(0);
+});
+
+for(const day of ["2026-06-29","2026-06-30"])test("AC72 Arabic text "+day,async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("vima.year",JSON.stringify({mode:"custom",start:"2025-07-01",end:"2026-06-30"})));
+  await harvest(page,[{...base,date:"2026-06-28",completedAt:"2026-06-28T07:00:00Z",memory:{note:"تجربة نصية",revision:1}}],false,day);
+  const trigger=page.getByRole("button",{name:/عامك في VIMA/});
+  if(day.endsWith("29"))return expect(trigger).toHaveCount(0);
+  await trigger.tap();
+  const dialog=page.locator(".annual");
+  await expect(dialog).toContainText("تجربة نصية");
+  await expect(dialog.locator("img")).toHaveCount(0);
+  await expect(dialog).not.toContainText("ما حقّقته");
+  await dialog.locator("summary").tap();
+  const audit=await new AxeBuilder({page}).include(".annual").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+  expect(audit.violations).toEqual([]);
+  await page.setViewportSize({width:320,height:640});
+  await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });

@@ -33,7 +33,7 @@ function dateProblem({ start, end }: Period) {
   if (end < start) return "reversed";
 }
 
-function readYear(): SavedYear | null {
+export function readYear(): SavedYear | null {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? "null");
     if (value && modes.includes(value.mode) && !dateProblem(value)) {
@@ -112,6 +112,7 @@ export function PlanningYear({ today, lang, steps, retry }: {
     try {
       localStorage.setItem(key, JSON.stringify(selection));
       setStored(selection);
+      window.dispatchEvent(new Event("year-change"));
       setConfirmed(true);
       dialog.current?.close();
     } catch {
