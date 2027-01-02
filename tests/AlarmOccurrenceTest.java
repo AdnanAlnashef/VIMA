@@ -5,6 +5,11 @@ public class AlarmOccurrenceTest {
         AlarmOccurrence first = new AlarmOccurrence("a", 100, true, false);
         AlarmOccurrence second = new AlarmOccurrence("b", 100, true, false);
         AlarmOccurrence tomorrow = new AlarmOccurrence("c", 86400100, true, false);
+        assert !first.pendingAfterBoot(100);
+        assert !first.pendingAfterBoot(101);
+        assert tomorrow.pendingAfterBoot(100);
+        assert !tomorrow.stop().pendingAfterBoot(100);
+        assert new AlarmOccurrence("plain",101,false,false).pendingAfterBoot(100);
         assert !first.due(99);
         assert first.due(100);
         assert !tomorrow.due(100);

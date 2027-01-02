@@ -431,9 +431,34 @@ public final class PlanAlerts extends BroadcastReceiver {
             }
         }catch(JSONException ignored){}
     }
+    // Android removes all AlarmManager wakeups at reboot. Restore only the last
+    // committed projection after unlock. Never replay a missed or ringing item.
+    static synchronized void afterBoot(Context c){
+        try {
+            SharedPreferences p=prefs(c);
+            if(!"on".equals(status(c))){clear(c);return;}
+            String saved=p.getString("plan",null);
+            if(saved==null)return;
+            JSONObject plan=new JSONObject(saved);
+            JSONArray items=plan.getJSONArray("items");
+            long now=System.currentTimeMillis();
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.getJSONObject(i);
+                item.remove("ringing");
+                if(!occurrence(item).pendingAfterBoot(now)){
+                    item.put("shown",true);
+                    if(item.has("roll"))advanceSeries(items,item);
+                }
+            }
+            if(p.edit().putString("plan",plan.toString()).commit())arm(c,plan);
+            else clear(c);
+        }catch(JSONException | RuntimeException e){clear(c);}
+    }
     @Override public void onReceive(Context c,Intent intent){
         String action=intent.getAction();
-        if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) ||
+        if(Intent.ACTION_BOOT_COMPLETED.equals(action)){
+            afterBoot(c);
+        } else if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) ||
                 AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)){
             // Re-evaluate the stored plan even when no WebView is running.
             handle(c,new Intent(FIRE));

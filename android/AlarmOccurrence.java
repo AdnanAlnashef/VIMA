@@ -12,6 +12,8 @@ final class AlarmOccurrence {
         this.enabled=enabled;
         this.stopped=stopped;
     }
+    // Applies to regular notifications as well as audible occurrences.
+    boolean pendingAfterBoot(long now){return !stopped && at>now;}
     boolean due(long now){return enabled && !stopped && at<=now;}
     boolean matches(String actionToken){return enabled && !stopped && token.equals(actionToken);}
     AlarmOccurrence snooze(long now,String nextToken){
